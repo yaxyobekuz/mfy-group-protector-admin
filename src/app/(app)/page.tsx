@@ -50,8 +50,6 @@ import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { useSession } from "@/entities/session/auth-provider";
-import { useSignalStatus } from "@/features/signals/api";
-import { formatRelativeUz } from "@/shared/lib/date";
 import { EmptyState } from "@/shared/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { IssuesTab } from "@/widgets/dashboard/issues-tab";
@@ -98,8 +96,6 @@ export default function DashboardPage() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
-  const signalStatus = useSignalStatus();
 
   /**
    * ⚠️ HECH QANDAY RUXSAT BO'LMASA — ANIQ XABAR. Bo'sh ekran
@@ -154,9 +150,9 @@ export default function DashboardPage() {
         {/*
           SALOMLASHUV VA TABLAR — BITTA QATORDA.
 
-          ⚠️ `PageHeader` ISHLATILMAYDI: bu sahifada sarlavha ikki
-          qatorli va ism bilan — boshqa sahifalardagi bir qatorli
-          sarlavhadan ataylab farq qiladi, chunki bu "uy" sahifasi.
+          ⚠️ `PageHeader` ISHLATILMAYDI: bu sahifada sarlavha ism
+          bilan va yirikroq — boshqa sahifalardagi sarlavhadan
+          ataylab farq qiladi, chunki bu "uy" sahifasi.
 
           ⚠️ TABLAR SARLAVHA YONIGA CHIQDI: avval ular ALOHIDA
           qatorda turardi va o'ng tomonida ekranning uchdan ikki
@@ -170,21 +166,22 @@ export default function DashboardPage() {
           o'ng chetga tayanadi.
         */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
-              Xush kelibsiz, {user?.username}
-            </h1>
-            {/*
-              ⚠️ OXIRGI TAHLIL VAQTI SARLAVHA OSTIDA: u BUTUN
-              panelning yoshini aytadi — "signal yo'q" degan raqam
-              tahlil bir soat oldin ishlaganini bilmasa, ma'nosiz.
-            */}
-            {can("signals.view") && signalStatus.data?.lastRunAt ? (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Oxirgi tahlil: {formatRelativeUz(signalStatus.data.lastRunAt)}
-              </p>
-            ) : null}
-          </div>
+          {/*
+            ⚠️ "OXIRGI TAHLIL: 2 DAQIQA OLDIN" QATORI OLIB
+            TASHLANDI: u sarlavha ostida doimiy turib, birinchi
+            ekranning balandligini oshirardi.
+
+            ⚠️ MA'LUMOT YO'QOLMADI, O'Z JOYIDA QOLDI: tahlil
+            vaqti "Signallar" tabida (`signals-tab.tsx` —
+            "Oxirgi tekshiruv") va Signallar sahifasida
+            ko'rsatiladi. Aynan o'sha yerda u ma'noli: "0 signal"
+            degan raqamning yoshini bilish kerak bo'ladigan joy —
+            signallar ro'yxati, boshqaruv panelining sarlavhasi
+            emas.
+          */}
+          <h1 className="min-w-0 text-2xl font-semibold tracking-tight lg:text-3xl">
+            Xush kelibsiz, {user?.username}
+          </h1>
 
           {/*
             ⚠️ RO'YXAT SURILADI, SIQILMAYDI: telefonda to'rt tab bir
