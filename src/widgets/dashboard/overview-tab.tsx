@@ -9,24 +9,48 @@
  * sifati va navbatdagi ishning yarmi boshqa sahifalarda qolib
  * ketardi va rahbar ularni ALOHIDA-ALOHIDA ochib yurardi.
  *
+ * ── KEYIN ESA TESKARI MUAMMO CHIQDI: JOY ──────────────────────
+ *
+ * ⚠️ KARTALAR KO'P JOY YEB, EKRANGA IKKI BLOK SIG'ARDI. Eng
+ * yomon ikki joy:
+ *
+ *   "Platforma holati"  →  olti raqam BUTUN kenglikda yoyilgan,
+ *                          har katakcha 250px, ichi esa bo'sh
+ *   "Holat taqsimoti"   →  halqa + to'rt qator yarim kartada,
+ *                          ikkinchi yarmi butunlay bo'sh
+ *
+ * ⚠️ YECHIM — RAQAMLARNI BIRLASHTIRISH, KARTANI KICHRAYTIRISH
+ * EMAS: "Platforma holati" endi O'ZIDA eski to'rtta plitkaning
+ * raqamini ham saqlaydi (yangi, ko'rilmoqda, muddati o'tgan) va
+ * sakkizta IXCHAM katakcha bo'lib ikki qatorga tushadi. Shu bilan
+ * butun bir qator (~200px) bo'shadi va qolgan kartalar yuqoriga
+ * ko'tarildi.
+ *
+ * ⚠️ TO'R 12 USTUNLI, 6 EMAS: 6 ustunda karta eni faqat 1/2, 1/3
+ * va 1/6 bo'la olardi — ya'ni "uchdan ikki" kabi oraliq kenglik
+ * YO'Q edi va diagramma yo juda keng, yo juda tor chiqardi.
+ *
  * ── TARKIB TARTIBI — SAVOL KETMA-KETLIGI BO'YICHA ─────────────
  *
- *   1. Platforma holati   — "umuman qanday?"   (6 ta yirik raqam)
- *   2. E'tibor talab qiladi — "hozir nima qilish kerak?"
- *   3. Dinamika + holat   — "qayoqqa ketyapti?"
- *   4. Yo'nalishlar       — "nima ko'p?"
- *   5. Qamrov va kuzatuv  — "nimani KO'RMAYAPMIZ?"
- *   6. Xavfsizlik         — "aholi himoyalanganmi?"
- *   7. Auditoriya         — "kimga yetib boramiz?"
+ *   1. Platforma holati   — "hozir nima kutyapti?"  (8 raqam)
+ *   2. Dinamika + yo'nalish — "qayoqqa ketyapti, nima ko'p?"
+ *   3. Holat / qamrov / qalqon — "navbat, ko'rinish, himoya"
+ *   4. Xizmat sifati + auditoriya — "qanchalik tez, kimga yetadi"
+ *   5. Admin tekshiruvi   — "qo'lda ko'riladigan qoldiq"
  *
- * ⚠️ 5-BAND ENG OSON UNUTILADI VA ENG MUHIMI: "signal 0" degan son
- * "mahallada muammo yo'q" degan xulosaga o'xshaydi, holbuki sabab
- * — bot u yerda YO'Q. Shuning uchun qamrov asosiy ekranga chiqdi.
+ * ⚠️ 3-BANDDAGI QAMROV ENG OSON UNUTILADI VA ENG MUHIMI: "signal
+ * 0" degan son "mahallada muammo yo'q" degan xulosaga o'xshaydi,
+ * holbuki sabab — bot u yerda YO'Q.
+ *
+ * ⚠️ ADMIN TEKSHIRUVI ENG PASTDA: u kundalik emas, QOLDIQ ish —
+ * hududsiz, shubhali va takroriy murojaatlar. Tepada turganda u
+ * dinamikani va yo'nalishlarni pastga surib, har kirishda ekranni
+ * egallab turardi.
  *
  * ⚠️ HAR BLOK O'Z RUXSATINI O'ZI TEKSHIRADI: hooklar ham shunga
  * qarab ishga tushadi, aks holda 403 qaytardi.
  *
- * ⚠️ PLITKALAR — HAVOLA: operator raqamni ko'rib, darhol ishga
+ * ⚠️ RAQAMLAR — HAVOLA: operator raqamni ko'rib, darhol ishga
  * kirishishi kerak. Havolasiz raqam "qiziqarli ko'rinish" bo'lib
  * qolardi.
  */
@@ -36,12 +60,14 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  FileText,
   Hourglass,
   MapPinOff,
   Megaphone,
   MessageSquareWarning,
   MessagesSquare,
   Network,
+  Percent,
   Radio as RadioIcon,
   Send,
   ShieldAlert,
@@ -65,6 +91,7 @@ import {
   useMobileReport,
 } from "@/features/reports/api";
 import { formatPeople } from "@/shared/config/labels";
+import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 import { CategoryBars } from "@/widgets/dashboard/category-bars";
 import { ChartFrame } from "@/widgets/dashboard/chart-frame";
@@ -121,71 +148,23 @@ export const OverviewTab = () => {
   /** ⚠️ NOLGA BO'LISHDAN HIMOYA: yangi o'rnatishda hamma son nol. */
   const guardTotal = security.data?.totalGroups ?? 0;
 
+  const coverageRate = coverage.data?.totals.coverageRate;
+
   return (
-    <div className="grid auto-rows-min items-start gap-4 lg:grid-cols-6">
+    <div className="grid auto-rows-min items-start gap-3 lg:grid-cols-12">
       {/*
         ══ 1. PLATFORMA HOLATI ═══════════════════════════════════
 
-        ⚠️ OLTITA RAQAM, BITTA KARTADA: ular BIRGA o'qilganda ma'no
-        beradi — "12 400 murojaat, 83% hal qilingan, 140 tasi
-        kechikkan". Alohida plitkalarga bo'linsa, ularni ko'z bilan
-        bog'lash kerak bo'lardi.
+        ⚠️ SIGNAL PLITKASI ALOHIDA VA YIRIK: u yagona TO'LDIRILGAN
+        element va panelning ko'z tushadigan nuqtasi. Ikkinchisi
+        to'ldirilsa, "qaysi biri muhim" degan savol tug'ilardi.
 
-        ⚠️ ENG TEPADA VA ENG YIRIK: bu sahifaning javobi.
+        ⚠️ MUROJAAT RUXSATI YO'Q BO'LSA U BUTUN QATORNI OLADI:
+        yarim bo'sh qatorda yolg'iz plitka "bu yerda nimadir
+        yuklanmadi" degan taassurot qoldirardi.
       */}
-      {can("issues.view") ? (
-        <ChartFrame
-          title="Platforma holati"
-          subtitle="Butun davr bo'yicha"
-          className="lg:col-span-6"
-        >
-          <div className="grid gap-5 sm:grid-cols-3 lg:grid-cols-6">
-            <Metric label="Jami murojaat" value={totalIssues ?? "—"} />
-            <Metric
-              label="Hal qilingan"
-              value={stats?.resolved ?? "—"}
-              tone="primary"
-            />
-            <Metric
-              label="Hal qilish ulushi"
-              value={resolutionRate !== null ? `${resolutionRate}%` : "—"}
-              tone="primary"
-            />
-            <Metric label="Ochiq" value={stats?.open ?? "—"} />
-            <Metric
-              label="Muddati o'tgan"
-              value={stats?.overdue ?? "—"}
-              tone={stats?.overdue ? "danger" : "default"}
-            />
-            {/*
-              ⚠️ QAMROV SHU QATORDA: "12 400 murojaat" degan son
-              qamrovsiz ALDAYDI — u faqat bot kirgan mahallalardan
-              kelgan. 60% qamrovda esa haqiqiy hajm ikki barobar
-              katta bo'lishi mumkin.
-            */}
-            {can("reports.view") ? (
-              <Metric
-                label="MFY qamrovi"
-                value={
-                  coverage.data?.totals.coverageRate !== null &&
-                  coverage.data?.totals.coverageRate !== undefined
-                    ? `${coverage.data.totals.coverageRate}%`
-                    : "—"
-                }
-                tone={
-                  (coverage.data?.totals.coverageRate ?? 100) < 80
-                    ? "warning"
-                    : "default"
-                }
-              />
-            ) : null}
-          </div>
-        </ChartFrame>
-      ) : null}
-
-      {/* ══ 2. E'TIBOR TALAB QILADI ═══════════════════════════ */}
       {can("signals.view") ? (
-        <div className="lg:col-span-3 xl:col-span-2">
+        <div className={cn(can("issues.view") ? "lg:col-span-3" : "lg:col-span-12")}>
           <StatTile
             label="Ko'rilmagan signallar"
             value={signalCounts.data?.new ?? "—"}
@@ -201,104 +180,95 @@ export const OverviewTab = () => {
         </div>
       ) : null}
 
+      {/*
+        ⚠️ SAKKIZTA RAQAM BITTA KARTADA, SAKKIZTA PLITKADA EMAS:
+        ular BIRGA o'qilganda ma'no beradi — "51 murojaat, 24% hal
+        qilingan, 27 tasi kechikkan". Alohida kartalarga bo'linsa,
+        ularni ko'z bilan bog'lash kerak bo'lardi va har biri
+        atrofida yana 40px bo'shliq paydo bo'lardi.
+      */}
       {can("issues.view") ? (
-        <>
-          <div className="lg:col-span-3 xl:col-span-2">
-            <StatTile
-              label="Yangi murojaat"
-              value={stats?.new ?? "—"}
+        <ChartFrame
+          title="Platforma holati"
+          subtitle="Butun davr bo'yicha"
+          className={cn(can("signals.view") ? "lg:col-span-9" : "lg:col-span-12")}
+        >
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <MiniStat
+              icon={FileText}
+              label="Jami murojaat"
+              value={totalIssues ?? "—"}
+              href="/issues"
+            />
+            <MiniStat
               icon={MessageSquareWarning}
+              label="Yangi"
+              value={stats?.new ?? "—"}
               href="/issues?status=new"
             />
-          </div>
-
-          <div className="lg:col-span-3 xl:col-span-1">
-            <StatTile
+            <MiniStat
+              icon={Hourglass}
               label="Ko'rib chiqilmoqda"
               value={stats?.in_progress ?? "—"}
-              icon={Hourglass}
               href="/issues?status=in_progress"
             />
-          </div>
-
-          <div className="lg:col-span-3 xl:col-span-1">
-            <StatTile
+            <MiniStat
+              icon={AlertTriangle}
               label="Muddati o'tgan"
               value={stats?.overdue ?? "—"}
-              icon={AlertTriangle}
               tone={stats?.overdue ? "danger" : "default"}
               href="/issues?overdue=true"
             />
-          </div>
-        </>
-      ) : null}
-
-      {/*
-        ── HAL QILIB BO'LMAYDIGAN KESIMLAR ──────────────────────
-
-        ⚠️ UCHALASI BOSHQA-BOSHQA CHORA TALAB QILADI, shuning uchun
-        uchta alohida havola:
-          hududsiz  → MFY biriktirish (tuman xodimi uni ko'rmaydi)
-          shubhali  → o'qib ko'rish (matni mazmunsiz)
-          takroriy  → bittasini hal qilish (javob hammasiga boradi)
-
-        ⚠️ HAMMASI NOL BO'LSA KARTA KO'RINMAYDI: toza navbatda u
-        panelni bekorga uzaytirardi.
-      */}
-      {can("issues.view") &&
-      ((stats?.unassignedMahalla ?? 0) > 0 ||
-        (suspicious.data?.total ?? 0) > 0 ||
-        (duplicates.data?.total ?? 0) > 0 ||
-        (groupStats.data?.unassigned ?? 0) > 0) ? (
-        <ChartFrame title="Aralashuv kerak" className="lg:col-span-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {stats?.unassignedMahalla ? (
+            <MiniStat
+              icon={CheckCircle2}
+              label="Hal qilingan"
+              value={stats?.resolved ?? "—"}
+              tone="primary"
+              href="/issues?status=resolved"
+            />
+            <MiniStat
+              icon={Percent}
+              label="Hal qilish ulushi"
+              value={resolutionRate !== null ? `${resolutionRate}%` : "—"}
+              tone="primary"
+            />
+            <MiniStat icon={Clock} label="Ochiq" value={stats?.open ?? "—"} />
+            {/*
+              ⚠️ QAMROV SHU QATORDA: "51 murojaat" degan son
+              qamrovsiz ALDAYDI — u faqat bot kirgan mahallalardan
+              kelgan. 67% qamrovda esa haqiqiy hajm sezilarli
+              katta bo'lishi mumkin.
+            */}
+            {can("reports.view") ? (
               <MiniStat
-                icon={MapPinOff}
-                label="Hudud belgilanmagan"
-                value={stats.unassignedMahalla}
-                tone="warning"
-                href="/issues"
-              />
-            ) : null}
-            {suspicious.data?.total ? (
-              <MiniStat
-                icon={TriangleAlert}
-                label="Shubhali matn"
-                value={suspicious.data.total}
-                tone="warning"
-                href="/issues?suspicious=true"
-              />
-            ) : null}
-            {duplicates.data?.total ? (
-              <MiniStat
-                icon={Copy}
-                label="Takroriy"
-                value={duplicates.data.total}
-                href="/issues?duplicates=true"
-              />
-            ) : null}
-            {can("groups.view") && groupStats.data?.unassigned ? (
-              <MiniStat
-                icon={MessagesSquare}
-                label="MFY biriktirilmagan chat"
-                value={groupStats.data.unassigned}
-                tone="warning"
-                href="/groups?unassigned=true"
+                icon={Network}
+                label="MFY qamrovi"
+                value={
+                  coverageRate !== null && coverageRate !== undefined
+                    ? `${coverageRate}%`
+                    : "—"
+                }
+                tone={(coverageRate ?? 100) < 80 ? "warning" : "default"}
+                href="/coverage"
               />
             ) : null}
           </div>
         </ChartFrame>
       ) : null}
 
-      {/* ══ 3. DINAMIKA + HOLAT ══════════════════════════════ */}
+      {/* ══ 2. DINAMIKA + YO'NALISHLAR ═══════════════════════ */}
       {can("reports.view") ? (
         <ChartFrame
           title="Murojaat oqimi"
           subtitle="Oxirgi 30 kun"
-          className="lg:col-span-6 xl:col-span-4"
+          className="lg:col-span-8"
         >
-          <div className="mb-4 flex flex-wrap gap-8">
+          {/*
+            ⚠️ UCHTA RAQAM DIAGRAMMA USTIDA, YONIDA EMAS: yonida
+            turganda grafik eni uchdan birga qisqarardi va
+            dinamika "tekis chiziq" bo'lib ko'rinardi.
+          */}
+          <div className="mb-3 flex flex-wrap gap-6">
             <Metric label="Kelgan" value={trend?.total ?? "—"} />
             <Metric label="Hal qilingan" value={trend?.resolved ?? "—"} tone="primary" />
             <Metric
@@ -319,23 +289,19 @@ export const OverviewTab = () => {
         </ChartFrame>
       ) : null}
 
-      {can("issues.view") ? (
-        <ChartFrame
-          title="Holat taqsimoti"
-          href="/issues"
-          hrefLabel="Ro'yxat"
-          className="lg:col-span-6 xl:col-span-2"
-        >
-          <StatusDonut counts={stats} />
-        </ChartFrame>
-      ) : null}
-
-      {/* ══ 4. YO'NALISHLAR ══════════════════════════════════ */}
+      {/*
+        ⚠️ YO'NALISHLAR DINAMIKA YONIDA, HALQA ESA PASTDA
+        (ikkisining o'rni ALMASHTIRILDI): "nima ko'p" degan savol
+        "qaysi holatda" degandan ko'ra ko'proq so'raladi va
+        oltita ustun tor ustunda ham to'liq o'qiladi. Halqa esa
+        yonida yorliqlar ro'yxatini talab qiladi — u tor ustunda
+        yarmi bo'sh karta bo'lib qolardi.
+      */}
       {can("reports.view") ? (
         <ChartFrame
           title="Eng ko'p yo'nalishlar"
           subtitle="Qizil rozetka — muddati o'tganlari"
-          className="lg:col-span-3"
+          className="lg:col-span-4"
         >
           <CategoryBars
             rows={(categories.data ?? []).map((row) => ({
@@ -353,9 +319,19 @@ export const OverviewTab = () => {
         </ChartFrame>
       ) : null}
 
-      {/*
-        ══ 5. QAMROV VA KUZATUV ═════════════════════════════
+      {/* ══ 3. HOLAT / QAMROV / QALQON ═══════════════════════ */}
+      {can("issues.view") ? (
+        <ChartFrame
+          title="Holat taqsimoti"
+          href="/issues"
+          hrefLabel="Ro'yxat"
+          className="lg:col-span-4"
+        >
+          <StatusDonut counts={stats} />
+        </ChartFrame>
+      ) : null}
 
+      {/*
         ⚠️ "NIMANI KO'RMAYAPMIZ" — PANELNING ENG JIM SAVOLI:
         qoplanmagan MFY dan na signal, na xavfsizlik hodisasi
         keladi va bu hech qanday raqamda ko'rinmasdi.
@@ -365,9 +341,9 @@ export const OverviewTab = () => {
           title="Qamrov va kuzatuv"
           href={can("reports.view") ? "/coverage" : "/groups"}
           hrefLabel={can("reports.view") ? "Qamrov" : "Guruhlar"}
-          className="lg:col-span-3"
+          className="lg:col-span-4"
         >
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             {can("reports.view") && coverage.data ? (
               <>
                 <StatRow
@@ -403,7 +379,7 @@ export const OverviewTab = () => {
                 />
                 {/*
                   ⚠️ KANAL ALOHIDA: unga qalqon tegishli emas va
-                  pastdagi qalqon soni uni hisobga olmaydi.
+                  qalqon soni uni hisobga olmaydi.
                   ⚠️ NOL BO'LSA KO'RSATILMAYDI.
                 */}
                 {groupStats.data?.channels ? (
@@ -424,9 +400,7 @@ export const OverviewTab = () => {
       ) : null}
 
       {/*
-        ══ 6. XAVFSIZLIK ════════════════════════════════════
-
-        ⚠️ ASOSIY EKRANGA CHIQARILDI: qalqon aholini firibgarlikdan
+        ⚠️ XAVFSIZLIK ASOSIY EKRANDA: qalqon aholini firibgarlikdan
         himoya qiladi va u JIM ishlaydi — bot guruhga ogohlantirish
         YOZMAYDI. Ya'ni "ishlayaptimi yoki yo'qmi" degan savolga
         javob faqat shu raqamlardan keladi.
@@ -436,9 +410,9 @@ export const OverviewTab = () => {
           title="Xavfsizlik qalqoni"
           href="/security"
           hrefLabel="Hodisalar"
-          className="lg:col-span-3"
+          className="lg:col-span-4"
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2">
             <MiniStat
               icon={ShieldCheck}
               label="O'chirilgan xabar"
@@ -481,7 +455,7 @@ export const OverviewTab = () => {
             Nol bo'lsa ko'rsatilmaydi.
           */}
           {security.data?.falsePositives ? (
-            <div className="mt-3">
+            <div className="mt-2">
               <StatRow
                 label="Noto'g'ri o'chirilgan"
                 value={security.data.falsePositives}
@@ -494,7 +468,7 @@ export const OverviewTab = () => {
       ) : null}
 
       {/*
-        ══ 7. XIZMAT SIFATI ═════════════════════════════════
+        ══ 4. XIZMAT SIFATI + AUDITORIYA ════════════════════
 
         ⚠️ "HAL QILINDI" DEGAN SON YETMAYDI: murojaat hal qilingan
         bo'lishi mumkin, lekin to'qqiz kunda. Javob TEZLIGI xizmat
@@ -512,9 +486,9 @@ export const OverviewTab = () => {
           subtitle="Ilovadan kelgan murojaatlar bo'yicha"
           href="/?tab=issues"
           hrefLabel="Batafsil"
-          className="lg:col-span-3"
+          className="lg:col-span-6"
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MiniStat
               icon={Clock}
               label="O'rtacha javob"
@@ -551,8 +525,6 @@ export const OverviewTab = () => {
       ) : null}
 
       {/*
-        ══ 8. AUDITORIYA ════════════════════════════════════
-
         ⚠️ SONLAR QO'SHILMAYDI: guruhdagi odam botga yozmagan
         bo'lishi mumkin va teskarisi ham. Qo'shilsa, bir odam IKKI
         MARTA sanalardi.
@@ -564,8 +536,28 @@ export const OverviewTab = () => {
         ⚠️ SO'Z HAM BOSHQA: guruhda "a'zo", kanalda "obunachi".
       */}
       {can("groups.view") || can("citizens.view") ? (
-        <ChartFrame title="Auditoriya" className="lg:col-span-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <ChartFrame
+          title="Auditoriya"
+          className="lg:col-span-6"
+          action={
+            <div className="flex shrink-0 flex-wrap gap-1.5">
+              {can("broadcast.send") ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/broadcasts">Xabar yuborish</Link>
+                </Button>
+              ) : null}
+              {can("reports.view") ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/coverage">
+                    <Network className="size-4" />
+                    Qamrov
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          }
+        >
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             {can("groups.view") ? (
               <>
                 {/* ⚠️ `formatPeople` — YAGONA MANBA. */}
@@ -620,20 +612,76 @@ export const OverviewTab = () => {
               </>
             ) : null}
           </div>
+        </ChartFrame>
+      ) : null}
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            {can("broadcast.send") ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/broadcasts">Xabar yuborish</Link>
-              </Button>
+      {/*
+        ══ 5. ADMIN TEKSHIRUVI — ENG PASTDA ═════════════════
+
+        ⚠️ SARLAVHA "ARALASHUV KERAK" EDI VA U NOANIQ: "aralashuv"
+        kimning ishi ekanini aytmasdi. Bu kesimlarni AVTOMATIKA
+        hal qila olmaydi — ularni odam o'qib, qo'lda tuzatadi,
+        shuning uchun sarlavha aynan shuni aytadi.
+
+        ⚠️ ENG PASTGA TUSHIRILDI: bu KUNDALIK emas, QOLDIQ ish.
+        Tepada turganda u dinamikani va yo'nalishlarni pastga
+        surib, har kirishda ekranning yarmini egallab turardi —
+        holbuki ko'pincha hammasi nol.
+
+        ⚠️ UCHALASI BOSHQA-BOSHQA CHORA TALAB QILADI, shuning uchun
+        alohida havola:
+          hududsiz  → MFY biriktirish (tuman xodimi uni ko'rmaydi)
+          shubhali  → o'qib ko'rish (matni mazmunsiz)
+          takroriy  → bittasini hal qilish (javob hammasiga boradi)
+
+        ⚠️ HAMMASI NOL BO'LSA KARTA KO'RINMAYDI: toza navbatda u
+        panelni bekorga uzaytirardi.
+      */}
+      {can("issues.view") &&
+      ((stats?.unassignedMahalla ?? 0) > 0 ||
+        (suspicious.data?.total ?? 0) > 0 ||
+        (duplicates.data?.total ?? 0) > 0 ||
+        (groupStats.data?.unassigned ?? 0) > 0) ? (
+        <ChartFrame
+          title="Admin tekshiruvi kerak"
+          subtitle="Avtomatik hal bo'lmaydi — qo'lda ko'rib chiqiladi"
+          className="lg:col-span-12"
+        >
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {stats?.unassignedMahalla ? (
+              <MiniStat
+                icon={MapPinOff}
+                label="Hudud belgilanmagan"
+                value={stats.unassignedMahalla}
+                tone="warning"
+                href="/issues"
+              />
             ) : null}
-            {can("reports.view") ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/coverage">
-                  <Network className="size-4" />
-                  Qamrov hisoboti
-                </Link>
-              </Button>
+            {suspicious.data?.total ? (
+              <MiniStat
+                icon={TriangleAlert}
+                label="Shubhali matn"
+                value={suspicious.data.total}
+                tone="warning"
+                href="/issues?suspicious=true"
+              />
+            ) : null}
+            {duplicates.data?.total ? (
+              <MiniStat
+                icon={Copy}
+                label="Takroriy"
+                value={duplicates.data.total}
+                href="/issues?duplicates=true"
+              />
+            ) : null}
+            {can("groups.view") && groupStats.data?.unassigned ? (
+              <MiniStat
+                icon={MessagesSquare}
+                label="MFY biriktirilmagan chat"
+                value={groupStats.data.unassigned}
+                tone="warning"
+                href="/groups?unassigned=true"
+              />
             ) : null}
           </div>
         </ChartFrame>

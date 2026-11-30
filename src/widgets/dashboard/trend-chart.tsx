@@ -53,7 +53,7 @@ export const TrendChart = ({ data }: { data: DailyPoint[] }) => {
   }));
 
   return (
-    <div className="h-[260px] w-full">
+    <div className="h-[210px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={rows} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
           <defs>

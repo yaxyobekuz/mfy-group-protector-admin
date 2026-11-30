@@ -64,7 +64,7 @@ export const CategoryBars = ({ rows, limit = 6 }: { rows: Row[]; limit?: number 
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-2.5">
       {top.map((row) => {
         const Icon = categoryIcon(row.icon);
         const color = categoryColor(row.color);
@@ -75,7 +75,7 @@ export const CategoryBars = ({ rows, limit = 6 }: { rows: Row[]; limit?: number 
               href={`/issues?categoryId=${row.id}`}
               className="group block rounded-lg transition-colors"
             >
-              <div className="mb-1.5 flex items-center gap-2">
+              <div className="mb-1 flex items-center gap-2">
                 <span
                   className="flex size-5 shrink-0 items-center justify-center rounded-md"
                   style={{ backgroundColor: `${color}1f`, color }}

@@ -43,9 +43,15 @@ export const ChartFrame = ({
   children,
 }: Props) => (
   <Card className={cn("flex h-full flex-col overflow-hidden", className)}>
-    <div className="flex items-start justify-between gap-3 p-5 pb-3">
+    {/*
+      ⚠️ ICHKI BO'SHLIQ QISQARTIRILDI (`p-5` → `p-4`, sarlavha
+      ostidagi `pb-3` → `pb-2.5`): boshqaruv panelida o'ntacha
+      karta bor va har biridan 8px — ekranda butun bir blok
+      demakdir. Kartaning o'zi emas, ATROFIDAGI havo ko'p edi.
+    */}
+    <div className="flex items-start justify-between gap-3 p-4 pb-2.5">
       <div className="min-w-0">
-        <h2 className="text-[0.9375rem] font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
         {subtitle ? (
           <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
         ) : null}
@@ -66,6 +72,6 @@ export const ChartFrame = ({
 
     {/* ⚠️ `min-h-0`: flex bolasi standart holda mazmunidan
         kichiklasha olmaydi va diagramma kartadan toshib ketardi. */}
-    <div className="min-h-0 flex-1 px-5 pb-5">{children}</div>
+    <div className="min-h-0 flex-1 px-4 pb-4">{children}</div>
   </Card>
 );

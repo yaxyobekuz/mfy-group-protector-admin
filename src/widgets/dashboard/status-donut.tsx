@@ -49,17 +49,23 @@ export const StatusDonut = ({
   const total = rows.reduce((sum, row) => sum + row.value, 0);
 
   return (
-    <div className="flex items-center gap-4">
-      {/* ── Halqa ──────────────────────────────────────────── */}
-      <div className="relative size-[132px] shrink-0">
+    <div className="flex items-center gap-3">
+      {/*
+        ── Halqa ────────────────────────────────────────────
+
+        ⚠️ KICHRAYTIRILDI (132 → 112px): halqa yonidagi to'rt
+        qator undan past edi va kartaning pastki qismi bo'sh
+        qolardi. Endi ikkisi deyarli bir balandlikda.
+      */}
+      <div className="relative size-[112px] shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={rows}
               dataKey="value"
               nameKey="name"
-              innerRadius={44}
-              outerRadius={64}
+              innerRadius={37}
+              outerRadius={54}
               // ⚠️ 2px ORALIQ: qo'shni bo'laklar bir-biriga
               // tegib tursa, chegara qayerda ekani bilinmasdi.
               paddingAngle={2}
@@ -79,13 +85,13 @@ export const StatusDonut = ({
         {/* ⚠️ MARKAZDAGI RAQAM — `pointer-events-none`: aks holda
             u halqa ustidagi tooltipni to'sib qo'yardi. */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <p className="metric text-2xl font-semibold leading-none">{total}</p>
-          <p className="mt-1 text-[0.6875rem] text-muted-foreground">jami</p>
+          <p className="metric text-xl font-semibold leading-none">{total}</p>
+          <p className="mt-0.5 text-[0.625rem] text-muted-foreground">jami</p>
         </div>
       </div>
 
       {/* ── Yorliqlar — RANG EMAS, MATN ────────────────────── */}
-      <ul className="min-w-0 flex-1 space-y-2">
+      <ul className="min-w-0 flex-1 space-y-1.5">
         {rows.map((row) => (
           <li key={row.status} className="flex items-center gap-2 text-sm">
             <span

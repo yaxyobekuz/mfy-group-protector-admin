@@ -45,8 +45,15 @@ export const Metric = ({
   tone?: Tone;
 }) => (
   <div>
-    <p className="mb-1 text-xs text-muted-foreground">{label}</p>
-    <p className={cn("metric text-3xl font-semibold", TONE_TEXT[tone])}>{value}</p>
+    <p className="mb-0.5 text-xs text-muted-foreground">{label}</p>
+    {/*
+      ⚠️ `text-3xl` DAN `text-2xl` GA TUSHIRILDI: diagramma
+      ustidagi uch raqam kartaning balandligini bekorga oshirib,
+      grafikni pastga surib yuborardi. Raqam baribir yorliqdan
+      IKKI BARAVAR katta — ya'ni "raqam diagrammadan yirik"
+      qoidasi buzilmaydi.
+    */}
+    <p className={cn("metric text-2xl font-semibold", TONE_TEXT[tone])}>{value}</p>
   </div>
 );
 
@@ -83,15 +90,20 @@ export const MiniStat = ({
         BIRINCHI qator bilan bir sathda qolishi kerak, o'rtada
         osilib qolmasligi.
       */}
-      <div className="mb-2 flex items-start gap-2">
+      <div className="mb-1 flex items-start gap-1.5">
         {Icon ? (
           <Icon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
         ) : null}
-        <p className="line-clamp-2 text-xs leading-tight text-muted-foreground">
+        <p className="line-clamp-2 text-[0.6875rem] leading-tight text-muted-foreground">
           {label}
         </p>
       </div>
-      <p className={cn("metric text-2xl font-semibold", TONE_TEXT[tone])}>{value}</p>
+      {/*
+        ⚠️ `text-2xl` DAN `text-xl` GA: bu shakl endi "Platforma
+        holati" da SAKKIZ marta takrorlanadi va yirik raqam
+        kartani ikki qatordan uch qatorga cho'zib yuborardi.
+      */}
+      <p className={cn("metric text-xl font-semibold", TONE_TEXT[tone])}>{value}</p>
     </>
   );
 
@@ -99,14 +111,14 @@ export const MiniStat = ({
     return (
       <Link
         href={href}
-        className="block rounded-xl bg-secondary/50 p-3.5 transition-colors hover:bg-secondary"
+        className="block rounded-lg bg-secondary/50 p-2.5 transition-colors hover:bg-secondary"
       >
         {body}
       </Link>
     );
   }
 
-  return <div className="rounded-xl bg-secondary/50 p-3.5">{body}</div>;
+  return <div className="rounded-lg bg-secondary/50 p-2.5">{body}</div>;
 };
 
 /**

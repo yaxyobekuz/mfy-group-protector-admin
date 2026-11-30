@@ -150,48 +150,61 @@ export default function DashboardPage() {
 
   return (
     <>
-      {/*
-        SALOMLASHUV.
-
-        ⚠️ `PageHeader` ISHLATILMAYDI: bu sahifada sarlavha ikki
-        qatorli va ism bilan — boshqa sahifalardagi bir qatorli
-        sarlavhadan ataylab farq qiladi, chunki bu "uy" sahifasi.
-      */}
-      <div className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
-          Xush kelibsiz, {user?.username}
-        </h1>
-        {/*
-          ⚠️ OXIRGI TAHLIL VAQTI SARLAVHA OSTIDA: u BUTUN panelning
-          yoshini aytadi — "signal yo'q" degan raqam tahlil bir
-          soat oldin ishlaganini bilmasa, ma'nosiz.
-        */}
-        {can("signals.view") && signalStatus.data?.lastRunAt ? (
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Oxirgi tahlil: {formatRelativeUz(signalStatus.data.lastRunAt)}
-          </p>
-        ) : null}
-      </div>
-
       <Tabs value={active} onValueChange={select}>
         {/*
-          ⚠️ RO'YXAT SURILADI, SIQILMAYDI: telefonda to'rt tab bir
-          qatorga sig'maydi va siqilsa yorliqlar qirqilib ketardi.
+          SALOMLASHUV VA TABLAR — BITTA QATORDA.
 
-          ⚠️ `overflow-y-hidden` MAJBURIY, YAKKA `overflow-x-auto`
-          YETMAYDI: CSS da bir o'q `visible` bo'lmay qolsa,
-          ikkinchisi avtomatik `auto` ga aylanadi — natijada
-          ro'yxatning o'ng chetida VERTIKAL scroll paydo bo'lardi
-          (balandlik `h-9` ga qotirilgan, ya'ni mazmun unga bir
-          piksel bilan sig'adi).
+          ⚠️ `PageHeader` ISHLATILMAYDI: bu sahifada sarlavha ikki
+          qatorli va ism bilan — boshqa sahifalardagi bir qatorli
+          sarlavhadan ataylab farq qiladi, chunki bu "uy" sahifasi.
+
+          ⚠️ TABLAR SARLAVHA YONIGA CHIQDI: avval ular ALOHIDA
+          qatorda turardi va o'ng tomonida ekranning uchdan ikki
+          qismi BO'SH qolardi — ya'ni to'rtta yorliq uchun butun
+          qator (~56px) ketardi. Sarlavha ham, tablar ham bitta
+          qatorga sig'adi va panelning birinchi ekrani shuncha
+          uzayadi.
+
+          ⚠️ `flex-wrap` + `justify-between`: tor ekranda tablar
+          sarlavha OSTIGA tushadi (siqilmaydi), keng ekranda esa
+          o'ng chetga tayanadi.
         */}
-        <TabsList className="max-w-full overflow-x-auto overflow-y-hidden">
-          {visible.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">
+              Xush kelibsiz, {user?.username}
+            </h1>
+            {/*
+              ⚠️ OXIRGI TAHLIL VAQTI SARLAVHA OSTIDA: u BUTUN
+              panelning yoshini aytadi — "signal yo'q" degan raqam
+              tahlil bir soat oldin ishlaganini bilmasa, ma'nosiz.
+            */}
+            {can("signals.view") && signalStatus.data?.lastRunAt ? (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Oxirgi tahlil: {formatRelativeUz(signalStatus.data.lastRunAt)}
+              </p>
+            ) : null}
+          </div>
+
+          {/*
+            ⚠️ RO'YXAT SURILADI, SIQILMAYDI: telefonda to'rt tab bir
+            qatorga sig'maydi va siqilsa yorliqlar qirqilib ketardi.
+
+            ⚠️ `overflow-y-hidden` MAJBURIY, YAKKA `overflow-x-auto`
+            YETMAYDI: CSS da bir o'q `visible` bo'lmay qolsa,
+            ikkinchisi avtomatik `auto` ga aylanadi — natijada
+            ro'yxatning o'ng chetida VERTIKAL scroll paydo bo'lardi
+            (balandlik `h-9` ga qotirilgan, ya'ni mazmun unga bir
+            piksel bilan sig'adi).
+          */}
+          <TabsList className="max-w-full overflow-x-auto overflow-y-hidden">
+            {visible.map((tab) => (
+              <TabsTrigger key={tab.value} value={tab.value}>
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         {/*
           ⚠️ HAR TAB O'Z KOMPONENTIDA: shunda faol bo'lmagan tab
