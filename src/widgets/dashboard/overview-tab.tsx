@@ -185,7 +185,7 @@ export const OverviewTab = () => {
           )}
         >
           <StatTile
-            label="Ko'rilmagan signallar"
+            label="Signallar soni"
             value={signalCounts.data?.new ?? "—"}
             icon={RadioIcon}
             featured

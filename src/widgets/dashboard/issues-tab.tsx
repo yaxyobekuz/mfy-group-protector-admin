@@ -3,45 +3,54 @@
 /**
  * "MUROJAATLAR" TABI — RASMIY NAVBAT QANDAY KETYAPTI.
  *
- * ⚠️ "ASOSIY" TABDAN FARQI — CHUQURLIK, TAKRORLASH EMAS: u yerda
- * ikki plitka ("Ochiq", "Muddati o'tgan") va 14 kunlik dinamika
- * bor; bu yerda esa holatlar BO'LIB ko'rsatiladi, davr 30 kun,
- * yo'nalishlar kechikish bilan beriladi va "hal qilib bo'lmaydigan"
- * kesimlar alohida turadi.
+ * ⚠️ "ASOSIY" TABDAN FARQI — CHUQURLIK, TAKRORLASH EMAS. Asosiy
+ * tab "hozir nima kutyapti" degan savolga javob beradi (holatlar
+ * va sonlar); bu yerda esa navbatning SIFATI o'lchanadi: javob
+ * tezligi, muddatda bajarilgani, murojaat QAYERDAN kelayotgani va
+ * kim ko'p yozayotgani.
  *
- * ⚠️ UCHTA "HAL QILIB BO'LMAYDIGAN" KESIM ALOHIDA BO'LIM:
- * hududsiz, shubhali va takroriy murojaatlar umumiy ro'yxatda
- * yuzlab haqiqiy murojaat orasida KO'RINMAY ketardi — va ularning
- * har biri boshqa chora talab qiladi:
+ * ⚠️ MANBA KESIMI — SHU TABNING ASOSIY QO'SHIMCHASI: "51 murojaat"
+ * degan son qayerdan kelgani bilan BOSHQACHA o'qiladi. Hammasi
+ * paneldan kiritilgan bo'lsa, demak fuqaro ilovani ishlatmayapti
+ * va tarqatma kerak; hammasi signaldan bo'lsa, demak odamlar
+ * to'g'ridan-to'g'ri yozmayapti.
  *
- *   hududsiz  →  MFY biriktirish (tuman xodimi uni ko'rmaydi)
- *   shubhali  →  o'qib ko'rish (matni mazmunsiz)
- *   takroriy  →  bittasini hal qilish (javob hammasiga boradi)
- *
- * ⚠️ SHUBHALI VA TAKRORIY SONI RO'YXAT SO'ROVIDAN OLINADI
- * (`limit: 1` → `total`): `IssueStats` da bu kesimlar yo'q va
- * server uchun yangi endpoint yozish bitta son uchun ortiqcha
- * bo'lardi. Qamrov esa ayni (`/issues` xodim qamrovi bilan
- * kesadi), ya'ni son ro'yxatdagi bilan HAR DOIM bir xil.
+ * ⚠️ MANBA SONLARI RO'YXAT SO'ROVIDAN OLINADI (`limit: 1` →
+ * `total`), `IssueStats` dan emas: unda bunday kesim yo'q va
+ * bitta son uchun yangi endpoint yozish ortiqcha bo'lardi.
+ * Qamrov esa ayni (`/issues` xodim qamrovi bilan kesadi), ya'ni
+ * son ro'yxatdagi bilan HAR DOIM bir xil.
  */
 
 import {
   AlertTriangle,
+  Bot,
   CheckCircle2,
   Clock,
   Copy,
+  Gauge,
   Hourglass,
+  Keyboard,
   MapPinOff,
   MessageSquareWarning,
+  Percent,
+  Radio as RadioIcon,
   Smartphone,
+  TrendingUp,
   TriangleAlert,
+  Trophy,
 } from "lucide-react";
+
 import { useSession } from "@/entities/session/auth-provider";
 import { useIssueStats, useIssues } from "@/features/issues/api";
-import { useCategoryReport, useDailyReport, useMobileReport } from "@/features/reports/api";
+import {
+  useCategoryReport,
+  useDailyReport,
+  useMobileReport,
+} from "@/features/reports/api";
 import { ChartFrame } from "@/widgets/dashboard/chart-frame";
 import { CategoryBars } from "@/widgets/dashboard/category-bars";
-import { Metric, MiniStat, NoData } from "@/widgets/dashboard/parts";
+import { MiniStat, NoData, StatRow } from "@/widgets/dashboard/parts";
 import { StatusDonut } from "@/widgets/dashboard/status-donut";
 import { TrendChart } from "@/widgets/dashboard/trend-chart";
 import { StatTile } from "@/widgets/stat-tile/stat-tile";
@@ -60,6 +69,11 @@ export const IssuesTab = () => {
   const suspicious = useIssues({ ...COUNT_ONLY, suspicious: true });
   const duplicates = useIssues({ ...COUNT_ONLY, duplicates: true });
 
+  const fromMobile = useIssues({ ...COUNT_ONLY, source: "mobile" });
+  const fromBot = useIssues({ ...COUNT_ONLY, source: "bot" });
+  const fromSignal = useIssues({ ...COUNT_ONLY, source: "signal" });
+  const fromPanel = useIssues({ ...COUNT_ONLY, source: "manual" });
+
   // ⚠️ `/reports/*` — `reports.view` TALAB QILADI.
   const daily = useDailyReport(30);
   const categories = useCategoryReport({});
@@ -73,86 +87,90 @@ export const IssuesTab = () => {
     { total: 0, resolved: 0 },
   );
 
+  const monthRate =
+    totals && totals.total > 0
+      ? `${Math.round((totals.resolved / totals.total) * 100)}%`
+      : "—";
+
   return (
-    <div className="grid auto-rows-min items-start gap-4 lg:grid-cols-6">
-      {/* ── 1-QATOR: NAVBAT HOLATLAR BO'YICHA ───────────────── */}
-      <div className="lg:col-span-3 xl:col-span-2">
+    <div className="grid auto-rows-min items-start gap-3 lg:grid-cols-12">
+      {/* ══ 1. KECHIKKANLAR + OXIRGI OY ══════════════════════ */}
+      {/*
+        ⚠️ TO'LDIRILGAN PLITKA — KECHIKKANLAR, "YANGI" EMAS: yangi
+        murojaat kelishi NORMAL hol va u "Asosiy" tabda allaqachon
+        birinchi o'rinda turadi. Bu tabning savoli esa boshqa —
+        navbat yomon ketyaptimi; unga javob beradigan yagona raqam
+        muddati o'tganlar soni.
+      */}
+      <div className="self-stretch lg:col-span-3">
         <StatTile
-          label="Yangi"
-          value={stats.data?.new ?? "—"}
-          icon={MessageSquareWarning}
-          featured
-          href="/issues?status=new"
-        />
-      </div>
-
-      <div className="lg:col-span-3 xl:col-span-2">
-        <StatTile
-          label="Ko'rib chiqilmoqda"
-          value={stats.data?.in_progress ?? "—"}
-          icon={Hourglass}
-          href="/issues?status=in_progress"
-        />
-      </div>
-
-      <div className="lg:col-span-3 xl:col-span-1">
-        <StatTile
-          label="Muddati o'tgan"
+          label="Muddati o'tib ketgan"
           value={stats.data?.overdue ?? "—"}
           icon={AlertTriangle}
-          tone={stats.data?.overdue ? "danger" : "default"}
+          featured
+          hint={
+            stats.data?.open
+              ? `${stats.data.open} ta murojaat hali yopilmagan`
+              : undefined
+          }
           href="/issues?overdue=true"
         />
       </div>
 
-      <div className="lg:col-span-3 xl:col-span-1">
-        {/*
-          ⚠️ FAQAT `resolved`, RAD ETILGANLARI QO'SHILMAYDI: aks
-          holda plitkadagi son (hal qilingan + rad etilgan) bosib
-          ochilgan ro'yxatdan KATTA bo'lardi — havola esa bitta
-          holatni ko'rsatadi. Rad etilganlari halqada ko'rinadi.
-        */}
-        <StatTile
-          label="Hal qilingan"
-          value={stats.data?.resolved ?? "—"}
-          icon={CheckCircle2}
-          tone="success"
-          href="/issues?status=resolved"
-        />
-      </div>
+      <ChartFrame title="Oxirgi 30 kunda" className="lg:col-span-9">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <MiniStat
+            icon={TrendingUp}
+            label="Kelgan murojaat"
+            value={totals?.total ?? "—"}
+          />
+          <MiniStat
+            icon={CheckCircle2}
+            label="Hal qilingan"
+            value={totals?.resolved ?? "—"}
+            tone="primary"
+          />
+          <MiniStat
+            icon={Gauge}
+            label="Kuniga o'rtacha"
+            value={
+              totals && daily.data?.length
+                ? Math.round(totals.total / daily.data.length)
+                : "—"
+            }
+          />
+          <MiniStat icon={Percent} label="Nechi foizi hal qilingan" value={monthRate} />
+          {/*
+            ⚠️ JAVOB TEZLIGI ULUSH BILAN YONMA-YON: "400 ta kelgan,
+            380 tasi hal qilingan" degan juftlik yaxshi ko'rinadi,
+            lekin javob to'qqiz kunda berilgan bo'lsa — xizmat yomon
+            ishlayapti. Ikkisi ajralsa, bu farq ko'rinmasdi.
+          */}
+          <MiniStat
+            icon={Clock}
+            label="O'rtacha javob vaqti"
+            value={
+              mobile.data?.avgResponseHours != null
+                ? `${mobile.data.avgResponseHours} soat`
+                : "—"
+            }
+          />
+          <MiniStat
+            icon={Hourglass}
+            label="Muddatida bajarilgani"
+            value={
+              mobile.data?.slaOnTimeRate != null
+                ? `${mobile.data.slaOnTimeRate}%`
+                : "—"
+            }
+            tone="primary"
+          />
+        </div>
+      </ChartFrame>
 
-      {/* ── 2-QATOR: DINAMIKA + HOLAT HALQASI ───────────────── */}
+      {/* ══ 2. OQIM + HOLATLAR ═══════════════════════════════ */}
       {can("reports.view") ? (
-        <ChartFrame
-          title="Murojaat oqimi"
-          subtitle="Oxirgi 30 kun"
-          className="lg:col-span-6 xl:col-span-4"
-        >
-          <div className="mb-4 flex flex-wrap gap-8">
-            <Metric label="Kelgan" value={totals?.total ?? "—"} />
-            <Metric label="Hal qilingan" value={totals?.resolved ?? "—"} tone="primary" />
-            <Metric
-              label="Hal qilish ulushi"
-              value={
-                totals && totals.total > 0
-                  ? `${Math.round((totals.resolved / totals.total) * 100)}%`
-                  : "—"
-              }
-            />
-            {/*
-              ⚠️ O'RTACHA JAVOB VAQTI SHU QATORDA: "400 ta kelgan,
-              380 tasi hal qilingan" degan juftlik yaxshi ko'rinadi,
-              lekin javob 9 kunda berilgan bo'lsa — xizmat yomon
-              ishlayapti. Ikkisi birga turmasa, bu farq ko'rinmasdi.
-            */}
-            {mobile.data?.avgResponseHours != null ? (
-              <Metric
-                label="O'rtacha javob"
-                value={`${mobile.data.avgResponseHours} soat`}
-              />
-            ) : null}
-          </div>
-
+        <ChartFrame title="Murojaat oqimi" className="lg:col-span-8">
           {daily.data && daily.data.length > 0 ? (
             <TrendChart data={daily.data} />
           ) : (
@@ -165,29 +183,27 @@ export const IssuesTab = () => {
         title="Holat taqsimoti"
         href="/issues"
         hrefLabel="Ro'yxat"
-        // ⚠️ `lg` DA BUTUN QATOR (`overview-tab` dagi ayni sabab):
-        // pastdagi ikki karta yonma-yon juft bo'lib turadi.
-        className="lg:col-span-6 xl:col-span-2"
+        className="lg:col-span-4"
       >
         <StatusDonut counts={stats.data} />
       </ChartFrame>
 
-      {/* ── 3-QATOR: YO'NALISHLAR + ILOVA ───────────────────── */}
+      {/* ══ 3. YO'NALISH + MANBA ═════════════════════════════ */}
       {can("reports.view") ? (
-        <ChartFrame
-          title="Eng ko'p yo'nalishlar"
-          subtitle="Qizil rozetka — muddati o'tganlari"
-          className="lg:col-span-3"
-        >
+        <ChartFrame title="Eng ko'p yo'nalishlar" className="lg:col-span-6">
+          {/*
+            ⚠️ OTA YO'NALISH NOMI SHU TABDA QOLADI ("Asosiy" da
+            yo'q): bu to'liq kenglikdagi tahlil ro'yxati va u yerda
+            "Ichimlik suvi" bilan "Issiqlik ta'minoti" ni ajratish
+            kerak bo'ladi — ikkisi ikki boshqa tashkilot.
+
+            ⚠️ QIZIL ROZETKA — MUDDATI O'TGANLARI: "400 ta murojaat"
+            yo'nalish yomon ishlayotganini bildirmaydi, "400 tadan
+            120 tasi muddatdan o'tgan" esa bildiradi.
+          */}
           <CategoryBars
             rows={(categories.data ?? []).map((row) => ({
               id: row.categoryId,
-              /*
-               * ⚠️ OTA YO'NALISH NOMI BILAN: yakka "Ichimlik suvi"
-               * kontekstsiz qolardi — AI promptidagi ayni sabab.
-               * Ichimlik suvi bilan issiqlik ta'minoti ikki boshqa
-               * tashkilot.
-               */
               name: row.parentName ? `${row.parentName} → ${row.name}` : row.name,
               color: row.color,
               icon: row.icon,
@@ -199,57 +215,74 @@ export const IssuesTab = () => {
         </ChartFrame>
       ) : null}
 
+      <ChartFrame title="Murojaat qayerdan kelgan" className="lg:col-span-6">
+        <div className="grid grid-cols-2 gap-2">
+          <MiniStat
+            icon={Smartphone}
+            label="Ilovadan"
+            value={fromMobile.data?.total ?? "—"}
+            tone="primary"
+            href="/issues?source=mobile"
+          />
+          <MiniStat
+            icon={Bot}
+            label="Bot orqali"
+            value={fromBot.data?.total ?? "—"}
+            href="/issues?source=bot"
+          />
+          {/*
+            ⚠️ SIGNALDAN KELGANI ALOHIDA: uni fuqaro emas, XODIM
+            ochgan — AI guruhda topgan gapni ko'rib, murojaatga
+            aylantirgan. Ilovadan kelgani bilan bitta songa
+            qo'shilsa, "aholi o'zi yozyapti" degan noto'g'ri
+            xulosa chiqardi.
+          */}
+          <MiniStat
+            icon={RadioIcon}
+            label="Guruhdagi signaldan"
+            value={fromSignal.data?.total ?? "—"}
+            href="/issues?source=signal"
+          />
+          <MiniStat
+            icon={Keyboard}
+            label="Panelda qo'lda kiritilgan"
+            value={fromPanel.data?.total ?? "—"}
+            href="/issues?source=manual"
+          />
+        </div>
+      </ChartFrame>
+
+      {/* ══ 4. FAOL FUQAROLAR + TEKSHIRUV ════════════════════ */}
       {can("citizens.view") && can("reports.view") ? (
         <ChartFrame
-          title="Ilovadan kelganlar"
-          subtitle="Mini App va mobil ilova"
-          className="lg:col-span-3"
+          title="Eng ko'p murojaat yozganlar"
+          href="/rating"
+          hrefLabel="Reyting"
+          className="lg:col-span-6"
         >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <MiniStat
-              icon={Smartphone}
-              label="Jami"
-              value={mobile.data?.total ?? "—"}
-              href="/issues?source=mobile"
-            />
-            <MiniStat
-              icon={MessageSquareWarning}
-              label="Ochiq"
-              value={mobile.data?.open ?? "—"}
-            />
-            {/*
-              ⚠️ "MUDDATIDA BAJARILGAN" ULUSHI — HAL QILISH
-              ULUSHIDAN BOSHQA SAVOL: murojaat hal qilingan
-              bo'lishi mumkin, lekin kech. Faqat birinchisi
-              ko'rsatilsa, kechikish ko'rinmas bo'lib qolardi.
-            */}
-            <MiniStat
-              icon={Clock}
-              label="Muddatida bajarilgan"
-              value={
-                mobile.data?.slaOnTimeRate != null
-                  ? `${mobile.data.slaOnTimeRate}%`
-                  : "—"
-              }
-              tone="primary"
-            />
-            <MiniStat
-              icon={AlertTriangle}
-              label="Muddati o'tgan"
-              value={mobile.data?.overdue ?? "—"}
-              tone={mobile.data?.overdue ? "danger" : "default"}
-            />
-          </div>
+          {(mobile.data?.topCitizens.length ?? 0) === 0 ? (
+            <NoData text="Hali murojaat yozilmagan" />
+          ) : (
+            <div className="space-y-0.5">
+              {mobile.data?.topCitizens.slice(0, 6).map((citizen) => (
+                <StatRow
+                  key={citizen.id}
+                  label={citizen.name}
+                  value={`${citizen.appeals} ta`}
+                  href={`/citizens/${citizen.id}`}
+                />
+              ))}
+            </div>
+          )}
         </ChartFrame>
       ) : null}
 
       {/*
-        ── 4-QATOR: E'TIBOR TALAB QILADIGAN KESIMLAR ──────────
-
-        ⚠️ UCHALASI BIR XIL YO'L BILAN HAL QILINMAYDI (yuqoridagi
-        izoh), shuning uchun ular UCHTA alohida havola — bitta
-        "muammoli murojaatlar" ro'yxatiga yig'ilsa, operator
-        qaysi biriga nima qilishni bilmasdi.
+        ⚠️ UCHALASI BIR XIL YO'L BILAN HAL QILINMAYDI, shuning
+        uchun uchta alohida havola:
+          hududsiz  →  MFY biriktirish (tuman xodimi uni ko'rmaydi)
+          shubhali  →  o'qib ko'rish (matni mazmunsiz)
+          takroriy  →  bittasini hal qilish (javob hammasiga boradi)
 
         ⚠️ KARTA FAQAT SON BO'LSA KO'RINADI: hammasi nol bo'lgan
         toza navbatda bu bo'lim panelni bekorga uzaytirardi.
@@ -257,12 +290,12 @@ export const IssuesTab = () => {
       {(stats.data?.unassignedMahalla ?? 0) > 0 ||
       (suspicious.data?.total ?? 0) > 0 ||
       (duplicates.data?.total ?? 0) > 0 ? (
-        <ChartFrame title="Aralashuv kerak" className="lg:col-span-6">
-          <div className="grid gap-3 sm:grid-cols-3">
+        <ChartFrame title="Admin tekshiruvi kerak" className="lg:col-span-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {stats.data?.unassignedMahalla ? (
               <MiniStat
                 icon={MapPinOff}
-                label="Hudud belgilanmagan"
+                label="Qaysi MFY ekani noma'lum"
                 value={stats.data.unassignedMahalla}
                 tone="warning"
                 href="/issues"
@@ -272,7 +305,7 @@ export const IssuesTab = () => {
             {suspicious.data?.total ? (
               <MiniStat
                 icon={TriangleAlert}
-                label="Shubhali matn"
+                label="Matni mazmunsiz"
                 value={suspicious.data.total}
                 tone="warning"
                 href="/issues?suspicious=true"
@@ -282,11 +315,46 @@ export const IssuesTab = () => {
             {duplicates.data?.total ? (
               <MiniStat
                 icon={Copy}
-                label="Takroriy"
+                label="Takroriy — bitta hodisa"
                 value={duplicates.data.total}
                 href="/issues?duplicates=true"
               />
             ) : null}
+          </div>
+        </ChartFrame>
+      ) : null}
+
+      {/*
+        ⚠️ ILOVA KESIMI ENG PASTDA: u butun navbatning emas, faqat
+        fuqaro yo'lining o'lchovi. Tepada tursa, "jami" raqamlar
+        bilan aralashib, ikkisi bitta narsa deb o'qilardi.
+      */}
+      {can("citizens.view") && can("reports.view") ? (
+        <ChartFrame title="Ilova va bot orqali kelganlar" className="lg:col-span-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <MiniStat
+              icon={Smartphone}
+              label="Jami"
+              value={mobile.data?.total ?? "—"}
+              href="/issues?source=mobile"
+            />
+            <MiniStat
+              icon={MessageSquareWarning}
+              label="Hali yopilmagan"
+              value={mobile.data?.open ?? "—"}
+            />
+            <MiniStat
+              icon={AlertTriangle}
+              label="Muddati o'tib ketgan"
+              value={mobile.data?.overdue ?? "—"}
+              tone={mobile.data?.overdue ? "danger" : "default"}
+            />
+            <MiniStat
+              icon={Trophy}
+              label="Faol fuqarolar"
+              value={mobile.data?.citizens.recent ?? "—"}
+              href="/citizens"
+            />
           </div>
         </ChartFrame>
       ) : null}

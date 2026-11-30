@@ -24,7 +24,6 @@
  *   Asosiy      →  hozir nima qilish kerak (hammasining ustidan)
  *   Murojaatlar →  rasmiy navbat qanday ketyapti
  *   Signallar   →  AI guruhlarda nima topdi
- *   Xarita      →  qayerda nima bo'lyapti
  *
  * ⚠️ FAOL TAB O'Z HOOKLARINI O'ZI OLADI: Radix faol bo'lmagan
  * tabni UMUMAN chizmaydi, ya'ni tab mazmuni alohida komponentda
@@ -53,7 +52,6 @@ import { useSession } from "@/entities/session/auth-provider";
 import { EmptyState } from "@/shared/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { IssuesTab } from "@/widgets/dashboard/issues-tab";
-import { MapTab } from "@/widgets/dashboard/map-tab";
 import { OverviewTab } from "@/widgets/dashboard/overview-tab";
 import { SignalsTab } from "@/widgets/dashboard/signals-tab";
 
@@ -61,9 +59,12 @@ import { SignalsTab } from "@/widgets/dashboard/signals-tab";
  * TABLAR — YAGONA RO'YXAT.
  *
  * ⚠️ TARTIB MA'NOLI: "Asosiy" birinchi (u hammasining ustidan
- * qarash), keyin kundalik ish ("Murojaatlar", "Signallar"), oxirida
- * tahlil ("Xarita"). Xarita boshiga qo'yilsa, ko'rilmagan
- * signallar ekrandan pastga tushib ketardi.
+ * qarash), keyin kundalik ish — "Murojaatlar" va "Signallar".
+ *
+ * ⚠️ "XARITA" TABI OLIB TASHLANDI: tumanlar kesimi o'z filtri,
+ * ko'rsatkich tanlovi va jadvali bilan butun ekranni talab
+ * qilardi — ya'ni u tab emas, SAHIFA edi. Xarita yon menyuda
+ * o'z joyida qoladi (`/map`).
  *
  * ⚠️ "Asosiy" DA RUXSAT YO'Q: uning ichidagi har blok O'Z
  * ruxsatini tekshiradi va hech qanday ruxsati yo'q xodim
@@ -77,9 +78,9 @@ interface DashboardTab {
 }
 
 /**
- * ⚠️ BELGI YO'Q — FAQAT YORLIQ: to'rtta tabning nomi
- * ("Asosiy", "Murojaatlar", "Signallar", "Xarita") o'zi
- * yetarlicha aniq va belgi ularga hech narsa qo'shmasdi.
+ * ⚠️ BELGI YO'Q — FAQAT YORLIQ: tab nomlari ("Asosiy",
+ * "Murojaatlar", "Signallar") o'zi yetarlicha aniq va belgi
+ * ularga hech narsa qo'shmasdi.
  * Yon menyuda esa belgi KERAK — u yig'ilganda faqat belgi
  * qoladi (`app-shell.tsx`), bu yerda esa ro'yxat hech qachon
  * yig'ilmaydi.
@@ -88,7 +89,6 @@ const TABS: DashboardTab[] = [
   { value: "overview", label: "Asosiy" },
   { value: "issues", label: "Murojaatlar", permission: "issues.view" },
   { value: "signals", label: "Signallar", permission: "signals.view" },
-  { value: "map", label: "Xarita", permission: "reports.view" },
 ];
 
 export default function DashboardPage() {
@@ -221,12 +221,6 @@ export default function DashboardPage() {
         {can("signals.view") ? (
           <TabsContent value="signals">
             <SignalsTab />
-          </TabsContent>
-        ) : null}
-
-        {can("reports.view") ? (
-          <TabsContent value="map">
-            <MapTab />
           </TabsContent>
         ) : null}
       </Tabs>

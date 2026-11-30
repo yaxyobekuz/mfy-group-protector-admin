@@ -23,17 +23,20 @@
 
 import {
   CheckCircle2,
+  Clock,
   Filter,
   Layers,
   MessagesSquare,
   Radio as RadioIcon,
   RefreshCw,
+  ShieldCheck,
   TriangleAlert,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
 
 import { useSession } from "@/entities/session/auth-provider";
+import { useCoverageReport } from "@/features/coverage/api";
 import { useGroupStats } from "@/features/groups/api";
 import {
   useRunAnalysis,
@@ -59,67 +62,109 @@ export const SignalsTab = () => {
   const status = useSignalStatus();
   const runAnalysis = useRunAnalysis();
   const groupStats = useGroupStats();
+  const coverage = useCoverageReport(can("reports.view"));
 
   /**
-   * ⚠️ FAQAT KO'RILMAGANLARI VA FAQAT BESHTASI: bu tab ro'yxat
+   * ⚠️ FAQAT KO'RILMAGANLARI VA FAQAT OLTITASI: bu tab ro'yxat
    * emas, "qarash kerakmi" degan savolga javob. Yigirmatasi
    * ko'rsatilsa, u `/signals` sahifasining yarim nusxasi bo'lib
    * qolardi — va ikkisi bir kuni ajralib ketardi.
    */
-  const latest = useSignals({ status: "new", limit: 5 });
+  const latest = useSignals({ status: "new", limit: 6 });
 
   const job = status.data;
   const result = job?.lastResult;
   const isRunning = runAnalysis.isPending || job?.isRunning;
 
+  const data = counts.data;
+  const totalSignals = data ? data.new + data.attached + data.dismissed : null;
+
+  /**
+   * ⚠️ "FOYDALI CHIQQANI" — HAL QILINGAN SIGNALLARDAN: hali
+   * ko'rilmaganlari maxrajga qo'shilsa, ulush har yangi signal
+   * kelganda tushib ketardi va u AI sifatini emas, navbat
+   * uzunligini o'lchardi.
+   */
+  const decided = data ? data.attached + data.dismissed : 0;
+  const useful =
+    data && decided > 0 ? `${Math.round((data.attached / decided) * 100)}%` : "—";
+
   return (
-    <div className="grid auto-rows-min items-start gap-4 lg:grid-cols-6">
-      {/* ── 1-QATOR: SANOQLAR ───────────────────────────────── */}
-      <div className="lg:col-span-3 xl:col-span-2">
+    <div className="grid auto-rows-min items-start gap-3 lg:grid-cols-12">
+      {/* ══ 1. KO'RILMAGANLAR + UMUMIY HOLAT ═════════════════ */}
+      <div className="self-stretch lg:col-span-3">
         <StatTile
-          label="Ko'rilmagan"
-          value={counts.data?.new ?? "—"}
+          label="Ko'rilmagan signallar"
+          value={data?.new ?? "—"}
           icon={RadioIcon}
           featured
+          hint={
+            data?.highNew ? `${data.highNew} tasi yuqori jiddiylikda` : undefined
+          }
           href="/signals?status=new"
         />
       </div>
 
-      <div className="lg:col-span-3 xl:col-span-2">
-        <StatTile
-          label="Yuqori jiddiylik"
-          value={counts.data?.highNew ?? "—"}
-          icon={TriangleAlert}
-          tone={counts.data?.highNew ? "danger" : "default"}
-          href="/signals?severity=high"
-        />
-      </div>
+      <ChartFrame title="Signallar bo'yicha hisobot" className="lg:col-span-9">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <MiniStat
+            icon={RadioIcon}
+            label="Jami topilgan"
+            value={totalSignals ?? "—"}
+            href="/signals"
+          />
+          <MiniStat
+            icon={TriangleAlert}
+            label="Yuqori jiddiylikda"
+            value={data?.highNew ?? "—"}
+            tone={data?.highNew ? "danger" : "default"}
+            href="/signals?severity=high"
+          />
+          <MiniStat
+            icon={CheckCircle2}
+            label="Murojaatga aylangan"
+            value={data?.attached ?? "—"}
+            tone="primary"
+            href="/signals?status=attached"
+          />
+          <MiniStat
+            icon={XCircle}
+            label="Kerak emas deb yopilgan"
+            value={data?.dismissed ?? "—"}
+            href="/signals?status=dismissed"
+          />
+          <MiniStat
+            icon={CheckCircle2}
+            label="Nechi foizi foydali chiqdi"
+            value={useful}
+            tone="primary"
+          />
+          <MiniStat
+            icon={MessagesSquare}
+            label="Tahlil kutayotgan xabar"
+            value={groupStats.data?.pendingMessages ?? "—"}
+          />
+          <MiniStat
+            icon={Clock}
+            label="Oxirgi tekshiruv"
+            value={job?.lastRunAt ? formatRelativeUz(job.lastRunAt) : "—"}
+          />
+          <MiniStat
+            icon={ShieldCheck}
+            label="Bot o'qiydigan chat"
+            value={groupStats.data?.official ?? "—"}
+            tone="primary"
+            href="/groups?official=true"
+          />
+        </div>
+      </ChartFrame>
 
-      <div className="lg:col-span-3 xl:col-span-1">
-        <StatTile
-          label="Murojaatga aylangan"
-          value={counts.data?.attached ?? "—"}
-          icon={CheckCircle2}
-          tone="success"
-          href="/signals?status=attached"
-        />
-      </div>
-
-      <div className="lg:col-span-3 xl:col-span-1">
-        <StatTile
-          label="E'tiborsiz qoldirilgan"
-          value={counts.data?.dismissed ?? "—"}
-          icon={XCircle}
-          href="/signals?status=dismissed"
-        />
-      </div>
-
-      {/* ── 2-QATOR: OXIRGI SIGNALLAR ───────────────────────── */}
+      {/* ══ 2. OXIRGI SIGNALLAR + TAHLIL ═════════════════════ */}
       <ChartFrame
         title="Oxirgi ko'rilmagan signallar"
         href="/signals"
         hrefLabel="Hammasi"
-        className="lg:col-span-6 xl:col-span-4"
+        className="lg:col-span-8"
       >
         {latest.isLoading ? (
           <NoData text="Yuklanmoqda…" />
@@ -134,11 +179,9 @@ export const SignalsTab = () => {
         )}
       </ChartFrame>
 
-      {/* ── 3-QATOR: TAHLIL HOLATI ──────────────────────────── */}
       <ChartFrame
         title="AI tahlili"
-        subtitle={job?.model ?? undefined}
-        className="lg:col-span-6 xl:col-span-2"
+        className="lg:col-span-4"
         action={
           can("signals.run") ? (
             <Button
@@ -168,19 +211,46 @@ export const SignalsTab = () => {
           </div>
         ) : null}
 
-        <div className="space-y-1">
+        {/*
+          ── OXIRGI AYLANISH NATIJASI ────────────────────────
+
+          ⚠️ SHOVQIN FILTRI SONI KO'RSATILADI: filtr jim ishlasa,
+          u juda qattiq bo'lib ketganini hech kim sezmasdi —
+          panelda esa "signal kam" degan xulosa chiqardi.
+        */}
+        {result ? (
+          <div className="grid grid-cols-2 gap-2">
+            <MiniStat
+              icon={MessagesSquare}
+              label="O'qilgan xabar"
+              value={result.analyzed}
+            />
+            <MiniStat
+              icon={RadioIcon}
+              label="Topilgan signal"
+              value={result.signals}
+              tone="primary"
+            />
+            <MiniStat
+              icon={Filter}
+              label="Shovqin deb tashlangan"
+              value={result.filtered}
+            />
+            <MiniStat
+              icon={Layers}
+              label="Takrorga qo'shilgan"
+              value={result.merged}
+            />
+          </div>
+        ) : (
+          <NoData text="Hali tahlil ishlamagan" />
+        )}
+
+        <div className="mt-2 space-y-0.5">
+          <StatRow label="Model" value={job?.model ?? "—"} />
           <StatRow
-            label="Oxirgi tekshiruv"
-            value={job?.lastRunAt ? formatRelativeUz(job.lastRunAt) : "—"}
-          />
-          {/*
-            ⚠️ NAVBAT UZUN BO'LISHI NORMAL (tahlil oraliqda
-            ishlaydi) — shuning uchun u oddiy qator, ogohlantirish
-            emas.
-          */}
-          <StatRow
-            label="Navbatdagi xabar"
-            value={groupStats.data?.pendingMessages ?? result?.pending ?? "—"}
+            label="Tekshirilgan guruh"
+            value={result?.groups ?? "—"}
           />
           {/*
             ⚠️ XATO BERGAN GURUH ALOHIDA: o'sha guruhlarda xabar
@@ -198,61 +268,40 @@ export const SignalsTab = () => {
             />
           ) : null}
         </div>
-
-        {/*
-          ── OXIRGI AYLANISH NATIJASI ────────────────────────
-
-          ⚠️ SHOVQIN FILTRI SONI KO'RSATILADI: filtr jim ishlasa,
-          u juda qattiq bo'lib ketganini hech kim sezmasdi —
-          panelda esa "signal kam" degan xulosa chiqardi.
-        */}
-        {result ? (
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <MiniStat icon={MessagesSquare} label="Ko'rilgan xabar" value={result.analyzed} />
-            <MiniStat
-              icon={RadioIcon}
-              label="Topilgan signal"
-              value={result.signals}
-              tone="primary"
-            />
-            <MiniStat icon={Filter} label="Shovqin filtri" value={result.filtered} />
-            <MiniStat icon={Layers} label="Takrorga qo'shilgan" value={result.merged} />
-          </div>
-        ) : null}
       </ChartFrame>
 
-      {/* ── 4-QATOR: QAMROV ─────────────────────────────────── */}
+      {/* ══ 3. SIGNAL QAYERDAN KELADI ════════════════════════ */}
       {can("groups.view") ? (
         <ChartFrame
           title="Signal qayerdan keladi"
           href="/coverage"
           hrefLabel="Qamrov"
-          className="lg:col-span-6"
+          className="lg:col-span-12"
         >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             {/*
-              ⚠️ FAQAT KUZATUVDAGI CHATLAR TAHLIL QILINADI
+              ⚠️ FAQAT BOT O'QIYDIGAN CHATLAR TAHLIL QILINADI
               (`isOfficial`): jami son bilan birga ko'rsatilmasa,
               "nega 120 guruhdan faqat 40 tasida signal bor" degan
               savolga javob yo'q edi.
             */}
             <MiniStat
               icon={RadioIcon}
-              label="Kuzatuvda"
+              label="Bot o'qiydigan chat"
               value={groupStats.data?.official ?? "—"}
               tone="primary"
               href="/groups?official=true"
             />
             <MiniStat
               icon={MessagesSquare}
-              label="Jami chat"
+              label="Jami guruh va kanal"
               value={groupStats.data?.total ?? "—"}
               href="/groups"
             />
             {groupStats.data?.channels ? (
               <MiniStat
                 icon={Layers}
-                label="Kanal"
+                label="Shulardan kanal"
                 value={groupStats.data.channels}
                 href="/groups?chatType=channel"
               />
@@ -264,11 +313,25 @@ export const SignalsTab = () => {
             */}
             <MiniStat
               icon={TriangleAlert}
-              label="MFY biriktirilmagan"
+              label="MFY si belgilanmagan chat"
               value={groupStats.data?.unassigned ?? "—"}
               tone={groupStats.data?.unassigned ? "warning" : "default"}
               href="/groups?unassigned=true"
             />
+            {/*
+              ⚠️ BOTSIZ MFY — ENG JIM BO'SHLIQ: u yerdan signal
+              UMUMAN kelmaydi va "signal yo'q" degan raqam
+              "mahallada muammo yo'q" degan xulosaga o'xshaydi.
+            */}
+            {can("reports.view") ? (
+              <MiniStat
+                icon={TriangleAlert}
+                label="Bot yo'q MFY"
+                value={coverage.data?.totals.notAttached ?? "—"}
+                tone={coverage.data?.totals.notAttached ? "warning" : "default"}
+                href="/coverage"
+              />
+            ) : null}
           </div>
         </ChartFrame>
       ) : null}
@@ -281,7 +344,7 @@ export const SignalsTab = () => {
  *
  * ⚠️ `SignalCard` DAN FARQI: unda amal tugmalari bor
  * (biriktirish, e'tiborsiz qoldirish) va u butun kartani
- * egallaydi. Bu yerda esa BESHTASI bir kartaga sig'ishi kerak,
+ * egallaydi. Bu yerda esa oltitasi bir kartaga sig'ishi kerak,
  * ya'ni amal yo'q — bosilganda `/signals` ga o'tadi.
  *
  * ⚠️ MATN — XABARNING O'ZI (`summary`), AI xulosasi emas
@@ -295,10 +358,10 @@ const SignalRow = ({ signal }: { signal: Signal }) => {
     <li>
       <Link
         href="/signals"
-        className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-secondary"
+        className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-secondary"
       >
         {/*
-          ⚠️ JIDDIYLIK — RANGLI NUQTA VA ROZETKA: rang YAKKA O'ZI
+          ⚠️ JIDDIYLIK — RANGLI ROZETKA VA YORLIQ: rang YAKKA O'ZI
           ma'lumot tashimaydi (daltonizm), shuning uchun yonida
           yorliq ham turadi.
         */}
@@ -309,7 +372,7 @@ const SignalRow = ({ signal }: { signal: Signal }) => {
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-sm">{signal.summary}</p>
 
-          <p className="mt-1 truncate text-xs text-muted-foreground">
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
             {signal.group.mahalla
               ? `${signal.group.mahalla.name} · ${signal.group.title}`
               : signal.group.title}
