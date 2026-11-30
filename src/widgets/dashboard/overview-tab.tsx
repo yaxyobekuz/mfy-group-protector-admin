@@ -164,7 +164,25 @@ export const OverviewTab = () => {
         yuklanmadi" degan taassurot qoldirardi.
       */}
       {can("signals.view") ? (
-        <div className={cn(can("issues.view") ? "lg:col-span-3" : "lg:col-span-12")}>
+        /*
+          ⚠️ `self-stretch` — PLITKA QATOR BALANDLIGINI OLADI:
+          to'rda `items-start` turibdi (karta o'z mazmunicha
+          o'sadi) va usiz yashil plitka yonidagi "Platforma
+          holati" dan PAST bo'lib, ostida kulrang bo'shliq
+          qolardi. `items-start` o'zgartirilmaydi — u qolgan
+          kartalar uchun kerak: aks holda qisqa karta uzun
+          qo'shnisiga cho'zilib, ichi bo'sh ko'rinardi.
+
+          ⚠️ `h-full` ZANJIRI PLITKA ICHIDA ALLAQACHON BOR
+          (`Link` → `Card` → tana), ya'ni bu yerda faqat tashqi
+          bo'g'in yetishmayotgan edi.
+        */
+        <div
+          className={cn(
+            "self-stretch",
+            can("issues.view") ? "lg:col-span-3" : "lg:col-span-12",
+          )}
+        >
           <StatTile
             label="Ko'rilmagan signallar"
             value={signalCounts.data?.new ?? "—"}
