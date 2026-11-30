@@ -1073,7 +1073,7 @@ export interface Announcement {
 }
 
 // ════════════════════════════════════════════════════════════════════
-//  IJROCHI QOIDALARI — MFY × YO'NALISH → XODIM
+//  IJROCHI QOIDALARI — TUMAN × YO'NALISH → XODIM
 // ════════════════════════════════════════════════════════════════════
 
 export interface AssignmentRule {
@@ -1091,10 +1091,16 @@ export interface AssignmentRule {
   isBroken: boolean;
 }
 
-export interface MahallaRules {
+/**
+ * ⚠️ AVVAL BU `MahallaRules` EDI: qoida MFY darajasida turardi va
+ * 878 MFY × 22 yo'nalish ≈ 19 000 katakcha hech qachon
+ * to'ldirilmasdi — to'ldirilmagani esa avtomatik taqsimotni
+ * JIMGINA o'chirardi. Serverdagi `assignment-rules.service.ts`
+ * izohiga qarang.
+ */
+export interface DistrictRules {
   id: string;
   name: string;
-  district: { id: string; name: string };
   rules: AssignmentRule[];
 }
 
@@ -1177,6 +1183,56 @@ export interface Broadcast {
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
+
+  district: { id: string; name: string } | null;
+  mahalla: { id: string; name: string } | null;
+  author: PersonRef | null;
+}
+
+/**
+ * TAKRORIY TARQATMA QOIDASI.
+ *
+ * ⚠️ `Broadcast` DAN ALOHIDA TUR: qoida — "nima va qachon
+ * yuborilsin" degan BUYRUQ, `Broadcast` esa "nima yuborildi"
+ * degan DALIL. Bitta turga sig'dirilsa, panelda "yuborildi: 0"
+ * degan qator paydo bo'lardi — holbuki qoida hali chiqmagan.
+ */
+export type BroadcastRepeat = "hourly" | "daily" | "weekly";
+
+export interface BroadcastSchedule {
+  id: string;
+  title: string | null;
+  audience: BroadcastAudience;
+  mode: BroadcastMode;
+  text: string | null;
+
+  districtId: string | null;
+  activeDays: number | null;
+
+  parseMode: BroadcastParseMode;
+  disablePreview: boolean;
+  silent: boolean;
+  pinMessage: boolean;
+  buttons: BroadcastButton[] | null;
+
+  repeat: BroadcastRepeat;
+  /** `"HH:MM"` — Toshkent vaqti. */
+  times: string[];
+  /** 0 = yakshanba … 6 = shanba. */
+  weekdays: number[];
+  minute: number | null;
+
+  startsAt: string | null;
+  endsAt: string | null;
+
+  isActive: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  runCount: number;
+  /** Oxirgi urinishdagi nosozlik — qoida baribir to'xtamaydi. */
+  lastError: string | null;
+
+  createdAt: string;
 
   district: { id: string; name: string } | null;
   mahalla: { id: string; name: string } | null;

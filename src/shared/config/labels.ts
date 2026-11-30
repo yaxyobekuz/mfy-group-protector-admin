@@ -381,6 +381,37 @@ export const AUDIENCE_HINTS: Record<string, string> = {
   all: "Fuqarolar + guruhlar + kanallar",
 };
 
+/**
+ * TAKRORLANISH — YAGONA MANBA.
+ *
+ * ⚠️ YANGI LUG'AT YOZILMADI, SHU FAYL KENGAYTIRILDI (doktrina):
+ * yorliq botda ham, panelda ham ko'rinadi va ikkinchi nusxa bir
+ * kuni ajralib ketardi.
+ */
+export const REPEAT_LABELS: Record<string, string> = {
+  hourly: "Har soat",
+  daily: "Har kuni",
+  weekly: "Har hafta",
+};
+
+/**
+ * HAFTA KUNLARI — `0` = YAKSHANBA.
+ *
+ * ⚠️ TARTIB DUSHANBADAN BOSHLANADI, LEKIN INDEKS O'ZGARMAYDI:
+ * O'zbekistonda hafta dushanbadan boshlanadi, `Date.getUTCDay()`
+ * esa yakshanbani `0` deb beradi. Massiv tartibini o'zgartirib
+ * indeksni ham surish eng ko'p xato qilinadigan joy bo'lardi.
+ */
+export const WEEKDAYS: { value: number; short: string; label: string }[] = [
+  { value: 1, short: "Du", label: "Dushanba" },
+  { value: 2, short: "Se", label: "Seshanba" },
+  { value: 3, short: "Ch", label: "Chorshanba" },
+  { value: 4, short: "Pa", label: "Payshanba" },
+  { value: 5, short: "Ju", label: "Juma" },
+  { value: 6, short: "Sh", label: "Shanba" },
+  { value: 0, short: "Ya", label: "Yakshanba" },
+];
+
 export const BROADCAST_MODE_LABELS: Record<string, string> = {
   text: "Matn",
   forward: "Uzatilgan (manba bilan)",

@@ -21,6 +21,7 @@ import {
   Megaphone,
   Pin,
   Plus,
+  Repeat,
   Send,
   TestTube2,
   Trash2,
@@ -29,17 +30,25 @@ import {
 
 import {
   useAudienceSize,
+  useCreateSchedule,
   useSendBroadcast,
   useTestBroadcast,
   type BroadcastInput,
+  type ScheduleInput,
 } from "@/features/broadcasts/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
 import type {
   BroadcastAudience,
   BroadcastButton,
   BroadcastMode,
+  BroadcastRepeat,
 } from "@/shared/api/types";
-import { AUDIENCE_HINTS, AUDIENCE_LABELS } from "@/shared/config/labels";
+import {
+  AUDIENCE_HINTS,
+  AUDIENCE_LABELS,
+  REPEAT_LABELS,
+  WEEKDAYS,
+} from "@/shared/config/labels";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -79,6 +88,23 @@ const AUDIENCES: BroadcastAudience[] = [
   "all",
 ];
 
+/**
+ * YUBORISH TARTIBI.
+ *
+ * ⚠️ `once` SERVERGA UMUMAN BORMAYDI: u faqat PANELDAGI tanlov va
+ * "bir martalik tarqatma" degani. Serverda `BroadcastRepeat` da
+ * bunday qiymat YO'Q — qo'shilsa, "bir marta takrorlanadigan
+ * qoida" degan ma'nosiz yozuv bazada paydo bo'lardi.
+ */
+type RepeatChoice = "once" | BroadcastRepeat;
+
+const REPEAT_CHOICES: RepeatChoice[] = ["once", "hourly", "daily", "weekly"];
+
+const REPEAT_CHOICE_LABELS: Record<RepeatChoice, string> = {
+  once: "Bir marta",
+  ...REPEAT_LABELS,
+} as Record<RepeatChoice, string>;
+
 /** Auditoriyada chat (guruh/kanal) bormi — qadash shunga bog'liq. */
 const hasChats = (audience: BroadcastAudience): boolean =>
   audience !== "citizens" && audience !== "citizens_active";
@@ -98,6 +124,13 @@ export const BroadcastComposer = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [scheduledAt, setScheduledAt] = useState("");
 
+  const [repeat, setRepeat] = useState<RepeatChoice>("once");
+  const [times, setTimes] = useState<string[]>(["09:00"]);
+  const [weekdays, setWeekdays] = useState<number[]>([1]);
+  const [minute, setMinute] = useState(0);
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+
   const [confirming, setConfirming] = useState(false);
 
   const districts = useDistricts();
@@ -105,6 +138,7 @@ export const BroadcastComposer = () => {
 
   const send = useSendBroadcast();
   const test = useTestBroadcast();
+  const createSchedule = useCreateSchedule();
 
   const target = useMemo(
     () => ({
@@ -135,8 +169,59 @@ export const BroadcastComposer = () => {
      * satr beradi va uni to'g'ridan-to'g'ri yuborish serverda
      * UTC deb o'qilardi — ya'ni e'lon besh soat kechikardi.
      */
-    scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+    scheduledAt:
+      repeat === "once" && scheduledAt
+        ? new Date(scheduledAt).toISOString()
+        : undefined,
   };
+
+  /**
+   * ⚠️ VAQT SATRLARI O'ZGARTIRILMASDAN KETADI: ular Toshkent
+   * DEVOR-SOATI va ularni `Date` ga o'girish zonani qo'shib,
+   * "09:00" ni "14:00" ga aylantirardi. Boshlanish/tugash sanasi
+   * esa aniq MOMENT — u ISO ga o'giriladi.
+   */
+  const scheduleInput: ScheduleInput | null =
+    repeat === "once"
+      ? null
+      : {
+          /*
+           * ⚠️ `scheduledAt` CHIQARIB TASHLANADI: u bir martalik
+           * tarqatmaning maydoni va qoidada "bir marta qachon"
+           * degan savol MA'NOSIZ — server uni rad etardi.
+           */
+          ...(({ scheduledAt: _once, ...rest }) => rest)(input),
+          repeat,
+          times: repeat === "hourly" ? [] : times.filter(Boolean),
+          weekdays: repeat === "weekly" ? weekdays : [],
+          minute: repeat === "hourly" ? minute : 0,
+          startsAt: startsAt ? new Date(startsAt).toISOString() : undefined,
+          endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
+        };
+
+  /**
+   * QOIDA MAZMUNAN TO'G'RIMI — SERVERDAGI `validateRepeat` NING
+   * KO'ZGUSI.
+   *
+   * ⚠️ SERVER BARIBIR TEKSHIRADI: bu yerdagi tekshiruv uning
+   * o'rnini BOSMAYDI, faqat xodimga tugmani bosmasdan oldin
+   * aytadi — aks holda u matnni yozib bo'lib, keyin xatoga
+   * urilardi.
+   */
+  const repeatProblem = (): string | null => {
+    if (repeat === "once") return null;
+    if (repeat === "hourly") return null;
+
+    const picked = times.filter(Boolean);
+    if (picked.length === 0) return "Kamida bitta vaqt kiriting";
+    if (new Set(picked).size !== picked.length) return "Bir xil vaqt ikki marta";
+    if (repeat === "weekly" && weekdays.length === 0) {
+      return "Kamida bitta hafta kunini tanlang";
+    }
+    return null;
+  };
+
+  const problem = repeatProblem();
 
   const reset = () => {
     setTitle("");
@@ -147,11 +232,28 @@ export const BroadcastComposer = () => {
     setPinMessage(false);
     setShowPreview(false);
     setConfirming(false);
+    /*
+     * ⚠️ TAKRORLANISH HAM TOZALANADI: qolsa, keyingi xabarni
+     * yozgan odam uni bexosdan takroriy qilib yuborardi — va
+     * buni faqat ertasi kuni sezardi.
+     */
+    setRepeat("once");
+    setTimes(["09:00"]);
+    setWeekdays([1]);
+    setMinute(0);
+    setStartsAt("");
+    setEndsAt("");
   };
 
   const submit = () => {
+    if (scheduleInput) {
+      createSchedule.mutate(scheduleInput, { onSuccess: reset });
+      return;
+    }
     send.mutate(input, { onSuccess: reset });
   };
+
+  const busy = send.isPending || createSchedule.isPending;
 
   return (
     <Card>
@@ -440,30 +542,224 @@ export const BroadcastComposer = () => {
           ) : null}
         </div>
 
-        {/* ══ REJALASHTIRISH ═════════════════════════════════ */}
-        <div className="space-y-1.5">
-          <Label htmlFor="broadcast-when" className="flex items-center gap-1.5">
-            <CalendarClock className="size-3.5 text-muted-foreground" />
+        {/* ══ QACHON VA QANCHA MARTA ══════════════════ */}
+        {/*
+          ⚠️ BIR MARTALIK VA TAKRORIY BITTA JOYDA: ikki alohida
+          shakl bo'lsa, xodim matnni qayta yozishi kerak bo'lardi
+          — "shu xabarni har kuni yuborsin" degan eng ko'p
+          uchraydigan ehtiyoj esa aynan yozilgan xabar ustida
+          paydo bo'ladi.
+
+          ⚠️ VAQT TOSHKENT BO'YICHA DEB OCHIQ YOZILADI: server
+          `+5` ni doimiy deb oladi va brauzer zonasi boshqa bo'lsa
+          (chet elda turgan rahbar), "9:00" boshqa vaqtda chiqib,
+          sababini hech kim topa olmasdi.
+        */}
+        <div className="space-y-3 rounded-xl border border-border p-3.5">
+          <Label className="flex items-center gap-1.5">
+            <Repeat className="size-3.5 text-muted-foreground" />
             Qachon yuborilsin
           </Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              id="broadcast-when"
-              type="datetime-local"
-              value={scheduledAt}
-              onChange={(event) => setScheduledAt(event.target.value)}
-              className="w-56"
-            />
-            {scheduledAt ? (
-              <Button variant="outline" size="sm" onClick={() => setScheduledAt("")}>
-                Hoziroq yuborish
-              </Button>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                Bo&apos;sh bo&apos;lsa — hoziroq
-              </span>
-            )}
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {REPEAT_CHOICES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => {
+                  setRepeat(value);
+                  setConfirming(false);
+                }}
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-sm font-medium transition",
+                  repeat === value
+                    ? "border-primary bg-primary/10"
+                    : "border-border hover:bg-secondary",
+                )}
+              >
+                {REPEAT_CHOICE_LABELS[value]}
+              </button>
+            ))}
           </div>
+
+          {repeat === "once" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                id="broadcast-when"
+                type="datetime-local"
+                value={scheduledAt}
+                onChange={(event) => setScheduledAt(event.target.value)}
+                className="w-56"
+              />
+              {scheduledAt ? (
+                <Button variant="outline" size="sm" onClick={() => setScheduledAt("")}>
+                  Hoziroq yuborish
+                </Button>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  Bo&apos;sh bo&apos;lsa — hoziroq
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {repeat === "hourly" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="repeat-minute">
+                    Har soatning qaysi daqiqasida
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="repeat-minute"
+                      type="number"
+                      min={0}
+                      max={59}
+                      value={minute}
+                      onChange={(event) =>
+                        setMinute(
+                          Math.min(59, Math.max(0, Number(event.target.value) || 0)),
+                        )
+                      }
+                      className="w-24"
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      Masalan 0 — har soat 00 da (09:00, 10:00, …)
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {repeat === "weekly" ? (
+                    <div className="space-y-1.5">
+                      <Label>Hafta kunlari</Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {WEEKDAYS.map((day) => (
+                          <button
+                            key={day.value}
+                            type="button"
+                            title={day.label}
+                            onClick={() =>
+                              setWeekdays((prev) =>
+                                prev.includes(day.value)
+                                  ? prev.filter((item) => item !== day.value)
+                                  : [...prev, day.value],
+                              )
+                            }
+                            className={cn(
+                              "size-10 rounded-lg border text-sm font-medium transition",
+                              weekdays.includes(day.value)
+                                ? "border-primary bg-primary/10"
+                                : "border-border hover:bg-secondary",
+                            )}
+                          >
+                            {day.short}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/*
+                    ⚠️ BIR NECHA VAQT: "ertalab va kechqurun"
+                    degan talab eng ko'p uchraydiganlardan va u
+                    ikkita alohida qoida bilan hal qilinsa,
+                    matnni tahrirlagan odam bittasini unutardi.
+                  */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label>Yuborish vaqtlari</Label>
+                      {times.length < 12 ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setTimes((prev) => [...prev, "18:00"])}
+                        >
+                          <Plus className="size-3.5" />
+                          Vaqt qo&apos;shish
+                        </Button>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {times.map((value, index) => (
+                        <div key={index} className="flex items-center gap-1">
+                          <Input
+                            type="time"
+                            value={value}
+                            onChange={(event) =>
+                              setTimes((prev) =>
+                                prev.map((item, i) =>
+                                  i === index ? event.target.value : item,
+                                ),
+                              )
+                            }
+                            className="w-28"
+                          />
+                          {times.length > 1 ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() =>
+                                setTimes((prev) => prev.filter((_, i) => i !== index))
+                              }
+                            >
+                              <Trash2 className="size-4" />
+                            </Button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/*
+                ⚠️ BOSHLANISH VA TUGASH IXTIYORIY: ko'p qoida
+                "to'xtatilmaguncha" ishlaydi va majburiy sana
+                har qoidaga keraksiz qadam qo'shardi.
+              */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="repeat-from"
+                    className="flex items-center gap-1.5 text-xs"
+                  >
+                    <CalendarClock className="size-3.5 text-muted-foreground" />
+                    Boshlanishi (ixtiyoriy)
+                  </Label>
+                  <Input
+                    id="repeat-from"
+                    type="datetime-local"
+                    value={startsAt}
+                    onChange={(event) => setStartsAt(event.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="repeat-to" className="text-xs">
+                    Tugashi (ixtiyoriy)
+                  </Label>
+                  <Input
+                    id="repeat-to"
+                    type="datetime-local"
+                    value={endsAt}
+                    onChange={(event) => setEndsAt(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Vaqt <b>Toshkent</b> bo&apos;yicha. Qoida to&apos;xtatilmaguncha
+                har safar yangi tarqatma yaratiladi va tarixda alohida qator
+                bo&apos;lib turadi.
+              </p>
+
+              {problem ? (
+                <p className="text-xs text-destructive">{problem}</p>
+              ) : null}
+            </div>
+          )}
         </div>
 
         {/* ══ AMALLAR ════════════════════════════════════════ */}
@@ -484,18 +780,31 @@ export const BroadcastComposer = () => {
 
           {confirming ? (
             <>
-              <Button disabled={send.isPending} onClick={submit}>
-                {send.isPending ? <Spinner /> : <Send className="size-4" />}
-                Ha, {size.data?.total ?? 0} ta manzilga yuborilsin
+              <Button disabled={busy} onClick={submit}>
+                {busy ? <Spinner /> : <Send className="size-4" />}
+                {repeat === "once"
+                  ? `Ha, ${size.data?.total ?? 0} ta manzilga yuborilsin`
+                  : `Ha, ${REPEAT_CHOICE_LABELS[repeat].toLowerCase()} yuborilsin`}
               </Button>
               <Button variant="outline" onClick={() => setConfirming(false)}>
                 Bekor qilish
               </Button>
             </>
           ) : (
-            <Button disabled={!canSend} onClick={() => setConfirming(true)}>
-              <Send className="size-4" />
-              {scheduledAt ? "Rejalashtirish" : "Yuborish"}
+            <Button
+              disabled={!canSend || problem !== null}
+              onClick={() => setConfirming(true)}
+            >
+              {repeat === "once" ? (
+                <Send className="size-4" />
+              ) : (
+                <Repeat className="size-4" />
+              )}
+              {repeat !== "once"
+                ? "Takroriy qoida qo'shish"
+                : scheduledAt
+                  ? "Rejalashtirish"
+                  : "Yuborish"}
             </Button>
           )}
         </div>
@@ -508,7 +817,9 @@ export const BroadcastComposer = () => {
         */}
         {confirming ? (
           <p className="text-xs text-muted-foreground">
-            Yuborilgan xabarni o&apos;chirib bo&apos;lmaydi.{" "}
+            {repeat === "once"
+              ? "Yuborilgan xabarni o'chirib bo'lmaydi. "
+              : "Qoida to'xtatilmaguncha xabar BELGILANGAN VAQTLARDA qayta-qayta ketadi. "}
             {AUDIENCE_LABELS[audience]}
             {size.data?.channels ? " — kanallar ham kiradi" : ""}.
           </p>

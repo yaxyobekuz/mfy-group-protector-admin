@@ -25,6 +25,8 @@ import type {
   BroadcastMode,
   BroadcastParseMode,
   BroadcastRecipient,
+  BroadcastRepeat,
+  BroadcastSchedule,
   Paginated,
 } from "@/shared/api/types";
 
@@ -168,6 +170,99 @@ export const useRetryBroadcast = () => {
     },
     onError: (error) => {
       toast.error(error instanceof ApiError ? error.message : "Qayta yuborilmadi");
+    },
+  });
+};
+
+// ════════════════════════════════════════════════════════════════════
+//  TAKRORIY TARQATMA
+// ════════════════════════════════════════════════════════════════════
+
+/**
+ * ⚠️ MAZMUN MAYDONLARI `BroadcastInput` DAN MEROS: bir martalik
+ * tarqatmaga yangi imkoniyat qo'shilganda (tugma, qadash) u
+ * takroriysiga ham o'zi yetib boradi — nusxa yozilsa, bittasi
+ * albatta eskirardi (serverdagi `CreateScheduleDto` bilan ayni
+ * qaror).
+ */
+export interface ScheduleInput extends Omit<BroadcastInput, "scheduledAt"> {
+  repeat: BroadcastRepeat;
+  /** `"HH:MM"` — Toshkent vaqti. `daily` va `weekly` uchun. */
+  times?: string[];
+  /** 0 = yakshanba … 6 = shanba. Faqat `weekly`. */
+  weekdays?: number[];
+  /** Har soatning qaysi daqiqasida. Faqat `hourly`. */
+  minute?: number;
+  startsAt?: string;
+  endsAt?: string;
+}
+
+/**
+ * ⚠️ RO'YXAT SAHIFALANMAYDI: qoidalar soni o'nlab bo'ladi (minglab
+ * emas) va sahifalash "keyingisi qachon chiqadi" degan savolni
+ * ikkinchi sahifaga yashirib qo'yardi.
+ */
+export const useSchedules = () =>
+  useQuery({
+    queryKey: queryKeys.broadcasts.schedules(),
+    queryFn: () => api.get<BroadcastSchedule[]>("/broadcasts/schedules"),
+    /**
+     * ⚠️ DAQIQADA BIR MARTA YANGILANADI: qoida job orqali ishga
+     * tushadi va "keyingi vaqt" o'zgaradi — panel ochiq turganda
+     * u eskirgan qolsa, xodim "qoida ishlamayapti" deb o'ylardi.
+     */
+    refetchInterval: 60_000,
+  });
+
+export const useCreateSchedule = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: ScheduleInput) =>
+      api.post<BroadcastSchedule>("/broadcasts/schedules", input),
+    onSuccess: () => {
+      toast.success("Takroriy tarqatma qo'shildi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.broadcasts.all() });
+    },
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : "Saqlanmadi");
+    },
+  });
+};
+
+/**
+ * TO'XTATADI YOKI QAYTA YOQADI.
+ *
+ * ⚠️ O'CHIRISHDAN ALOHIDA: to'xtatish qaytarib bo'ladigan qaror,
+ * o'chirish esa yo'q.
+ */
+export const useSetScheduleActive = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      api.post<BroadcastSchedule>(`/broadcasts/schedules/${id}/active`, { isActive }),
+    onSuccess: (schedule) => {
+      toast.success(schedule.isActive ? "Qoida yoqildi" : "Qoida to'xtatildi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.broadcasts.all() });
+    },
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : "O'zgartirilmadi");
+    },
+  });
+};
+
+export const useDeleteSchedule = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => api.delete<{ id: string }>(`/broadcasts/schedules/${id}`),
+    onSuccess: () => {
+      toast.success("Qoida o'chirildi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.broadcasts.all() });
+    },
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : "O'chirilmadi");
     },
   });
 };

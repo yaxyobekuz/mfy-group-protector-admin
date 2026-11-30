@@ -137,5 +137,13 @@ export const queryKeys = {
     all: () => ["broadcasts"] as const,
     list: (params?: QueryParams) => ["broadcasts", "list", params ?? {}] as const,
     detail: (id: string) => ["broadcasts", "detail", id] as const,
+    /**
+     * ⚠️ `all()` NING ICHIDA: qoida ishga tushganda yangi
+     * tarqatma ham paydo bo'ladi va ikkisi BIRGA yangilanishi
+     * kerak — alohida ildiz bo'lsa, ro'yxatdagi "keyingi vaqt"
+     * eskirib qolardi.
+     */
+    schedules: (params?: QueryParams) =>
+      ["broadcasts", "schedules", params ?? {}] as const,
   },
 } as const;

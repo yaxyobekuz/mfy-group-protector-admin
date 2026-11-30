@@ -25,6 +25,7 @@ import { Bot } from "lucide-react";
 import { useSession } from "@/entities/session/auth-provider";
 import { BroadcastComposer } from "@/features/broadcasts/composer";
 import { BroadcastHistory } from "@/features/broadcasts/history";
+import { BroadcastSchedules } from "@/features/broadcasts/schedules";
 import { EmptyState } from "@/shared/ui/states";
 import { PageHeader } from "@/widgets/page-header/page-header";
 
@@ -68,9 +69,24 @@ export default function BroadcastsPage() {
           </div>
         </div>
 
-        <div className="xl:col-span-2">
-          <h2 className="mb-3 text-sm font-semibold tracking-tight">Tarix</h2>
-          <BroadcastHistory />
+        <div className="xl:col-span-2 space-y-6">
+          {/*
+            ⚠️ TAKRORIY QOIDALAR TARIXDAN YUQORIDA: tarix uzun
+            (o'nlab qator) va qoidalar uning ostida qolsa, xodim
+            ularni umuman ko'rmasdi — holbuki aynan ular
+            "ertalab nima chiqadi" degan savolga javob beradi.
+          */}
+          <div>
+            <h2 className="mb-3 text-sm font-semibold tracking-tight">
+              Takroriy tarqatmalar
+            </h2>
+            <BroadcastSchedules />
+          </div>
+
+          <div>
+            <h2 className="mb-3 text-sm font-semibold tracking-tight">Tarix</h2>
+            <BroadcastHistory />
+          </div>
         </div>
       </div>
     </>

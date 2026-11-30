@@ -1,5 +1,5 @@
 /**
- * IJROCHI QOIDALARI — MFY × yo'nalish → xodim.
+ * IJROCHI QOIDALARI — TUMAN × yo'nalish → xodim.
  *
  * ⚠️ QOIDA KELAJAK UCHUN: o'zgartirilganda ALLAQACHON yaratilgan
  * murojaatlarning ijrochisi O'ZGARMAYDI (`Issue.assigneeId` — nusxa).
@@ -13,33 +13,32 @@ import { toast } from "sonner";
 
 import { ApiError, api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/query-keys";
-import type { MahallaRules } from "@/shared/api/types";
+import type { DistrictRules } from "@/shared/api/types";
 
 export interface RuleFilters {
   districtId?: string;
-  mahallaId?: string;
 }
 
 /**
- * ⚠️ RO'YXAT MFY DAN BOSHLANADI, QOIDADAN EMAS: panel "shu MFY da
+ * ⚠️ RO'YXAT TUMANDAN BOSHLANADI, QOIDADAN EMAS: panel "shu tumanda
  * qaysi yo'nalish KIMSIZ qolgan" degan savolga javob berishi kerak.
  * Faqat mavjud qoidalar ko'rsatilsa, BO'SH joylar ko'rinmay qolardi —
  * aynan ular esa muammo.
  *
- * ⚠️ `enabled`: tuman tanlanmaguncha so'ralmaydi. Viloyatdagi barcha
- * MFY ni bir so'rovda olish (yuzlab yozuv × yo'nalishlar) sahifani
- * sekinlashtirardi.
+ * ⚠️ TUMAN TANLASH SHART EMAS (MFY darajasidan farqi): 16 tuman × 22
+ * yo'nalish bir so'rovga sig'adi va "avval tumanni tanlang" degan
+ * qadam keraksiz bosish bo'lardi. MFY darajasida u MAJBURIY edi —
+ * yuzlab yozuv × yo'nalish sahifani sekinlashtirardi.
  */
-export const useAssignmentRules = (filters: RuleFilters, enabled = true) =>
+export const useAssignmentRules = (filters: RuleFilters = {}) =>
   useQuery({
     queryKey: queryKeys.assignmentRules.list(filters),
-    queryFn: () => api.get<MahallaRules[]>("/issues/assignment-rules", { ...filters }),
-    enabled,
+    queryFn: () => api.get<DistrictRules[]>("/issues/assignment-rules", { ...filters }),
     placeholderData: (previous) => previous,
   });
 
 export interface SaveRuleInput {
-  mahallaId: string;
+  districtId: string;
   categoryId: string;
   userId: string;
   slaHours?: number;
