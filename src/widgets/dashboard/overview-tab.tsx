@@ -70,7 +70,6 @@ import {
   Network,
   Percent,
   Radio as RadioIcon,
-  Send,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
@@ -284,7 +283,6 @@ export const OverviewTab = () => {
       {can("reports.view") ? (
         <ChartFrame
           title="Murojaat oqimi"
-          subtitle="Oxirgi 30 kun"
           className="lg:col-span-8"
         >
           {/*
@@ -324,19 +322,34 @@ export const OverviewTab = () => {
       {can("reports.view") ? (
         <ChartFrame
           title="Eng ko'p yo'nalishlar"
-          subtitle="Qizil rozetka — muddati o'tganlari"
           className="lg:col-span-4"
         >
+          {/*
+            ⚠️ FAQAT YO'NALISHNING O'Z NOMI, OTASI BILAN EMAS:
+            "Kommunal xizmatlar → Elektr energiyasi" degan qator
+            tor ustunda kengligining yarmini OTA nomiga berardi va
+            uchta qator bir xil boshlanib, ro'yxat o'qilmaydigan
+            bo'lib qolardi. Belgi va rang ham yo'nalishning o'ziniki
+            (`row.icon`, `row.color`), ya'ni qator nomiga MOS keladi.
+
+            ⚠️ "Murojaatlar" tabida esa ota nomi QOLADI: u to'liq
+            kenglikdagi tahlil ro'yxati va u yerda "Ichimlik suvi"
+            bilan "Issiqlik ta'minoti" ni ajratish kerak bo'ladi.
+
+            ⚠️ MUDDATI O'TGANLAR ROZETKASI BU YERDA KO'RSATILMAYDI:
+            bu karta bitta savolga javob beradi — "nima ko'p".
+            Ikkinchi raqam qator ichida shu qadar kichkina
+            bo'lardiki, uni o'qish uchun sarlavhaga izoh yozish
+            kerak edi. Kechikish "Murojaatlar" tabida, o'z
+            kontekstida turadi.
+          */}
           <CategoryBars
             rows={(categories.data ?? []).map((row) => ({
               id: row.categoryId,
-              // ⚠️ OTA YO'NALISH BILAN: yakka "Ichimlik suvi"
-              // kontekstsiz qolardi (AI promptidagi ayni sabab).
-              name: row.parentName ? `${row.parentName} → ${row.name}` : row.name,
+              name: row.name,
               color: row.color,
               icon: row.icon,
               count: row.count,
-              overdue: row.overdue,
             }))}
             limit={6}
           />
@@ -521,14 +534,14 @@ export const OverviewTab = () => {
         savolga javob beradi.
 
         ⚠️ MANBA — ILOVA MUROJAATLARI (`/reports/mobile`): SLA va
-        o'rtacha javob faqat shu kesimda hisoblanadi. Sarlavhada
-        aytiladi, aks holda raqam BUTUN platformaga tegishli deb
-        o'qilardi.
+        o'rtacha javob faqat shu kesimda hisoblanadi. Kesim
+        YORLIQLARDA aytiladi ("Ilova orqali kelgan"), sarlavha
+        ostidagi izohda emas — u har kartada takrorlanib,
+        panelni uzaytirardi.
       */}
       {can("citizens.view") && can("reports.view") ? (
         <ChartFrame
           title="Xizmat sifati"
-          subtitle="Ilovadan kelgan murojaatlar bo'yicha"
           href="/?tab=issues"
           hrefLabel="Batafsil"
           className="lg:col-span-6"
@@ -602,7 +615,7 @@ export const OverviewTab = () => {
             </div>
           }
         >
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {can("groups.view") ? (
               <>
                 {/* ⚠️ `formatPeople` — YAGONA MANBA. */}
@@ -627,22 +640,22 @@ export const OverviewTab = () => {
 
             {can("citizens.view") && can("reports.view") ? (
               <>
-                <MiniStat
-                  icon={UserCircle}
-                  label="Ro'yxatdan o'tgan fuqaro"
-                  value={mobile.data?.citizens.total ?? "—"}
-                  href="/citizens"
-                />
                 {/*
-                  ⚠️ "BOTDA" ≠ "RO'YXATDAN O'TGAN": Google bilan
-                  kirgan fuqaroda `telegramId` yo'q va unga tarqatma
-                  BORMAYDI — tarqatma qarorini aynan shu son
-                  belgilaydi.
+                  ⚠️ "BOTGA XABAR YUBORSA BO'LADI" QATORI OLIB
+                  TASHLANDI: u `telegramId` bor fuqarolarni
+                  sanardi va jami sondan atigi bir necha foizga
+                  farq qilardi (1090 va 1056) — ya'ni ikki raqam
+                  yonma-yon turib, farqini hech narsa
+                  tushuntirmasdi. Tarqatma auditoriyasining aniq
+                  hajmi baribir yuborishdan OLDIN ko'rsatiladi
+                  (`broadcasts` sahifasi), ya'ni qaror uchun
+                  kerakli son o'z joyida qoladi.
                 */}
                 <MiniStat
-                  icon={Send}
-                  label="Botga xabar yuborsa bo'ladi"
-                  value={mobile.data?.citizens.telegram ?? "—"}
+                  icon={UserCircle}
+                  label="Ilova va botdan foydalanayotganlar"
+                  value={mobile.data?.citizens.total ?? "—"}
+                  href="/citizens"
                 />
                 {/*
                   ⚠️ "FAOL" ALOHIDA: botni bir marta ochib tashlab
@@ -689,7 +702,6 @@ export const OverviewTab = () => {
         (groupStats.data?.unassigned ?? 0) > 0) ? (
         <ChartFrame
           title="Admin tekshiruvi kerak"
-          subtitle="Avtomatik hal bo'lmaydi — qo'lda ko'rib chiqiladi"
           className="lg:col-span-12"
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

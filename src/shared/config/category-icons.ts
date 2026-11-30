@@ -12,18 +12,24 @@
  */
 
 import {
+  Briefcase,
   Building2,
   Bus,
   CircleEllipsis,
   Droplets,
   FileText,
+  Flame,
+  GraduationCap,
   HeartHandshake,
   Lightbulb,
   Route,
   ShieldAlert,
+  Stethoscope,
+  Thermometer,
   Trash2,
   TreeDeciduous,
   UserCog,
+  Waves,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -43,6 +49,20 @@ const ICONS: Record<string, LucideIcon> = {
   tree: TreeDeciduous,
   building: Building2,
   transport: Bus,
+
+  /*
+   * ⚠️ KICHIK YO'NALISHLAR UCHUN: otasining belgisi ularga
+   * MOS KELMAYDI — "Elektr energiyasi" yonida suv tomchisi
+   * turardi, chunki seed bolaga otaning kalitini ko'chirardi.
+   * Panelda yo'nalish nomi yakka ko'rsatilgandan keyin bu xato
+   * ayniqsa ko'zga tashlanadi.
+   */
+  gas: Flame,
+  heat: Thermometer,
+  sewer: Waves,
+  school: GraduationCap,
+  health: Stethoscope,
+  work: Briefcase,
 };
 
 const FALLBACK = CircleEllipsis;
