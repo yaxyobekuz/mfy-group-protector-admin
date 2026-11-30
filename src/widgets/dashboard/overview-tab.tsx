@@ -62,6 +62,7 @@ import {
   Copy,
   FileText,
   Hourglass,
+  Inbox,
   MapPinOff,
   Megaphone,
   MessageSquareWarning,
@@ -76,6 +77,7 @@ import {
   TriangleAlert,
   UserCircle,
   Users,
+  XCircle,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -207,10 +209,23 @@ export const OverviewTab = () => {
       */}
       {can("issues.view") ? (
         <ChartFrame
-          title="Platforma holati"
-          subtitle="Butun davr bo'yicha"
+          title="Murojaatlar bo'yicha hisobot"
           className={cn(can("signals.view") ? "lg:col-span-9" : "lg:col-span-12")}
         >
+          {/*
+            ⚠️ FAQAT MUROJAAT RAQAMLARI: bu yerda avval "MFY
+            qamrovi" ham turardi va u BOSHQA narsani o'lchaydi —
+            bot nechta mahallaga kirgani. Bitta kartada ikki xil
+            o'lchov turganda, "67%" ni murojaatlarning ulushi deb
+            o'qish juda oson edi. Qamrov endi o'z kartasida
+            ("Qamrov va kuzatuv").
+
+            ⚠️ YORLIQLAR RASMIY EMAS, TUSHUNARLI: "Ochiq" va "Hal
+            qilish ulushi" degan sarlavhalar nimani sanashini
+            aytmasdi — "Ochiq: 38" raqami "Yangi: 37" dan farq
+            qilishini hech narsa tushuntirmasdi. Endi yorliq
+            raqamning O'ZINI tasvirlaydi.
+          */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MiniStat
               icon={FileText}
@@ -220,19 +235,19 @@ export const OverviewTab = () => {
             />
             <MiniStat
               icon={MessageSquareWarning}
-              label="Yangi"
+              label="Yangi — hali ko'rilmagan"
               value={stats?.new ?? "—"}
               href="/issues?status=new"
             />
             <MiniStat
               icon={Hourglass}
-              label="Ko'rib chiqilmoqda"
+              label="Ishlanmoqda"
               value={stats?.in_progress ?? "—"}
               href="/issues?status=in_progress"
             />
             <MiniStat
               icon={AlertTriangle}
-              label="Muddati o'tgan"
+              label="Muddati o'tib ketgan"
               value={stats?.overdue ?? "—"}
               tone={stats?.overdue ? "danger" : "default"}
               href="/issues?overdue=true"
@@ -245,31 +260,22 @@ export const OverviewTab = () => {
               href="/issues?status=resolved"
             />
             <MiniStat
+              icon={XCircle}
+              label="Rad etilgan"
+              value={stats?.rejected ?? "—"}
+              href="/issues?status=rejected"
+            />
+            <MiniStat
+              icon={Inbox}
+              label="Hali yopilmagan"
+              value={stats?.open ?? "—"}
+            />
+            <MiniStat
               icon={Percent}
-              label="Hal qilish ulushi"
+              label="Nechi foizi hal qilingan"
               value={resolutionRate !== null ? `${resolutionRate}%` : "—"}
               tone="primary"
             />
-            <MiniStat icon={Clock} label="Ochiq" value={stats?.open ?? "—"} />
-            {/*
-              ⚠️ QAMROV SHU QATORDA: "51 murojaat" degan son
-              qamrovsiz ALDAYDI — u faqat bot kirgan mahallalardan
-              kelgan. 67% qamrovda esa haqiqiy hajm sezilarli
-              katta bo'lishi mumkin.
-            */}
-            {can("reports.view") ? (
-              <MiniStat
-                icon={Network}
-                label="MFY qamrovi"
-                value={
-                  coverageRate !== null && coverageRate !== undefined
-                    ? `${coverageRate}%`
-                    : "—"
-                }
-                tone={(coverageRate ?? 100) < 80 ? "warning" : "default"}
-                href="/coverage"
-              />
-            ) : null}
           </div>
         </ChartFrame>
       ) : null}
@@ -365,11 +371,11 @@ export const OverviewTab = () => {
             {can("reports.view") && coverage.data ? (
               <>
                 <StatRow
-                  label="MFY jami"
+                  label="Viloyatdagi MFY soni"
                   value={coverage.data.totals.mahallaTotal}
                 />
                 <StatRow
-                  label="Bot kirgan"
+                  label="Bot qo'shilgan MFY"
                   value={coverage.data.totals.covered}
                   tone="primary"
                 />
@@ -378,9 +384,27 @@ export const OverviewTab = () => {
                   butunlay kuzatuvsiz.
                 */}
                 <StatRow
-                  label="Botsiz MFY"
+                  label="Bot yo'q MFY"
                   value={coverage.data.totals.notAttached}
                   tone={coverage.data.totals.notAttached ? "warning" : "default"}
+                  href="/coverage"
+                />
+                {/*
+                  ⚠️ FOIZ SHU YERGA KO'CHDI: avval u "Platforma
+                  holati" da, murojaat raqamlari orasida turardi va
+                  "67%" ni murojaatlarning ulushi deb o'qish juda
+                  oson edi. Bu yerda u yonidagi ikki son bilan birga
+                  o'qiladi — ya'ni nimadan hisoblangani ko'rinib
+                  turadi.
+                */}
+                <StatRow
+                  label="Qancha MFY qoplangan"
+                  value={
+                    coverageRate !== null && coverageRate !== undefined
+                      ? `${coverageRate}%`
+                      : "—"
+                  }
+                  tone={(coverageRate ?? 100) < 80 ? "warning" : "default"}
                   href="/coverage"
                 />
               </>
@@ -388,9 +412,12 @@ export const OverviewTab = () => {
 
             {can("groups.view") ? (
               <>
-                <StatRow label="Jami chat" value={groupStats.data?.total ?? "—"} />
                 <StatRow
-                  label="Kuzatuvda"
+                  label="Jami guruh va kanal"
+                  value={groupStats.data?.total ?? "—"}
+                />
+                <StatRow
+                  label="Bot o'qiydigan chat"
                   value={groupStats.data?.official ?? "—"}
                   tone="primary"
                   href="/groups?official=true"
@@ -402,13 +429,13 @@ export const OverviewTab = () => {
                 */}
                 {groupStats.data?.channels ? (
                   <StatRow
-                    label="Kanal"
+                    label="Shulardan kanal"
                     value={groupStats.data.channels}
                     href="/groups?chatType=channel"
                   />
                 ) : null}
                 <StatRow
-                  label="Navbatdagi xabar"
+                  label="AI tahlilini kutayotgan xabar"
                   value={groupStats.data?.pendingMessages ?? "—"}
                 />
               </>
@@ -433,13 +460,13 @@ export const OverviewTab = () => {
           <div className="grid grid-cols-2 gap-2">
             <MiniStat
               icon={ShieldCheck}
-              label="O'chirilgan xabar"
+              label="O'chirilgan zararli xabar"
               value={security.data?.deleted ?? "—"}
               tone="primary"
             />
             <MiniStat
               icon={Clock}
-              label="24 soatda"
+              label="Oxirgi 24 soatda"
               value={security.data?.last24h ?? "—"}
             />
             {/*
@@ -448,7 +475,7 @@ export const OverviewTab = () => {
             */}
             <MiniStat
               icon={ShieldCheck}
-              label="Qalqon yoqilgan"
+              label="Himoya yoqilgan chat"
               value={
                 security.data ? `${security.data.guardedGroups} / ${guardTotal}` : "—"
               }
@@ -460,7 +487,7 @@ export const OverviewTab = () => {
             */}
             <MiniStat
               icon={ShieldAlert}
-              label="Qalqon ishlamayapti"
+              label="Yoqilgan, lekin ishlamayapti"
               value={security.data?.blindGroups ?? "—"}
               tone={security.data?.blindGroups ? "danger" : "default"}
               href="/groups"
@@ -475,7 +502,7 @@ export const OverviewTab = () => {
           {security.data?.falsePositives ? (
             <div className="mt-2">
               <StatRow
-                label="Noto'g'ri o'chirilgan"
+                label="Xato o'chirilgan"
                 value={security.data.falsePositives}
                 tone="warning"
                 href="/security"
@@ -509,7 +536,7 @@ export const OverviewTab = () => {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MiniStat
               icon={Clock}
-              label="O'rtacha javob"
+              label="O'rtacha javob vaqti"
               value={
                 mobile.data?.avgResponseHours != null
                   ? `${mobile.data.avgResponseHours} soat`
@@ -518,7 +545,7 @@ export const OverviewTab = () => {
             />
             <MiniStat
               icon={CheckCircle2}
-              label="Muddatida bajarilgan"
+              label="Muddatida bajarilgani"
               value={
                 mobile.data?.slaOnTimeRate != null
                   ? `${mobile.data.slaOnTimeRate}%`
@@ -528,13 +555,13 @@ export const OverviewTab = () => {
             />
             <MiniStat
               icon={Smartphone}
-              label="Ilovadan jami"
+              label="Ilova orqali kelgan"
               value={mobile.data?.total ?? "—"}
               href="/issues?source=mobile"
             />
             <MiniStat
               icon={AlertTriangle}
-              label="Muddati o'tgan"
+              label="Shulardan kechikkani"
               value={mobile.data?.overdue ?? "—"}
               tone={mobile.data?.overdue ? "danger" : "default"}
             />
@@ -581,7 +608,7 @@ export const OverviewTab = () => {
                 {/* ⚠️ `formatPeople` — YAGONA MANBA. */}
                 <MiniStat
                   icon={MessagesSquare}
-                  label="Guruh a'zolari"
+                  label="Guruhlardagi odamlar"
                   value={
                     groupStats.data ? formatPeople(groupStats.data.groupMembers) : "—"
                   }
@@ -590,7 +617,7 @@ export const OverviewTab = () => {
                 {groupStats.data?.channels ? (
                   <MiniStat
                     icon={Megaphone}
-                    label="Kanal obunachilari"
+                    label="Kanallarga obuna bo'lganlar"
                     value={formatPeople(groupStats.data.channelMembers)}
                     tone="primary"
                   />
@@ -602,7 +629,7 @@ export const OverviewTab = () => {
               <>
                 <MiniStat
                   icon={UserCircle}
-                  label="Ro'yxatdan o'tgan"
+                  label="Ro'yxatdan o'tgan fuqaro"
                   value={mobile.data?.citizens.total ?? "—"}
                   href="/citizens"
                 />
@@ -614,7 +641,7 @@ export const OverviewTab = () => {
                 */}
                 <MiniStat
                   icon={Send}
-                  label="Botda (xabar boradi)"
+                  label="Botga xabar yuborsa bo'ladi"
                   value={mobile.data?.citizens.telegram ?? "—"}
                 />
                 {/*
@@ -624,7 +651,7 @@ export const OverviewTab = () => {
                 */}
                 <MiniStat
                   icon={Users}
-                  label="30 kunda faol"
+                  label="Oxirgi 30 kunda faol"
                   value={mobile.data?.citizens.recent ?? "—"}
                 />
               </>
@@ -669,7 +696,7 @@ export const OverviewTab = () => {
             {stats?.unassignedMahalla ? (
               <MiniStat
                 icon={MapPinOff}
-                label="Hudud belgilanmagan"
+                label="Qaysi MFY ekani noma'lum"
                 value={stats.unassignedMahalla}
                 tone="warning"
                 href="/issues"
@@ -678,7 +705,7 @@ export const OverviewTab = () => {
             {suspicious.data?.total ? (
               <MiniStat
                 icon={TriangleAlert}
-                label="Shubhali matn"
+                label="Matni mazmunsiz"
                 value={suspicious.data.total}
                 tone="warning"
                 href="/issues?suspicious=true"
@@ -687,7 +714,7 @@ export const OverviewTab = () => {
             {duplicates.data?.total ? (
               <MiniStat
                 icon={Copy}
-                label="Takroriy"
+                label="Takroriy — bitta hodisa"
                 value={duplicates.data.total}
                 href="/issues?duplicates=true"
               />
@@ -695,7 +722,7 @@ export const OverviewTab = () => {
             {can("groups.view") && groupStats.data?.unassigned ? (
               <MiniStat
                 icon={MessagesSquare}
-                label="MFY biriktirilmagan chat"
+                label="MFY si belgilanmagan chat"
                 value={groupStats.data.unassigned}
                 tone="warning"
                 href="/groups?unassigned=true"
