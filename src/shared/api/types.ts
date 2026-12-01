@@ -841,6 +841,13 @@ export interface DailyPoint {
   date: string;
   total: number;
   resolved: number;
+  /**
+   * ⚠️ O'SHA KUNI KELGAN, HOZIR KECHIKKANLARI: sana — murojaat
+   * KELGAN kun, muddati o'tgan kun emas. Ikki xil sana bitta
+   * grafikda aralashsa, uchinchi chiziq qolgan ikkitasidan
+   * surilib ketardi.
+   */
+  overdue: number;
 }
 
 // ═══════════════════════════════════════════════════════════════════

@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * DINAMIKA — 14 kunlik murojaat oqimi (maydon + chiziq).
+ * DINAMIKA — murojaat oqimi (maydon + chiziq).
  *
- * ⚠️ IKKI SERIYA, BITTA O'Q: "jami" va "hal qilingan" AYNI
+ * ⚠️ UCH SERIYA, BITTA O'Q: "jami", "hal qilingan" va
+ * "kechikkan" AYNI
  * birlikda (dona) o'lchanadi, shuning uchun ular bitta shkalada
  * taqqoslanadi. Ikkinchi o'q qo'shilsa, ikki chiziq nisbati
  * shkalalar tanloviga bog'liq bo'lib, istalgan xulosani
@@ -68,6 +69,13 @@ export const TrendChart = ({ data }: { data: DailyPoint[] }) => {
               <stop offset="0%" stopColor={palette[0]} stopOpacity={0.3} />
               <stop offset="100%" stopColor={palette[0]} stopOpacity={0.02} />
             </linearGradient>
+            {/* ⚠️ KECHIKKANLAR MAYDONI DEYARLI SHAFFOF: u eng
+                pastda ketadi va to'ldirilsa, ostidagi to'r
+                chiziqlarini butunlay yopib qo'yardi. */}
+            <linearGradient id="dash-overdue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={palette[1]} stopOpacity={0.2} />
+              <stop offset="100%" stopColor={palette[1]} stopOpacity={0.02} />
+            </linearGradient>
           </defs>
 
           <CartesianGrid
@@ -117,6 +125,20 @@ export const TrendChart = ({ data }: { data: DailyPoint[] }) => {
             stroke={palette[0]}
             strokeWidth={2}
             fill="url(#dash-resolved)"
+          />
+          {/*
+            ⚠️ UCHINCHI CHIZIQ — KECHIKKANLAR: "kelgan" va "hal
+            qilingan" bir-biriga yaqin ketaversa ham, ularning
+            ostida kechikish o'sib borayotganini hech narsa
+            ko'rsatmasdi.
+          */}
+          <Area
+            type="monotone"
+            dataKey="overdue"
+            name="Muddati o'tgan"
+            stroke={palette[1]}
+            strokeWidth={2}
+            fill="url(#dash-overdue)"
           />
         </AreaChart>
       </ResponsiveContainer>

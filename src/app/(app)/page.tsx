@@ -52,6 +52,7 @@ import { useSession } from "@/entities/session/auth-provider";
 import { EmptyState } from "@/shared/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { IssuesTab } from "@/widgets/dashboard/issues-tab";
+import { HeroBanner } from "@/widgets/dashboard/hero-banner";
 import { OverviewTab } from "@/widgets/dashboard/overview-tab";
 import { SignalsTab } from "@/widgets/dashboard/signals-tab";
 
@@ -92,7 +93,7 @@ const TABS: DashboardTab[] = [
 ];
 
 export default function DashboardPage() {
-  const { can, user } = useSession();
+  const { can } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -148,52 +149,19 @@ export default function DashboardPage() {
     <>
       <Tabs value={active} onValueChange={select}>
         {/*
-          SALOMLASHUV VA TABLAR — BITTA QATORDA.
+          SARLAVHA BANNERI — MIJOZ MAKETIDAN.
 
-          ⚠️ `PageHeader` ISHLATILMAYDI: bu sahifada sarlavha ism
-          bilan va yirikroq — boshqa sahifalardagi sarlavhadan
-          ataylab farq qiladi, chunki bu "uy" sahifasi.
+          ⚠️ "XUSH KELIBSIZ, OWNER" O'RNIGA TASHKILOT NOMI:
+          panelni ochgan odam o'z ismini biladi; u bilishi kerak
+          bo'lgan narsa — qaysi tizimda turgani va ma'lumot
+          qanchalik yangiligi. Login banner o'ng chetida qoladi.
 
-          ⚠️ TABLAR SARLAVHA YONIGA CHIQDI: avval ular ALOHIDA
-          qatorda turardi va o'ng tomonida ekranning uchdan ikki
-          qismi BO'SH qolardi — ya'ni to'rtta yorliq uchun butun
-          qator (~56px) ketardi. Sarlavha ham, tablar ham bitta
-          qatorga sig'adi va panelning birinchi ekrani shuncha
-          uzayadi.
-
-          ⚠️ `flex-wrap` + `justify-between`: tor ekranda tablar
-          sarlavha OSTIGA tushadi (siqilmaydi), keng ekranda esa
-          o'ng chetga tayanadi.
+          ⚠️ BANNER TABLARDAN TASHQARIDA: u HAR TABDA ko'rinishi
+          kerak, tab ichida bo'lsa uchta joyda takrorlanardi.
         */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          {/*
-            ⚠️ "OXIRGI TAHLIL: 2 DAQIQA OLDIN" QATORI OLIB
-            TASHLANDI: u sarlavha ostida doimiy turib, birinchi
-            ekranning balandligini oshirardi.
+        <HeroBanner />
 
-            ⚠️ MA'LUMOT YO'QOLMADI, O'Z JOYIDA QOLDI: tahlil
-            vaqti "Signallar" tabida (`signals-tab.tsx` —
-            "Oxirgi tekshiruv") va Signallar sahifasida
-            ko'rsatiladi. Aynan o'sha yerda u ma'noli: "0 signal"
-            degan raqamning yoshini bilish kerak bo'ladigan joy —
-            signallar ro'yxati, boshqaruv panelining sarlavhasi
-            emas.
-          */}
-          <h1 className="min-w-0 text-2xl font-semibold tracking-tight lg:text-3xl">
-            Xush kelibsiz, {user?.username}
-          </h1>
-
-          {/*
-            ⚠️ RO'YXAT SURILADI, SIQILMAYDI: telefonda to'rt tab bir
-            qatorga sig'maydi va siqilsa yorliqlar qirqilib ketardi.
-
-            ⚠️ `overflow-y-hidden` MAJBURIY, YAKKA `overflow-x-auto`
-            YETMAYDI: CSS da bir o'q `visible` bo'lmay qolsa,
-            ikkinchisi avtomatik `auto` ga aylanadi — natijada
-            ro'yxatning o'ng chetida VERTIKAL scroll paydo bo'lardi
-            (balandlik `h-9` ga qotirilgan, ya'ni mazmun unga bir
-            piksel bilan sig'adi).
-          */}
+        <div className="mb-4 mt-3 flex flex-wrap items-center justify-between gap-3">
           <TabsList className="max-w-full overflow-x-auto overflow-y-hidden">
             {visible.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value}>

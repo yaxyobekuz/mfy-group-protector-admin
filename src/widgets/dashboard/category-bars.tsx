@@ -49,7 +49,21 @@ interface Row {
   overdue?: number;
 }
 
-export const CategoryBars = ({ rows, limit = 6 }: { rows: Row[]; limit?: number }) => {
+export const CategoryBars = ({
+  rows,
+  limit = 6,
+  hideIcon = false,
+}: {
+  rows: Row[];
+  limit?: number;
+  /**
+   * ⚠️ BELGISIZ REJIM — YO'NALISH EMAS, TUMAN UCHUN: hududda
+   * belgi yo'q va hammasiga ayni zahira belgi qo'yilsa, qator
+   * boshida oltita BIR XIL doira turib, ko'zni chalg'itardi.
+   * Yangi widget yozilmadi — shu kengaytirildi (CLAUDE.md).
+   */
+  hideIcon?: boolean;
+}) => {
   const top = [...rows].sort((a, b) => b.count - a.count).slice(0, limit);
   // ⚠️ KAMIDA 1: bo'sh ma'lumotda nolga bo'lish `NaN` kenglik
   // berardi va ustunlar umuman chizilmasdi.
@@ -76,12 +90,14 @@ export const CategoryBars = ({ rows, limit = 6 }: { rows: Row[]; limit?: number 
               className="group block rounded-lg transition-colors"
             >
               <div className="mb-1 flex items-center gap-2">
-                <span
-                  className="flex size-5 shrink-0 items-center justify-center rounded-md"
-                  style={{ backgroundColor: `${color}1f`, color }}
-                >
-                  <Icon className="size-3" />
-                </span>
+                {hideIcon ? null : (
+                  <span
+                    className="flex size-5 shrink-0 items-center justify-center rounded-md"
+                    style={{ backgroundColor: `${color}1f`, color }}
+                  >
+                    <Icon className="size-3" />
+                  </span>
+                )}
                 <span className="min-w-0 flex-1 truncate text-sm group-hover:text-foreground">
                   {row.name}
                 </span>
