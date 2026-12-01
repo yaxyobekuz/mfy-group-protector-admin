@@ -70,7 +70,7 @@ export const RankTable = ({
 
           return (
             <tr key={row.id} className="border-t border-border/60">
-              <td className="tabular py-1.5 text-xs text-muted-foreground">
+              <td className="tabular py-0.5 text-xs text-muted-foreground">
                 {index + 1}
               </td>
               {/*
@@ -78,11 +78,11 @@ export const RankTable = ({
                 uzun nom jadvalni kengaytirib, oxirgi ustunni
                 kartadan tashqariga chiqarib yuborardi.
               */}
-              <td className="max-w-0 truncate py-1.5 pr-2 text-sm">{row.name}</td>
-              <td className="tabular py-1.5 text-right text-sm font-semibold">
+              <td className="max-w-0 truncate py-0.5 pr-2 text-sm">{row.name}</td>
+              <td className="tabular py-0.5 text-right text-sm font-semibold">
                 {row.value}
               </td>
-              <td className="tabular py-1.5 pl-2 text-right text-xs text-muted-foreground">
+              <td className="tabular py-0.5 pl-2 text-right text-xs text-muted-foreground">
                 {share.toFixed(1)}%
               </td>
             </tr>

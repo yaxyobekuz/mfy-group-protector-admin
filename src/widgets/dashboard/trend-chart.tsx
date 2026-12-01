@@ -54,7 +54,11 @@ export const TrendChart = ({ data }: { data: DailyPoint[] }) => {
   }));
 
   return (
-    <div className="h-[210px] w-full">
+    // ⚠️ 210 → 160px: grafik eng baland element edi va yolg'iz
+    // o'zi sahifani bir ekrandan chiqarib yuborardi. Dinamika
+    // SHAKLI bu balandlikda ham o'qiladi — aniq qiymat esa
+    // tooltipda ko'rinadi.
+    <div className="h-[120px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={rows} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
           <defs>

@@ -78,7 +78,7 @@ export const CategoryBars = ({
   }
 
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-1.5">
       {top.map((row) => {
         const Icon = categoryIcon(row.icon);
         const color = categoryColor(row.color);
@@ -89,7 +89,7 @@ export const CategoryBars = ({
               href={`/issues?categoryId=${row.id}`}
               className="group block rounded-lg transition-colors"
             >
-              <div className="mb-1 flex items-center gap-2">
+              <div className="mb-0.5 flex items-center gap-2">
                 {hideIcon ? null : (
                   <span
                     className="flex size-5 shrink-0 items-center justify-center rounded-md"
@@ -117,7 +117,7 @@ export const CategoryBars = ({
               {/* ⚠️ YO'LAK (`bg-secondary`) QOLADI: usiz qisqa
                   ustun "ma'lumot yo'q" dek ko'rinardi — endi u
                   "to'liqning qanchasi" ekani ko'rinadi. */}
-              <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+              <div className="h-1 overflow-hidden rounded-full bg-secondary">
                 <div
                   className="h-full rounded-full transition-[width] duration-500"
                   style={{

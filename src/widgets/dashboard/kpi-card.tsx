@@ -98,12 +98,12 @@ export const KpiCard = ({
   const good = invert ? !up : up;
 
   const body = (
-    <div className="flex h-full flex-col gap-3 p-4">
+    <div className="flex h-full flex-col gap-1.5 p-3">
       <div className="flex items-start justify-between gap-2">
         <span
-          className={cn("grid size-10 shrink-0 place-items-center rounded-xl", palette.chip)}
+          className={cn("grid size-8 shrink-0 place-items-center rounded-lg", palette.chip)}
         >
-          <Icon className="size-5" />
+          <Icon className="size-[18px]" />
         </span>
 
         {/* ⚠️ ULUSH O'NG YUQORIDA: u raqamning MA'NOSINI beradi
@@ -122,10 +122,10 @@ export const KpiCard = ({
       </div>
 
       <div className="mt-auto">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
 
         <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <p className={cn("metric text-3xl font-semibold", palette.value)}>
+          <p className={cn("metric text-2xl font-semibold", palette.value)}>
             {value ?? "—"}
           </p>
 
@@ -159,7 +159,7 @@ export const KpiCard = ({
           to'g'ri keladi va ikkisi butunlay boshqa narsa.
         */}
         {caption ? (
-          <p className="mt-1 text-xs text-muted-foreground">{caption}</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">{caption}</p>
         ) : null}
       </div>
     </div>

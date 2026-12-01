@@ -121,7 +121,13 @@ export const OverviewTab = () => {
   const fromSignal = useIssues({ ...COUNT_ONLY, source: "signal" });
   const fromPanel = useIssues({ ...COUNT_ONLY, source: "manual" });
 
-  const recent = useIssues({ limit: 5 });
+  /**
+   * ⚠️ TO'RTTA QATOR, BESHTA EMAS: boshqaruv paneli BITTA
+   * EKRANGA sig'ishi kerak (mijoz maketidagi asosiy talab) va
+   * beshinchi qator aynan shu chegaradan chiqarib yuborardi.
+   * To'liq ro'yxat bir bosish narida — sarlavhadagi "Barchasi".
+   */
+  const recent = useIssues({ limit: 4 });
 
   /**
    * ⚠️ JAMI TO'RT HOLATDAN YIG'ILADI, serverdan alohida son
@@ -179,7 +185,7 @@ export const OverviewTab = () => {
   }));
 
   return (
-    <div className="grid auto-rows-min items-start gap-3 lg:grid-cols-12">
+    <div className="grid auto-rows-min items-start gap-2 lg:grid-cols-12">
       {/* ══ 1. TO'RTTA YIRIK KO'RSATKICH ═════════════════════ */}
       {can("issues.view") ? (
         <>
@@ -274,14 +280,19 @@ export const OverviewTab = () => {
         </ChartFrame>
       ) : null}
 
+      {/*
+        ⚠️ SARLAVHADA HAVOLA YO'Q: uchdan bir ustunda "Viloyat
+        bo'yicha murojaatlar" + "Barchasi →" bitta qatorga
+        sig'masdi va sarlavha IKKI QATORGA bo'linib, kartani
+        20px cho'zardi. Qamrov havolasi yonidagi kartada
+        ("Tumanlar kesimida") allaqachon bor.
+      */}
       {can("reports.view") ? (
         <ChartFrame
           title="Viloyat bo'yicha murojaatlar"
-          href="/coverage"
-          hrefLabel="Barchasi"
           className="lg:col-span-4"
         >
-          <RankTable rows={districtRows} limit={7} unit="Soni" />
+          <RankTable rows={districtRows} limit={5} unit="Soni" />
         </ChartFrame>
       ) : null}
 
@@ -322,7 +333,7 @@ export const OverviewTab = () => {
               icon: null,
               count: row.issues,
             }))}
-            limit={6}
+            limit={4}
             hideIcon
           />
         </ChartFrame>
@@ -363,9 +374,14 @@ export const OverviewTab = () => {
 
       <ChartFrame title="Tezkor ma'lumotlar" className="lg:col-span-3">
         <div className="grid grid-cols-2 gap-2">
+          {/*
+            ⚠️ YORLIQLAR QISQA: bu kartada ular IKKI QATORGA
+            bo'linib, katakchani ikki barobar baland qilardi va
+            butun qatorni (to'rtta karta) cho'zib yuborardi.
+          */}
           <MiniStat
             icon={Clock}
-            label="O'rtacha javob vaqti"
+            label="Javob vaqti"
             value={
               mobile.data?.avgResponseHours != null
                 ? `${mobile.data.avgResponseHours} soat`
@@ -374,7 +390,7 @@ export const OverviewTab = () => {
           />
           <MiniStat
             icon={CheckCircle2}
-            label="Muddatida bajarilgani"
+            label="Muddatida"
             value={
               mobile.data?.slaOnTimeRate != null
                 ? `${mobile.data.slaOnTimeRate}%`
@@ -384,13 +400,13 @@ export const OverviewTab = () => {
           />
           <MiniStat
             icon={RadioIcon}
-            label="Ko'rilmagan signal"
+            label="Yangi signal"
             value={signalCounts.data?.new ?? "—"}
             href="/signals?status=new"
           />
           <MiniStat
             icon={Network}
-            label="Qancha MFY qoplangan"
+            label="MFY qamrovi"
             value={
               coverageRate !== null && coverageRate !== undefined
                 ? `${coverageRate}%`
@@ -421,15 +437,15 @@ export const OverviewTab = () => {
         egallash o'rniga ishga yo'naltiradi.
       */}
       <div className="self-stretch lg:col-span-4">
-        <div className="flex h-full flex-col justify-between gap-4 rounded-2xl bg-primary p-5 text-primary-foreground shadow-card">
+        <div className="flex h-full flex-col justify-between gap-3 rounded-2xl bg-primary p-3.5 text-primary-foreground shadow-card">
           <div>
-            <span className="grid size-11 place-items-center rounded-2xl bg-primary-foreground/15">
-              <CheckCircle2 className="size-6" />
+            <span className="grid size-9 place-items-center rounded-xl bg-primary-foreground/15">
+              <CheckCircle2 className="size-5" />
             </span>
-            <p className="mt-3 text-lg font-semibold leading-snug">
+            <p className="mt-2 text-base font-semibold leading-snug">
               Xalq murojaatlariga doimiy e&apos;tibor!
             </p>
-            <p className="mt-1 text-sm text-primary-foreground/80">
+            <p className="mt-0.5 text-xs text-primary-foreground/80">
               Birgalikda yanada yaxshi hudud uchun.
             </p>
           </div>
@@ -446,16 +462,16 @@ export const OverviewTab = () => {
             {can("broadcast.send") ? (
               <Link
                 href="/broadcasts"
-                className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-primary-foreground/25"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-primary-foreground/25"
               >
-                <Megaphone className="size-4" />
+                <Megaphone className="size-3.5" />
                 Xabar yuborish
               </Link>
             ) : null}
             {can("reports.view") ? (
               <Link
                 href="/coverage"
-                className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-primary-foreground/25"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-primary-foreground/25"
               >
                 Qamrov hisoboti
               </Link>

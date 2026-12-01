@@ -65,22 +65,22 @@ export const HeroBanner = () => {
         yuklanishi kerak edi. Gradient ayni ta'sirni beradi va
         mavzu bilan birga o'zgaradi.
       */}
-      <div className="relative flex flex-wrap items-center justify-between gap-4 p-5">
+      <div className="relative flex flex-wrap items-center justify-between gap-3 p-2.5">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-primary-foreground/15 to-transparent"
         />
 
         <div className="relative flex min-w-0 items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-foreground/15">
-            <ShieldCheck className="size-7" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-foreground/15">
+            <ShieldCheck className="size-6" />
           </span>
 
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight lg:text-2xl">
+            <h1 className="truncate text-base font-semibold tracking-tight lg:text-lg">
               {settings.data?.orgName ?? "E Murojaat"}
             </h1>
-            <p className="mt-0.5 truncate text-sm text-primary-foreground/80">
+            <p className="truncate text-xs text-primary-foreground/80">
               Xalq murojaatlari bilan ishlash yagona tizimi
             </p>
           </div>

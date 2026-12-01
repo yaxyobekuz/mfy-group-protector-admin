@@ -111,14 +111,14 @@ export const MiniStat = ({
     return (
       <Link
         href={href}
-        className="block rounded-lg bg-secondary/50 p-2.5 transition-colors hover:bg-secondary"
+        className="block rounded-lg bg-secondary/50 p-2 transition-colors hover:bg-secondary"
       >
         {body}
       </Link>
     );
   }
 
-  return <div className="rounded-lg bg-secondary/50 p-2.5">{body}</div>;
+  return <div className="rounded-lg bg-secondary/50 p-2">{body}</div>;
 };
 
 /**
@@ -152,7 +152,7 @@ export const StatRow = ({
     return (
       <Link
         href={href}
-        className="-mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm transition-colors hover:bg-secondary"
+        className="-mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-0.5 text-sm transition-colors hover:bg-secondary"
       >
         {content}
       </Link>
@@ -160,7 +160,7 @@ export const StatRow = ({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 py-1 text-sm">{content}</div>
+    <div className="flex items-center justify-between gap-2 py-0.5 text-sm">{content}</div>
   );
 };
 

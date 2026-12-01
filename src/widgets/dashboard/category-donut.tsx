@@ -80,15 +80,15 @@ export const CategoryDonut = ({
 
   return (
     <div className="flex items-center gap-3">
-      <div className="relative size-[118px] shrink-0">
+      <div className="relative size-[100px] shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={slices}
               dataKey="value"
               nameKey="name"
-              innerRadius={39}
-              outerRadius={57}
+              innerRadius={33}
+              outerRadius={48}
               paddingAngle={2}
               strokeWidth={0}
               startAngle={90}

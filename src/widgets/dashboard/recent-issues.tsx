@@ -71,7 +71,7 @@ export const RecentIssues = ({ rows }: { rows: IssueListItem[] }) => {
                 key={issue.id}
                 className="border-t border-border/60 transition-colors hover:bg-secondary"
               >
-                <td className="tabular py-1.5 text-xs text-muted-foreground">
+                <td className="tabular py-0.5 text-xs text-muted-foreground">
                   {index + 1}
                 </td>
                 {/*
@@ -80,16 +80,16 @@ export const RecentIssues = ({ rows }: { rows: IssueListItem[] }) => {
                   o'tgan haftami" degan savolga sana o'zi javob
                   beradi.
                 */}
-                <td className="whitespace-nowrap py-1.5 pr-2 text-xs text-muted-foreground">
+                <td className="whitespace-nowrap py-0.5 pr-2 text-xs text-muted-foreground">
                   {formatDateUz(issue.createdAt)}
                 </td>
-                <td className="max-w-0 truncate py-1.5 pr-2 text-sm">
+                <td className="max-w-0 truncate py-0.5 pr-2 text-sm">
                   {issue.citizen?.name ??
                     (issue.author
                       ? `${issue.author.firstName} ${issue.author.lastName}`
                       : ISSUE_SOURCE[issue.source].label)}
                 </td>
-                <td className="max-w-0 py-1.5 pr-2 text-sm">
+                <td className="max-w-0 py-0.5 pr-2 text-sm">
                   {/* ⚠️ MAVZU — HAVOLA: panelning asosiy harakati
                       murojaatni OCHISH va u bir bosishda bo'lishi
                       kerak. */}
@@ -97,14 +97,14 @@ export const RecentIssues = ({ rows }: { rows: IssueListItem[] }) => {
                     {issue.title}
                   </Link>
                 </td>
-                <td className="py-1.5 pr-2">
+                <td className="py-0.5 pr-2">
                   <Badge className={cn("whitespace-nowrap", status.className)}>
                     {status.label}
                   </Badge>
                 </td>
                 <td
                   className={cn(
-                    "tabular whitespace-nowrap py-1.5 text-right text-xs",
+                    "tabular whitespace-nowrap py-0.5 text-right text-xs",
                     issue.isOverdue && !closed
                       ? "font-semibold text-destructive"
                       : "text-muted-foreground",

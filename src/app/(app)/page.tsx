@@ -161,7 +161,7 @@ export default function DashboardPage() {
         */}
         <HeroBanner />
 
-        <div className="mb-4 mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-1.5 mt-1.5 flex flex-wrap items-center justify-between gap-3">
           <TabsList className="max-w-full overflow-x-auto overflow-y-hidden">
             {visible.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value}>
