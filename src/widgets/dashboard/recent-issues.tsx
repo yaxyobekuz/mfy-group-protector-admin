@@ -1,32 +1,51 @@
 "use client";
 
 /**
- * SO'NGGI MUROJAATLAR — BOSHQARUV PANELIDAGI JADVAL.
+ * SO'NGGI MUROJAATLAR — MAKETDAGI JADVAL.
  *
- * ⚠️ `/issues` RO'YXATINING NUSXASI EMAS: u yerda filtr,
- * sahifalash, ijrochi, yo'nalish va qidiruv bor. Bu yerda esa
- * BESHTA qator va beshta ustun — "hozir nima kelyapti" degan
- * savolga javob. Ko'proq ustun qo'yilsa, ikki ro'yxat bir kuni
- * ajralib ketardi.
+ * ⚠️ HOLAT YORLIG'I TO'LA RANGLI, panelning boshqa joylaridagi
+ * kabi YUMSHOQ EMAS. Sabab: maketda shunday va bu asosli —
+ * bu jadval panelning eng pastida, ko'z tez yugurib o'tadigan
+ * joyda turadi. To'la rangli yorliq bir qarashda o'qiladi.
+ * Murojaatlar ro'yxati sahifasida (`/issues`) esa yorliqlar
+ * o'nlab qatorda takrorlanadi va o'sha yerda to'la rang
+ * "chiroqlar gulxani" bo'lib ketardi — shuning uchun u yerda
+ * `ISSUE_STATUS` ning yumshoq ranglari qoladi.
  *
- * ⚠️ FUQARO USTUNI BOR: raqam va mavzu kimdan kelganini
- * aytmaydi, xodim esa odatda aynan ismni izlaydi. Fuqaro
- * ko'rsatilmagan bo'lsa (signal yoki paneldan kiritilgan),
- * manba yoziladi — bo'sh katakcha "ma'lumot yo'qolgan" dek
- * ko'rinardi.
+ * ⚠️ "MUDDATI O'TGAN" — ALOHIDA YORLIQ, holat EMAS: bazada
+ * bunday status yo'q (`isOverdue` — bayroq). Lekin xodim uchun
+ * "jarayonda, lekin muddati o'tgan" murojaat — BOSHQA holat va
+ * uni ko'k "Jarayonda" yorlig'i bilan ko'rsatish xatoni
+ * yashirardi.
  *
- * ⚠️ MUDDAT USTUNI SANA, HOLAT EMAS: "kechikkan" belgisi
- * allaqachon holat rozetkasida bor. Yopilgan murojaatda esa
- * muddat MA'NOSIZ — u yerda chiziqcha turadi.
+ * ⚠️ QISQA NOMLAR (maketdagi kabi): "Jarayonda", "Hal qilingan".
+ * `labels.ts` dagi rasmiy nomlar ("Ko'rib chiqilmoqda") tor
+ * ustunda ikki qatorga bo'linib, jadval qatorlarini
+ * balandlashtirib yuborardi.
  */
 
 import Link from "next/link";
 
-import type { IssueListItem } from "@/shared/api/types";
-import { ISSUE_SOURCE, ISSUE_STATUS } from "@/shared/config/labels";
+import type { IssueListItem, IssueStatus } from "@/shared/api/types";
+import { ISSUE_SOURCE } from "@/shared/config/labels";
 import { cn } from "@/shared/lib/cn";
-import { formatDateUz } from "@/shared/lib/date";
-import { Badge } from "@/shared/ui/badge";
+import { formatDateNumericUz, formatTimeUz } from "@/shared/lib/date";
+
+const STATUS_PILL: Record<IssueStatus, { label: string; className: string }> = {
+  new: { label: "Yangi", className: "bg-green-600 text-white" },
+  in_progress: { label: "Jarayonda", className: "bg-blue-600 text-white" },
+  resolved: { label: "Hal qilingan", className: "bg-emerald-500 text-white" },
+  rejected: { label: "Rad etildi", className: "bg-slate-500 text-white" },
+};
+
+const OVERDUE_PILL = {
+  label: "Muddati o'tgan",
+  className: "bg-red-600 text-white",
+};
+
+/** Ustunlar kengligi — sarlavha va qatorlarda AYNI bo'lishi uchun. */
+const GRID =
+  "grid grid-cols-[1.5rem_6.5rem_minmax(0,1fr)_minmax(0,1fr)_6.75rem_5.5rem] items-center gap-2";
 
 export const RecentIssues = ({ rows }: { rows: IssueListItem[] }) => {
   if (rows.length === 0) {
@@ -38,85 +57,103 @@ export const RecentIssues = ({ rows }: { rows: IssueListItem[] }) => {
   }
 
   return (
-    <div className="overflow-x-auto">
-      {/*
-        ⚠️ ENG KICHIK KENGLIK 520px: karta uchdan ikki ustunda
-        turadi va 640px da gorizontal scroll CHIQIB ketardi —
-        jadvalning oxirgi ustuni ko'rinmay qolardi.
-      */}
-      <table className="w-full min-w-[560px]">
-        <thead>
-          <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-            <th className="w-7 pb-1.5 font-medium">№</th>
-            {/* ⚠️ `whitespace-nowrap`: "27-oktabr, 2026" tor
-                ustunda IKKI QATORGA bo'linib, qator balandligini
-                ikki barobar oshirardi. */}
-            <th className="w-28 whitespace-nowrap pb-1.5 font-medium">Sana</th>
-            <th className="w-28 pb-1.5 font-medium">Fuqaro</th>
-            <th className="pb-1.5 font-medium">Mavzu</th>
-            <th className="w-28 pb-1.5 font-medium">Holati</th>
-            <th className="w-24 whitespace-nowrap pb-1.5 text-right font-medium">
-              Muddat
-            </th>
-          </tr>
-        </thead>
+    /*
+      ⚠️ TELEFONDA GORIZONTAL AYLANADI: olti ustunni 360px ga
+      siqish — har ustunni o'qib bo'lmas qilish demak. Ustunlar
+      yashirilsa esa, maketdagi jadval boshqa jadvalga aylanardi.
+    */
+    <div className="thin-scroll overflow-x-auto">
+      <div className="min-w-[44rem]">
+        <div
+          className={cn(
+            GRID,
+            "rounded-lg bg-secondary/60 px-2 py-1.5 text-[0.6875rem] font-medium text-muted-foreground",
+          )}
+        >
+          <span>№</span>
+          <span>Sana</span>
+          <span>Fuqaro</span>
+          <span>Mavzu</span>
+          <span>Holati</span>
+          <span className="text-right">Muddat</span>
+        </div>
 
-        <tbody>
+        <ul>
           {rows.map((issue, index) => {
-            const status = ISSUE_STATUS[issue.status];
-            const closed = issue.status === "resolved" || issue.status === "rejected";
+            const closed =
+              issue.status === "resolved" || issue.status === "rejected";
+            const pill =
+              issue.isOverdue && !closed
+                ? OVERDUE_PILL
+                : STATUS_PILL[issue.status];
 
             return (
-              <tr
-                key={issue.id}
-                className="border-t border-border/60 transition-colors hover:bg-secondary"
-              >
-                <td className="tabular py-0.5 text-xs text-muted-foreground">
-                  {index + 1}
-                </td>
-                {/*
-                  ⚠️ FAQAT SANA, SOATSIZ: soat ustunni ikki
-                  barobar kengaytirardi, holbuki "bugunmi yoki
-                  o'tgan haftami" degan savolga sana o'zi javob
-                  beradi.
-                */}
-                <td className="whitespace-nowrap py-0.5 pr-2 text-xs text-muted-foreground">
-                  {formatDateUz(issue.createdAt)}
-                </td>
-                <td className="max-w-0 truncate py-0.5 pr-2 text-sm">
-                  {issue.citizen?.name ??
-                    (issue.author
-                      ? `${issue.author.firstName} ${issue.author.lastName}`
-                      : ISSUE_SOURCE[issue.source].label)}
-                </td>
-                <td className="max-w-0 py-0.5 pr-2 text-sm">
-                  {/* ⚠️ MAVZU — HAVOLA: panelning asosiy harakati
-                      murojaatni OCHISH va u bir bosishda bo'lishi
-                      kerak. */}
-                  <Link href={`/issues/${issue.id}`} className="block truncate">
-                    {issue.title}
-                  </Link>
-                </td>
-                <td className="py-0.5 pr-2">
-                  <Badge className={cn("whitespace-nowrap", status.className)}>
-                    {status.label}
-                  </Badge>
-                </td>
-                <td
+              <li key={issue.id}>
+                <Link
+                  href={`/issues/${issue.id}`}
                   className={cn(
-                    "tabular whitespace-nowrap py-0.5 text-right text-xs",
-                    issue.isOverdue && !closed
-                      ? "font-semibold text-destructive"
-                      : "text-muted-foreground",
+                    GRID,
+                    "border-b border-border/50 px-2 py-[0.3125rem] transition-colors last:border-0 hover:bg-accent/60",
                   )}
                 >
-                  {closed || !issue.dueAt ? "—" : formatDateUz(issue.dueAt)}
-                </td>
-              </tr>
+                  <span className="tabular text-sm font-bold">{index + 1}</span>
+
+                  {/*
+                    ⚠️ SANA VA VAQT BITTA USTUNDA, ikki ustunda
+                    EMAS: ular bitta hodisani bildiradi va
+                    ajratilsa, jadvalda ikki tor ustun paydo
+                    bo'lib, "Mavzu" ga joy qolmasdi.
+                  */}
+                  <span className="tabular flex items-baseline gap-1.5 whitespace-nowrap text-xs">
+                    <span>{formatDateNumericUz(issue.createdAt)}</span>
+                    <span className="text-muted-foreground">
+                      {formatTimeUz(issue.createdAt)}
+                    </span>
+                  </span>
+
+                  <span className="truncate text-[0.8125rem]">
+                    {issue.citizen?.name ??
+                      (issue.author
+                        ? `${issue.author.firstName} ${issue.author.lastName}`
+                        : ISSUE_SOURCE[issue.source].label)}
+                  </span>
+
+                  <span className="truncate text-[0.8125rem]">{issue.title}</span>
+
+                  <span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold",
+                        pill.className,
+                      )}
+                    >
+                      {pill.label}
+                    </span>
+                  </span>
+
+                  {/*
+                    ⚠️ YOPILGAN MUROJAATDA MUDDAT KERAK EMAS
+                    ("—"): ish tugagan, muddat esa faqat
+                    KUTILAYOTGAN ish uchun ma'noga ega.
+                  */}
+                  <span
+                    className={cn(
+                      "tabular whitespace-nowrap text-right text-xs",
+                      issue.isOverdue && !closed
+                        ? "font-bold text-destructive"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {closed || !issue.dueAt
+                      ? "—"
+                      : formatDateNumericUz(issue.dueAt)}
+                  </span>
+                </Link>
+              </li>
             );
           })}
-        </tbody>
-      </table>
+        </ul>
+      </div>
     </div>
   );
 };

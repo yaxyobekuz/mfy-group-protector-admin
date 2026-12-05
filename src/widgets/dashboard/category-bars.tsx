@@ -1,31 +1,30 @@
 "use client";
 
 /**
- * YO'NALISHLAR — TARTIBLANGAN USTUNLAR (gorizontal).
+ * USTUNCHALI RO'YXAT — "TUMANLAR KESIMIDA".
  *
- * ⚠️ GORIZONTAL, VERTIKAL EMAS: yo'nalish nomlari uzun
- * ("Kommunal xizmatlar", "Yo'l infratuzilmasi") va vertikal
- * ustunlarda ular yo qiyshaytirilardi, yo qisqartirilardi —
- * ikkalasi ham o'qishni qiyinlashtiradi.
+ * ⚠️ BIR QATOR = BIR SATR: maketdagi kabi nom, ustuncha va
+ * raqam YONMA-YON turadi. Avval ustuncha nomning TAGIDA edi va
+ * olti qator o'n ikki satrni egallab, blok qo'shnisidan ikki
+ * barobar baland bo'lib ketgandi.
  *
- * ⚠️ `recharts` ISHLATILMAYDI — SOF CSS: bu oddiy tartiblangan
- * ro'yxat va kutubxonaning o'qlari, tooltipi, shkalasi bu yerda
- * ortiqcha. Dinamika va halqa uchun u o'rinli (vaqt shkalasi,
- * burchak hisobi), bu yerda esa nisbat bitta bo'lish amali.
+ * ⚠️ HAR QATOR O'Z RANGIDA: maketda ustunchalar rang-barang.
+ * Bu bezak emas — yonma-yon turgan uzunliklarni taqqoslashda
+ * rang chegara vazifasini bajaradi (bitta rangda ikki qo'shni
+ * ustuncha bitta uzun ustunchadek ko'rinardi).
  *
- * ⚠️ RANG YO'NALISHNING O'ZIDAN (`category.color`): u butun
- * panelda (xarita nuqtasi, rozetka, ilova) AYNI rangda
- * ko'rinadi. Ro'yxatdagi O'RNIGA qarab berilsa, filtr
- * o'zgarganda ranglar sakrab ketardi.
- *
- * ⚠️ RAQAM HAR QATORDA YOZILGAN: ustun uzunligi — taqqoslash
- * uchun, aniq qiymat esa o'qish uchun. Faqat ustun qolsa,
- * "27 mi yoki 31 mi" degan savolga javob bo'lmasdi.
+ * ⚠️ RANG AVVAL MA'LUMOTDAN (`row.color`), keyin shkaladan:
+ * yo'nalishlarning o'z rangi bor va u butun panelda bir xil
+ * bo'lishi kerak. Tumanlarda esa rang yo'q — o'shanda shkala
+ * ishlatiladi.
  */
 
+import { useTheme } from "next-themes";
 import Link from "next/link";
 
-import { categoryColor, categoryIcon } from "@/shared/config/category-icons";
+import { categoryIcon } from "@/shared/config/category-icons";
+import { chartColors } from "@/shared/config/chart-colors";
+import { cn } from "@/shared/lib/cn";
 
 interface Row {
   id: string;
@@ -33,19 +32,6 @@ interface Row {
   color: string | null;
   icon: string | null;
   count: number;
-  /**
-   * MUDDATI O'TGAN VA HALI YOPILMAGANLARI — IXTIYORIY.
-   *
-   * ⚠️ YANGI WIDGET YOZILMADI, SHU KENGAYTIRILDI (CLAUDE.md:
-   * "yangi formatlovchi, yangi yorliq lug'ati yozilmaydi").
-   * Boshqaruv panelining "Asosiy" tabida yo'nalishlar faqat
-   * soni bilan ko'rsatiladi, "Murojaatlar" tabida esa kechikish
-   * bilan — ikki widget bo'lsa, ustun kengligi yoki rang
-   * shkalasi bir joyda o'zgarib, ikkinchisi eskirardi.
-   *
-   * ⚠️ `0` BO'LSA KO'RSATILMAYDI: "kechikish 0" degan rozetka
-   * har qatorda turib, haqiqiy kechikishni ko'rinmas qilardi.
-   */
   overdue?: number;
 }
 
@@ -53,20 +39,17 @@ export const CategoryBars = ({
   rows,
   limit = 6,
   hideIcon = false,
+  hrefBase = "/issues?categoryId=",
 }: {
   rows: Row[];
   limit?: number;
-  /**
-   * ⚠️ BELGISIZ REJIM — YO'NALISH EMAS, TUMAN UCHUN: hududda
-   * belgi yo'q va hammasiga ayni zahira belgi qo'yilsa, qator
-   * boshida oltita BIR XIL doira turib, ko'zni chalg'itardi.
-   * Yangi widget yozilmadi — shu kengaytirildi (CLAUDE.md).
-   */
   hideIcon?: boolean;
+  hrefBase?: string;
 }) => {
+  const { resolvedTheme } = useTheme();
+  const palette = chartColors(resolvedTheme === "dark");
+
   const top = [...rows].sort((a, b) => b.count - a.count).slice(0, limit);
-  // ⚠️ KAMIDA 1: bo'sh ma'lumotda nolga bo'lish `NaN` kenglik
-  // berardi va ustunlar umuman chizilmasdi.
   const max = Math.max(1, ...top.map((row) => row.count));
 
   if (top.length === 0) {
@@ -78,54 +61,53 @@ export const CategoryBars = ({
   }
 
   return (
-    <ul className="space-y-1.5">
-      {top.map((row) => {
+    <ul className="space-y-[0.4375rem]">
+      {top.map((row, index) => {
         const Icon = categoryIcon(row.icon);
-        const color = categoryColor(row.color);
+        const color = row.color ?? palette[index % palette.length];
 
         return (
           <li key={row.id}>
             <Link
-              href={`/issues?categoryId=${row.id}`}
-              className="group block rounded-lg transition-colors"
+              href={`${hrefBase}${row.id}`}
+              className={cn(
+                "group grid items-center gap-2 rounded-lg py-0.5 transition-colors",
+                hideIcon
+                  ? "grid-cols-[1fr_1.15fr_2.5rem]"
+                  : "grid-cols-[1.25rem_1fr_1fr_2.5rem]",
+              )}
             >
-              <div className="mb-0.5 flex items-center gap-2">
-                {hideIcon ? null : (
-                  <span
-                    className="flex size-5 shrink-0 items-center justify-center rounded-md"
-                    style={{ backgroundColor: `${color}1f`, color }}
-                  >
-                    <Icon className="size-3" />
-                  </span>
-                )}
-                <span className="min-w-0 flex-1 truncate text-sm group-hover:text-foreground">
-                  {row.name}
+              {hideIcon ? null : (
+                <span
+                  className="flex size-5 shrink-0 items-center justify-center rounded-md"
+                  style={{ backgroundColor: `${color}26`, color }}
+                >
+                  <Icon className="size-3" />
                 </span>
-                {/* ⚠️ KECHIKISH SONDAN OLDIN: "400 ta murojaat" degan
-                    raqam yo'nalish yomon ishlayotganini aytmaydi,
-                    "400 tadan 120 tasi muddatdan o'tgan" esa aytadi. */}
-                {row.overdue ? (
-                  <span className="tabular shrink-0 rounded-full bg-destructive/10 px-1.5 text-xs font-semibold text-destructive">
-                    {row.overdue}
-                  </span>
-                ) : null}
-                <span className="tabular shrink-0 text-sm font-semibold">
-                  {row.count}
-                </span>
-              </div>
+              )}
 
-              {/* ⚠️ YO'LAK (`bg-secondary`) QOLADI: usiz qisqa
-                  ustun "ma'lumot yo'q" dek ko'rinardi — endi u
-                  "to'liqning qanchasi" ekani ko'rinadi. */}
-              <div className="h-1 overflow-hidden rounded-full bg-secondary">
-                <div
-                  className="h-full rounded-full transition-[width] duration-500"
+              <span className="min-w-0 truncate text-[0.8125rem]">{row.name}</span>
+
+              <span className="h-2.5 overflow-hidden rounded-full bg-secondary">
+                <span
+                  className="block h-full rounded-full transition-[width] duration-500"
                   style={{
-                    width: `${Math.max(2, (row.count / max) * 100)}%`,
+                    width: `${Math.max(6, (row.count / max) * 100)}%`,
                     backgroundColor: color,
                   }}
                 />
-              </div>
+              </span>
+
+              <span className="flex items-center justify-end gap-1">
+                {/* ⚠️ Muddati o'tganlar — faqat bo'lsa. "0" yorlig'i
+                    e'tiborni tortadi, lekin hech narsa bildirmaydi. */}
+                {row.overdue ? (
+                  <span className="tabular rounded-full bg-destructive/15 px-1.5 text-[0.6875rem] font-bold text-destructive">
+                    {row.overdue}
+                  </span>
+                ) : null}
+                <span className="tabular text-sm font-bold">{row.count}</span>
+              </span>
             </Link>
           </li>
         );

@@ -1,27 +1,22 @@
 "use client";
 
 /**
- * YO'NALISHLAR — HALQA VA ULUSH RO'YXATI.
+ * YO'NALISHLAR HALQASI — "MUROJAATLARNING YO'NALISHLARI".
  *
- * ⚠️ `StatusDonut` DAN FARQI — BO'LAKLAR SONI CHEKLANADI: holat
- * to'rtta va ular haqiqatan 100% ni tashkil qiladi; yo'nalish esa
- * 22 ta va hammasi chizilsa, halqa o'qilmaydigan chiziqlar
- * to'plamiga aylanardi. Shuning uchun eng kattalari olinadi,
- * qolgani esa BITTA "Boshqa" bo'lagiga yig'iladi — ya'ni halqa
- * baribir butunni ko'rsatadi.
+ * ⚠️ HALQA, DOIRA EMAS: o'rtadagi bo'shliq JAMI raqami uchun
+ * kerak. Maketda ham shunday — odam avval "qancha" ni ko'radi,
+ * keyin "qaysi yo'nalishda" ga o'tadi.
  *
- * ⚠️ "BOSHQA" TASHLANMAYDI, YIG'ILADI: tashlansa, halqaning
- * ulushlari jamiga to'g'ri kelmasdi va "28% + 24% + 20% + 16% =
- * 88%" degan savol javobsiz qolardi.
+ * ⚠️ FAQAT TO'RTTA YO'NALISH + "BOSHQA": yo'nalishlar o'nlab
+ * bo'lishi mumkin va hammasi chizilsa, halqa ingichka
+ * bo'laklarga maydalanib, hech biri o'qilmay qolardi. Qolganlari
+ * bitta "Boshqa" bo'lagiga yig'iladi — u ham o'z foizi bilan
+ * ko'rinadi, ya'ni ma'lumot YASHIRILMAYDI.
  *
- * ⚠️ RANG YO'NALISHNING O'ZINIKI (`category.color`): u butun
- * panelda — xaritada, rozetkada, ilovada — AYNI rangda ko'rinadi.
- * Ro'yxatdagi o'rniga qarab berilsa, filtr o'zgarganda ranglar
- * sakrab ketardi.
- *
- * ⚠️ MARKAZDA JAMI: halqaning ichi baribir bo'sh qoladi va u
- * "nechta murojaat bor" degan eng ko'p so'raladigan savolga
- * darhol javob beradi.
+ * ⚠️ FOIZ YAXLITLANADI, lekin yig'indi 100% dan chiqib
+ * ketmaydi: oxirgi qator qolgan foizni oladi. Aks holda
+ * "28+24+20+16+12 = 101%" kabi holat chiqib, jadvalga ishonch
+ * yo'qolardi.
  */
 
 import { useTheme } from "next-themes";
@@ -37,12 +32,12 @@ export interface DonutRow {
   count: number;
 }
 
-/** ⚠️ Qolganlari uchun — kulrang, ya'ni "e'tibor talab qilmaydi". */
-const OTHER_COLOR = "#94a3b8";
+/** "Boshqa" bo'lagi — maketdagi och kulrang-ko'k. */
+const OTHER_COLOR = "#b9c8e8";
 
 export const CategoryDonut = ({
   rows,
-  limit = 5,
+  limit = 4,
 }: {
   rows: DonutRow[];
   limit?: number;
@@ -53,7 +48,6 @@ export const CategoryDonut = ({
   const sorted = [...rows].sort((a, b) => b.count - a.count);
   const head = sorted.slice(0, limit);
   const rest = sorted.slice(limit);
-
   const restTotal = rest.reduce((sum, row) => sum + row.count, 0);
 
   const slices = [
@@ -78,19 +72,37 @@ export const CategoryDonut = ({
     );
   }
 
+  /**
+   * ⚠️ OXIRGI FOIZ — QOLDIQ: yuqoridagi izohdagi "101%"
+   * muammosi shu yerda yopiladi.
+   */
+  let used = 0;
+  const percents = slices.map((slice, index) => {
+    if (index === slices.length - 1) return Math.max(0, 100 - used);
+    const value = Math.round((slice.value / total) * 100);
+    used += value;
+    return value;
+  });
+
   return (
     <div className="flex items-center gap-3">
-      <div className="relative size-[100px] shrink-0">
+      <div className="relative size-[108px] shrink-0 sm:size-[118px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={slices}
               dataKey="value"
               nameKey="name"
-              innerRadius={33}
-              outerRadius={48}
-              paddingAngle={2}
+              innerRadius="62%"
+              outerRadius="100%"
+              paddingAngle={1}
               strokeWidth={0}
+              /*
+                ⚠️ SOAT MILI BO'YICHA, 12 DAN BOSHLAB: maketdagi
+                kabi. Standart recharts teskari aylanadi va eng
+                katta bo'lak chapda qolib, ro'yxat tartibi bilan
+                mos kelmasdi.
+              */
               startAngle={90}
               endAngle={-270}
               isAnimationActive={false}
@@ -103,28 +115,24 @@ export const CategoryDonut = ({
           </PieChart>
         </ResponsiveContainer>
 
-        {/* ⚠️ `pointer-events-none`: aks holda markazdagi raqam
-            halqa ustidagi tooltipni to'sib qo'yardi. */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <p className="metric text-xl font-semibold leading-none">{total}</p>
-          <p className="mt-0.5 text-[0.625rem] text-muted-foreground">Jami</p>
+          <p className="metric text-xl font-bold leading-none">
+            {total.toLocaleString("ru-RU")}
+          </p>
+          <p className="mt-1 text-[0.6875rem] text-muted-foreground">Jami</p>
         </div>
       </div>
 
-      {/* ⚠️ YORLIQ RANG BILAN EMAS, MATN BILAN: daltonikda ikki
-          bo'lak qo'shilib ketsa ham ma'lumot yo'qolmaydi. */}
-      <ul className="min-w-0 flex-1 space-y-1.5">
-        {slices.map((slice) => (
-          <li key={slice.id} className="flex items-center gap-2 text-sm">
+      <ul className="min-w-0 flex-1 space-y-[0.4375rem]">
+        {slices.map((slice, index) => (
+          <li key={slice.id} className="flex items-center gap-2 text-[0.8125rem]">
             <span
               className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: slice.color }}
             />
-            <span className="min-w-0 flex-1 truncate text-muted-foreground">
-              {slice.name}
-            </span>
-            <span className="tabular shrink-0 text-xs font-semibold">
-              {Math.round((slice.value / total) * 100)}%
+            <span className="min-w-0 flex-1 truncate">{slice.name}</span>
+            <span className="tabular shrink-0 text-[0.8125rem] font-bold">
+              {percents[index]}%
             </span>
           </li>
         ))}

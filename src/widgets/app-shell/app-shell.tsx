@@ -1,35 +1,48 @@
 "use client";
 
 /**
- * PANEL QOBIG'I — sidebar, header va kirish nazorati.
+ * PANEL QOBIG'I — YON MENYU (RELS) VA KIRISH NAZORATI.
  *
  * ⚠️ KIRISH NAZORATI SHU YERDA, `middleware.ts` DA EMAS. Sabab:
  * token `localStorage` da yashaydi va Next middleware uni KO'RA
  * OLMAYDI (u server tomonida ishlaydi va faqat cookie'ni o'qiydi).
- * Cookie'ga o'tish ham mumkin edi, lekin `client.ts` dagi izohda
- * yozilgan sabablarga ko'ra `localStorage` tanlangan.
+ * Bu "himoya" emas, QULAYLIK: haqiqiy himoya serverda.
  *
- * Bu "himoya" emas, QULAYLIK: haqiqiy himoya serverda. Panelda
- * tokensiz odam bir lahza bo'sh ekran ko'rib, login sahifasiga
- * o'tadi — ma'lumot esa unga baribir berilmaydi.
+ * ── YON MENYU: MIJOZ MAKETIDAN (`dashboard.PNG`) ──────────────
+ *
+ * ⚠️ RELS MAVZUGA ERGASHMAYDI. U `--rail-*` tokenlaridan rang
+ * oladi va kunduzi ham, tunda ham AYNI ko'rinishda qoladi —
+ * xuddi rasmiy blanka kabi. Sababi: relsda davlat gerbi va
+ * hokimiyat binosi surati bor; oq fonli menyuda ular
+ * "qirqilgan rasm" bo'lib ko'rinardi.
+ *
+ * ⚠️ RELS EKRAN CHETIGA YOPISHGAN (yumaloq burchak va chetdagi
+ * bo'shliq yo'q): maketda shunday va bu to'g'ri — rels
+ * navigatsiya, "karta" emas. Suzuvchi karta bo'lsa, u sahifa
+ * mazmuni bilan bir darajaga tushib qolardi.
+ *
+ * ⚠️ MENYU RO'YXATI O'ZI AYLANADI (`overflow-y-auto`): tizimda
+ * o'n beshdan ortiq bo'lim bor va noutbuk ekranida ular
+ * sig'maydi. Aylanish FAQAT ro'yxatda — gerb tepada, shior va
+ * profil pastda QIMIRLAMAY qoladi, aks holda ular surilib
+ * ketib, menyu "tugamaydigan ro'yxat" bo'lib ko'rinardi.
  */
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
-import { LogOut, Menu, Moon, ShieldCheck, Sun } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { useSession } from "@/entities/session/auth-provider";
+import { useSettings } from "@/features/reports/api";
 import { api, tokens } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/query-keys";
 import type { IssueStats, SignalCounts } from "@/shared/api/types";
 import { NAV_ITEMS } from "@/shared/config/nav";
-import { SCOPE_KIND, USER_ROLE } from "@/shared/config/labels";
 import { cn } from "@/shared/lib/cn";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/states";
 
@@ -38,12 +51,12 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
   const { user, isLoading, can, logout } = useSession();
   const [isMobileOpen, setMobileOpen] = useState(false);
+  const settings = useSettings();
 
   /**
    * ⚠️ TOKEN YO'QLIGI DARHOL TEKSHIRILADI, `user` ni kutmasdan:
    * `useSession` so'rov yuborganda `isLoading` bo'lib turadi va
-   * tokensiz odam o'sha paytda spinner ko'rib qolardi — aslida
-   * uni darhol login sahifasiga yuborish kerak.
+   * tokensiz odam o'sha paytda spinner ko'rib qolardi.
    */
   useEffect(() => {
     if (!tokens.access()) router.replace("/login");
@@ -60,8 +73,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     queryKey: queryKeys.signals.counts(),
     queryFn: () => api.get<SignalCounts>("/signals/counts"),
     enabled: Boolean(user) && can("signals.view"),
-    // ⚠️ 60 SEKUND: bu sarlavhadagi raqam, ro'yxat emas — har 30
-    // sekundda yangilash keraksiz so'rov bo'lardi.
+    // ⚠️ 60 SEKUND: bu menyudagi raqam, ro'yxat emas.
     staleTime: 60_000,
   });
 
@@ -86,159 +98,211 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     issues: issueStats?.open ?? 0,
   };
 
-  // ⚠️ MENYU RUXSAT BO'YICHA FILTRLANADI — bu KO'RINISH uchun
-  // (`nav.ts` izohi). Server baribir tekshiradi.
-  const items = NAV_ITEMS.filter(
-    (item) => !item.permission || can(item.permission),
-  );
+  /**
+   * ⚠️ MENYU RUXSAT BO'YICHA FILTRLANADI — bu KO'RINISH uchun.
+   * `anyOf` — bandni ko'rsatish uchun ro'yxatdagi BIRORTA
+   * ruxsat yetarli ("Tahlil" bandi: murojaat YOKI signal
+   * tahlilini ko'ra oladigan har kimga kerak).
+   */
+  const items = NAV_ITEMS.filter((item) => {
+    if (item.permission && !can(item.permission)) return false;
+    if (item.anyOf && !item.anyOf.some((permission) => can(permission))) return false;
+    return true;
+  });
+
+  const orgName = settings.data?.orgName ?? "Andijon Viloyati Hokimligi";
 
   const sidebar = (
-    <nav className="flex h-full flex-col gap-1 p-4">
+    <nav className="rail flex h-full flex-col text-[hsl(var(--rail-fg))]">
       {/*
-        BREND.
-
-        ⚠️ MAVZU ALMASHTIRGICHI SHU YERDA: yuqoridagi header olib
-        tashlangan va u boshqa hech qayerda yo'q edi — sidebar'ga
-        ko'chirilmasa tungi rejimni yoqish imkoni butunlay
-        yo'qolardi.
+        ── BREND: GERB VA TASHKILOT NOMI ─────────────────────
+        ⚠️ GERB — `public/gerb.svg`, rasmiy vektor fayl (uning
+        yonidagi README ga qarang). Komponent ichiga chizilmaydi:
+        138 KB vektor ma'lumot JS to'plamiga tushib, gerb kerak
+        bo'lmagan har sahifada ham yuklanardi.
       */}
-      <div className="mb-6 flex items-center justify-between gap-2 px-1 pt-1">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {/* Belgi — rasm emas, shakl: yuklanishni kutmaydi. */}
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <ShieldCheck className="size-5" />
-          </span>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-semibold">E Murojaat</p>
-            <p className="truncate text-xs text-muted-foreground">
-              MFY muammolari
-            </p>
-          </div>
-        </div>
-        <ThemeToggle />
+      <div className="shrink-0 px-4 pb-4 pt-5 text-center">
+        {/*
+          ⚠️ `unoptimized` SHART: Next rasm optimizatori SVG ni
+          QAYTA ISHLAMAYDI (`dangerouslyAllowSVG` yoqilmagan) va
+          usiz `/_next/image` so'rovi 400 qaytarib, gerb o'rnida
+          buzilgan rasm belgisi turardi. SVG ni siqishning
+          ma'nosi ham yo'q — u allaqachon vektor.
+        */}
+        <Image
+          src="/gerb.svg"
+          alt="O'zbekiston Respublikasi Davlat gerbi"
+          width={678}
+          height={714}
+          priority
+          unoptimized
+          className="mx-auto h-16 w-auto drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+        />
+        <p className="mt-2 text-[0.9375rem] font-bold leading-tight tracking-tight">
+          {orgName}
+        </p>
       </div>
 
-      <p className="px-3 pb-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground/70">
-        Menyu
-      </p>
+      {/* ── MENYU ────────────────────────────────────────────── */}
+      <div className="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-2">
+        {items.map((item) => {
+          // ⚠️ `startsWith` ILDIZ UCHUN ISHLATILMAYDI: `/` hamma
+          // yo'lga mos kelib, barcha bandlar faol bo'lib ko'rinardi.
+          const isActive =
+            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
 
-      {items.map((item) => {
-        // ⚠️ `startsWith` ILDIZ UCHUN ISHLATILMAYDI: `/` hamma
-        // yo'lga mos kelib, barcha bandlar faol bo'lib ko'rinardi.
-        const isActive =
-          item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const count = item.badge ? badges[item.badge] : 0;
 
-        const count = item.badge ? badges[item.badge] : 0;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMobileOpen(false)}
+              // ⚠️ `aria-current`: ko'rish qobiliyati cheklangan
+              // foydalanuvchiga faol bandni RANG emas, dastur aytadi.
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+                isActive
+                  ? "rail-active font-semibold text-white shadow-[0_6px_18px_-6px_rgba(10,82,184,0.9)]"
+                  : "text-[hsl(var(--rail-muted))] hover:bg-white/10 hover:text-[hsl(var(--rail-fg))]",
+              )}
+            >
+              <item.icon className="size-[1.125rem] shrink-0" />
+              <span className="flex-1 truncate">{item.label}</span>
 
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => setMobileOpen(false)}
-            // ⚠️ `aria-current`: ko'rish qobiliyati cheklangan
-            // foydalanuvchiga faol bandni RANG emas, dastur aytadi.
-            aria-current={isActive ? "page" : undefined}
-            className={cn(
-              "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
-              isActive
-                ? "bg-primary font-semibold text-primary-foreground shadow-card"
-                : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-            )}
-          >
-            <item.icon className="size-[1.125rem] shrink-0" />
-            <span className="flex-1 truncate">{item.label}</span>
-            {/* ⚠️ NOL KO'RSATILMAYDI: "0" yorlig'i e'tiborni
-                tortadi, lekin hech narsa bildirmaydi. */}
-            {count > 0 ? (
-              <Badge
-                className={cn(
-                  "tabular rounded-full px-2",
-                  // ⚠️ FAOL BANDDA KONTRAST TESKARI: yashil fonda
-                  // yashil yorliq o'qilmasdi.
-                  isActive
-                    ? "bg-primary-foreground/20 text-primary-foreground"
-                    : "bg-primary/10 text-primary",
-                )}
-              >
-                {count}
-              </Badge>
-            ) : null}
-          </Link>
-        );
-      })}
+              {/*
+                ⚠️ NOL KO'RSATILMAYDI: "0" yorlig'i e'tiborni
+                tortadi, lekin hech narsa bildirmaydi.
 
-      {/*
-        PROFIL — pastda, alohida kartada.
+                ⚠️ YORLIQ QIZIL VA DOIRA (maketdagi kabi): u
+                "kutib turgan ish" ni bildiradi va faol bandda
+                ham, oddiy bandda ham AYNI ko'rinadi — rang
+                menyu holatiga emas, ISHGA bog'liq.
+              */}
+              {count > 0 ? (
+                <span className="tabular grid size-5 shrink-0 place-items-center rounded-full bg-[hsl(var(--rail-badge))] px-1 text-[0.6875rem] font-bold text-white">
+                  {count > 99 ? "99+" : count}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+      </div>
 
-        ⚠️ KARTA ICHIDA: sidebar oxiridagi oddiy matn "menyu bandi"
-        bo'lib ko'rinib, bosiladigandek tuyulardi.
-      */}
-      <div className="mt-auto space-y-2 pt-4">
-        <div className="rounded-xl bg-secondary/70 p-3">
-          <div className="flex items-center gap-2.5">
-            {/* Bosh harf — avatar rasmi yo'q. */}
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold uppercase text-primary">
-              {user.username.slice(0, 1)}
-            </span>
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-medium">{user.username}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {USER_ROLE[user.role]} · {SCOPE_KIND[user.scopeKind]}
-              </p>
-            </div>
-          </div>
+      {/* ── PASTKI QISM: SURAT, SHIOR, PROFIL ────────────────── */}
+      <div className="shrink-0">
+        {/*
+          ⚠️ SURAT TEPADAN FONGA SINGIB KETADI: u menyu
+          ro'yxatining davomida turadi va keskin chegara bilan
+          boshlansa, "yarmi kesilgan rasm" bo'lib ko'rinardi.
+
+          ⚠️ `aria-hidden` + bo'sh `alt`: surat ma'lumot
+          tashimaydi va ekran o'quvchisi uni o'qisa, menyuni
+          navigatsiya qilayotgan odamni chalg'itardi.
+        */}
+        <div className="relative h-32 w-full overflow-hidden">
+          {/*
+            ⚠️ `object-[center_40%]`, `object-top` EMAS: surat
+            TIK (606×702), joy esa yotiq — ya'ni balandligining
+            uchdan biri baribir qirqiladi. Tepadan qirqilsa,
+            faqat osmon qolib, bino ko'rinmay qolardi; 40% esa
+            bino peshtoqi va daraxtlarni kadrda ushlab turadi.
+          */}
+          <Image
+            src="/images/sidebar-building.jpg"
+            alt=""
+            fill
+            sizes="17rem"
+            className="select-none object-cover object-[center_40%]"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-gradient-to-b from-[hsl(var(--rail-mid))] via-transparent to-[hsl(var(--rail-bottom))]/90"
+          />
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full justify-start px-3 text-muted-foreground hover:text-destructive"
-          onClick={() => void logout()}
-        >
-          <LogOut className="size-4" />
-          Chiqish
-        </Button>
+        <div className="px-4 pb-3">
+          <p className="text-center text-[0.8125rem] font-medium italic leading-snug text-[hsl(var(--rail-fg))]/90">
+            Xalq manfaatlari —
+            <br />
+            bizning bosh maqsadimiz!
+          </p>
+
+          {/* Maketdagi romb bilan ajratgich. */}
+          <div aria-hidden className="my-2 flex items-center gap-2">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[hsl(var(--rail-fg))]/30" />
+            <span className="size-1.5 rotate-45 bg-[hsl(var(--rail-fg))]/60" />
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[hsl(var(--rail-fg))]/30" />
+          </div>
+
+          {/*
+            PROFIL VA AMALLAR.
+
+            ⚠️ MAKETDA BU QATOR YO'Q, lekin u SHART: maketda
+            chiqish tugmasi sarlavhadagi "Admin ⌄" ichida
+            ko'zda tutilgan, sarlavha esa FAQAT boshqaruv
+            panelida bor. Qolgan o'n besh sahifada chiqish va
+            mavzu almashtirish boshqa hech qayerda bo'lmasdi.
+          */}
+          <div className="flex items-center gap-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-bold uppercase">
+              {user.username.slice(0, 1)}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium">
+              {user.username}
+            </span>
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => void logout()}
+              aria-label="Chiqish"
+              title="Chiqish"
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-[hsl(var(--rail-muted))] transition-colors hover:bg-white/10 hover:text-red-300"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </div>
+        </div>
       </div>
     </nav>
   );
 
   return (
     /**
-     * ⚠️ `h-screen` + `overflow-hidden`: sidebar QIMIRLAMAYDI,
-     * faqat asosiy maydon aylanadi. Butun sahifa birga aylanganda
-     * uzun jadvalda menyu ekrandan chiqib ketardi va operator
-     * boshqa bo'limga o'tish uchun har safar tepaga qaytarardi.
+     * ⚠️ `h-screen` + `overflow-hidden`: rels QIMIRLAMAYDI,
+     * faqat asosiy maydon aylanadi. Butun sahifa birga
+     * aylanganda uzun jadvalda menyu ekrandan chiqib ketardi.
      */
-    <div className="flex h-screen gap-0 overflow-hidden p-0 lg:gap-4 lg:p-4">
-      {/*
-        Doimiy sidebar — katta ekranda.
-
-        ⚠️ "SUZUVCHI": fonga yopishgan emas, o'z kartasi bor
-        (`rounded-2xl` + soya). Chegara bilan u ekranni ikkiga
-        kesib tashlardi.
-      */}
-      <aside className="hidden w-[16.5rem] shrink-0 rounded-2xl bg-card shadow-card dark:border dark:border-border lg:block">
-        {sidebar}
-      </aside>
+    <div className="flex h-screen overflow-hidden">
+      <aside className="hidden w-[16.5rem] shrink-0 lg:block">{sidebar}</aside>
 
       {/*
-        Mobil sidebar.
+        Mobil rels.
 
         ⚠️ `Dialog` ISHLATILMAYDI, oddiy overlay: Radix Dialog
-        fokusni qulflaydi (`focus trap`) va sidebar'dagi havolaga
-        bosilganda sahifa o'zgarsa-da, fokus modalda qolib,
-        klaviatura bilan navigatsiya buzilardi.
+        fokusni qulflaydi va relsdagi havolaga bosilganda sahifa
+        o'zgarsa-da, fokus modalda qolib, klaviatura bilan
+        navigatsiya buzilardi.
       */}
       {isMobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label="Menyuni yopish"
-            className="absolute inset-0 bg-black/60"
+            className="absolute inset-0 bg-black/70"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative h-full w-[17rem] bg-card shadow-lift dark:border-r dark:border-border">
+          <aside className="relative h-full w-[17rem] shadow-lift">
             {sidebar}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Yopish"
+              className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg text-[hsl(var(--rail-muted))] transition-colors hover:bg-white/10"
+            >
+              <X className="size-4" />
+            </button>
           </aside>
         </div>
       ) : null}
@@ -247,16 +311,11 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         {/*
           MENYU TUGMASI — FAQAT MOBILDA.
 
-          ⚠️ HEADER OLIB TASHLANGAN, lekin bu tugma QOLDI: u kichik
-          ekranda sidebar'ni ochadigan YAGONA yo'l edi va u bilan
-          birga o'chirilsa, telefonda navigatsiya butunlay
-          yo'qolardi.
-
-          ⚠️ `sticky` + `z-40`: sahifa aylanganda ham joyida qoladi,
-          lekin mobil overlay (`z-50`) dan PASTDA turadi — aks holda
-          menyu ochiqligida tugma uning ustida ko'rinib qolardi.
+          ⚠️ `z-40`: mobil overlay (`z-50`) dan PASTDA turadi —
+          aks holda menyu ochiqligida tugma uning ustida
+          ko'rinib qolardi.
         */}
-        <div className="flex shrink-0 items-center gap-2 px-3 py-2 lg:hidden">
+        <div className="z-40 flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 lg:hidden">
           <Button
             variant="ghost"
             size="icon"
@@ -265,17 +324,16 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           >
             <Menu className="size-5" />
           </Button>
-          <span className="text-sm font-semibold">E Murojaat</span>
+          <span className="truncate text-sm font-semibold">{orgName}</span>
         </div>
 
         {/*
           ⚠️ `min-w-0`: usiz keng jadval flex konteynerni cho'zib,
-          sidebar'ni ekrandan chiqarib yuborardi.
+          relsni ekrandan chiqarib yuborardi.
 
-          ⚠️ AYLANISH SHU YERDA (`overflow-y-auto`), sahifada emas —
-          sidebar joyida qolishi uchun.
+          ⚠️ AYLANISH SHU YERDA (`overflow-y-auto`), sahifada emas.
         */}
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-8 pt-2 lg:px-6 lg:pt-4">
+        <main className="thin-scroll min-w-0 flex-1 overflow-y-auto p-3 lg:p-4">
           {children}
         </main>
       </div>
@@ -288,7 +346,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
  *
  * ⚠️ `mounted` TEKSHIRILADI: `next-themes` joriy mavzuni faqat
  * mijozda biladi va serverda `theme` har doim `undefined`. Shu
- * sababli to'g'ridan-to'g'ri ikona ko'rsatilsa, server "quyosh"
+ * sababli to'g'ridan-to'g'ri belgi ko'rsatilsa, server "quyosh"
  * chizib, mijoz "oy" ga almashtirib, hydration xatosi berardi.
  */
 const ThemeToggle = () => {
@@ -297,20 +355,24 @@ const ThemeToggle = () => {
 
   useEffect(() => setMounted(true), []);
 
+  const className =
+    "grid size-8 shrink-0 place-items-center rounded-lg text-[hsl(var(--rail-muted))] transition-colors hover:bg-white/10 hover:text-[hsl(var(--rail-fg))]";
+
   if (!mounted) {
-    return <Button variant="ghost" size="icon" disabled aria-label="Mavzu" />;
+    return <span className={className} aria-hidden />;
   }
 
   const isDark = theme === "dark";
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
+    <button
+      type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Yorug' rejim" : "Tungi rejim"}
+      title={isDark ? "Yorug' rejim" : "Tungi rejim"}
+      className={className}
     >
       {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-    </Button>
+    </button>
   );
 };

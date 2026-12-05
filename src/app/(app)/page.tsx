@@ -1,102 +1,57 @@
 "use client";
 
 /**
- * BOSHQARUV PANELI — TO'RT TAB.
+ * BOSHQARUV PANELI — BITTA EKRAN, MIJOZ MAKETI BO'YICHA.
  *
- * ⚠️ BU HISOBOT SAHIFASI EMAS: panel "hozir nima kutib turibdi"
- * degan savolga javob beradi — ko'rilmagan signallar, javobsiz
- * murojaatlar, biriktirilmagan guruhlar. Shuning uchun har plitka
- * HAVOLA: operator raqamni ko'rib, darhol ishga kirishishi kerak.
+ * ── NIMA UCHUN TABLAR OLIB TASHLANDI ──────────────────────────
  *
- * ── NIMA UCHUN TABLAR ─────────────────────────────────────────
+ * ⚠️ AVVAL SAHIFA UCH TABDAN IBORAT EDI ("Asosiy", "Murojaatlar",
+ * "Signallar"). Mijoz `dashboard.PNG` maketini berib, "tungi
+ * mavzuda AYNAN shunday bo'lsin" dedi — maketda esa tab qatori
+ * YO'Q: sarlavha bannerining ostidan darhol ko'rsatkich
+ * kartalari boshlanadi.
  *
- * ⚠️ AVVAL HAMMASI BITTA UZUN USTUNDA EDI: signallar, murojaatlar,
- * kuzatuv, auditoriya, ilova va tumanlar xaritasi — oltita blok
- * ketma-ket. Ekranga faqat birinchi ikkisi sig'ardi, qolganini
- * ko'rish uchun uzoq pastga surish kerak edi va xodim ularning
- * BORLIGINI ham bilmasdi.
+ * ⚠️ TAB QATORI QOLDIRILSA, u ~34px joy egallab, maketdagi to'rt
+ * qatorni bitta ekrandan pastga surib yuborardi — ya'ni
+ * maketning asosiy sharti buzilardi.
  *
- * ⚠️ TABLAR SAHIFANI BO'LADI, MA'LUMOTNI YASHIRMAYDI: eng
- * shoshilinch raqamlar ("Asosiy") birinchi ekranda to'liq
- * ko'rinadi, chuqur kesimlar esa o'z tabida — har biri BITTA
- * savolga javob beradi:
+ * ⚠️ LEKIN TAB MAZMUNI O'CHIRILMADI: "Murojaatlar" va
+ * "Signallar" chuqur kesimlari `/analytics` sahifasiga
+ * ko'chirildi va yon menyuda "Tahlil" bandi bilan ochiladi.
+ * Ular shunchaki o'chirilsa, AI signallarining kundalik
+ * ko'rsatkichlari panelda umuman ko'rinmay qolardi.
  *
- *   Asosiy      →  hozir nima qilish kerak (hammasining ustidan)
- *   Murojaatlar →  rasmiy navbat qanday ketyapti
- *   Signallar   →  AI guruhlarda nima topdi
- *
- * ⚠️ FAOL TAB O'Z HOOKLARINI O'ZI OLADI: Radix faol bo'lmagan
- * tabni UMUMAN chizmaydi, ya'ni tab mazmuni alohida komponentda
- * (`overview-tab.tsx` va boshqalar) bo'lgani uchun uning
- * so'rovlari ham faqat ochilganda ketadi. Avval sahifa ochilishi
- * bilan OLTITA so'rov birdan ketardi.
- *
- * ⚠️ TAB URL'DA SAQLANADI (`?tab=`): sahifa yangilanganda yoki
- * havola ulashilganda xodim O'SHA kesimda qoladi. Faqat
- * `useState` bo'lsa, murojaatni ochib, orqaga qaytgan odam yana
- * "Asosiy" dan boshlardi.
- *
- * ⚠️ RUXSATI YO'Q TAB KO'RSATILMAYDI, lekin himoya SERVERDA:
- * menyuni yashirish — qulaylik, xavfsizlik emas (`nav.ts` dagi
- * ayni qoida).
- *
- * ⚠️ URL'DAGI NOTANISH YOKI YOPIQ TAB — BIRINCHI OCHIQ TABGA
- * TUSHADI: aks holda havola bo'sh ekran ochib, u "tizim buzilgan"
- * dek ko'rinardi.
+ * ⚠️ ESKI HAVOLALAR BUZILMAYDI: `/?tab=issues` ko'rinishidagi
+ * manzil `/analytics?tab=issues` ga YO'NALTIRILADI. Xodimlar
+ * bunday havolalarni bir-biriga yuborgan bo'lishi mumkin va
+ * ular bo'sh ekran ochsa, "panel ishlamayapti" deb
+ * o'ylashardi.
  */
 
-import { useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { useSession } from "@/entities/session/auth-provider";
 import { EmptyState } from "@/shared/ui/states";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { IssuesTab } from "@/widgets/dashboard/issues-tab";
 import { HeroBanner } from "@/widgets/dashboard/hero-banner";
 import { OverviewTab } from "@/widgets/dashboard/overview-tab";
-import { SignalsTab } from "@/widgets/dashboard/signals-tab";
-
-/**
- * TABLAR — YAGONA RO'YXAT.
- *
- * ⚠️ TARTIB MA'NOLI: "Asosiy" birinchi (u hammasining ustidan
- * qarash), keyin kundalik ish — "Murojaatlar" va "Signallar".
- *
- * ⚠️ "XARITA" TABI OLIB TASHLANDI: tumanlar kesimi o'z filtri,
- * ko'rsatkich tanlovi va jadvali bilan butun ekranni talab
- * qilardi — ya'ni u tab emas, SAHIFA edi. Xarita yon menyuda
- * o'z joyida qoladi (`/map`).
- *
- * ⚠️ "Asosiy" DA RUXSAT YO'Q: uning ichidagi har blok O'Z
- * ruxsatini tekshiradi va hech qanday ruxsati yo'q xodim
- * sahifaning o'ziga ham kira olmaydi (pastdagi `hasAnyAccess`).
- */
-interface DashboardTab {
-  value: string;
-  label: string;
-  /** Ko'rinishi uchun kerakli ruxsat (`undefined` — hammaga). */
-  permission?: string;
-}
-
-/**
- * ⚠️ BELGI YO'Q — FAQAT YORLIQ: tab nomlari ("Asosiy",
- * "Murojaatlar", "Signallar") o'zi yetarlicha aniq va belgi
- * ularga hech narsa qo'shmasdi.
- * Yon menyuda esa belgi KERAK — u yig'ilganda faqat belgi
- * qoladi (`app-shell.tsx`), bu yerda esa ro'yxat hech qachon
- * yig'ilmaydi.
- */
-const TABS: DashboardTab[] = [
-  { value: "overview", label: "Asosiy" },
-  { value: "issues", label: "Murojaatlar", permission: "issues.view" },
-  { value: "signals", label: "Signallar", permission: "signals.view" },
-];
 
 export default function DashboardPage() {
   const { can } = useSession();
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const legacyTab = searchParams.get("tab");
+
+  useEffect(() => {
+    /**
+     * ⚠️ `replace`, `push` EMAS: eski manzil tarixda qolmasligi
+     * kerak — aks holda "orqaga" tugmasi odamni yana shu
+     * yo'naltirishga qaytarib, halqa hosil qilardi.
+     */
+    if (legacyTab === "issues" || legacyTab === "signals") {
+      router.replace(`/analytics?tab=${legacyTab}`);
+    }
+  }, [legacyTab, router]);
 
   /**
    * ⚠️ HECH QANDAY RUXSAT BO'LMASA — ANIQ XABAR. Bo'sh ekran
@@ -105,36 +60,6 @@ export default function DashboardPage() {
    */
   const hasAnyAccess =
     can("signals.view") || can("issues.view") || can("groups.view");
-
-  const visible = useMemo(
-    () => TABS.filter((tab) => !tab.permission || can(tab.permission)),
-    [can],
-  );
-
-  const requested = searchParams.get("tab");
-  const active =
-    visible.find((tab) => tab.value === requested)?.value ??
-    visible[0]?.value ??
-    "overview";
-
-  /**
-   * ⚠️ `replace`, `push` EMAS: tab almashtirish — ko'rinish
-   * o'zgarishi, navigatsiya emas. `push` bo'lsa, to'rt tabni
-   * ko'rgan odam "orqaga" tugmasini to'rt marta bosib, shundagina
-   * oldingi sahifaga qaytardi.
-   *
-   * ⚠️ `scroll: false`: tab almashganda sahifa boshiga sakrash
-   * KERAK EMAS — tablist sahifaning yuqorisida va u allaqachon
-   * ko'rinib turadi.
-   */
-  const select = (value: string) => {
-    const next = new URLSearchParams(searchParams.toString());
-    if (value === "overview") next.delete("tab");
-    else next.set("tab", value);
-
-    const query = next.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  };
 
   if (!hasAnyAccess) {
     return (
@@ -146,52 +71,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <>
-      <Tabs value={active} onValueChange={select}>
-        {/*
-          SARLAVHA BANNERI — MIJOZ MAKETIDAN.
-
-          ⚠️ "XUSH KELIBSIZ, OWNER" O'RNIGA TASHKILOT NOMI:
-          panelni ochgan odam o'z ismini biladi; u bilishi kerak
-          bo'lgan narsa — qaysi tizimda turgani va ma'lumot
-          qanchalik yangiligi. Login banner o'ng chetida qoladi.
-
-          ⚠️ BANNER TABLARDAN TASHQARIDA: u HAR TABDA ko'rinishi
-          kerak, tab ichida bo'lsa uchta joyda takrorlanardi.
-        */}
-        <HeroBanner />
-
-        <div className="mb-1.5 mt-1.5 flex flex-wrap items-center justify-between gap-3">
-          <TabsList className="max-w-full overflow-x-auto overflow-y-hidden">
-            {visible.map((tab) => (
-              <TabsTrigger key={tab.value} value={tab.value}>
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-
-        {/*
-          ⚠️ HAR TAB O'Z KOMPONENTIDA: shunda faol bo'lmagan tab
-          chizilmaydi va uning so'rovlari ham ketmaydi (yuqoridagi
-          izoh).
-        */}
-        <TabsContent value="overview">
-          <OverviewTab />
-        </TabsContent>
-
-        {can("issues.view") ? (
-          <TabsContent value="issues">
-            <IssuesTab />
-          </TabsContent>
-        ) : null}
-
-        {can("signals.view") ? (
-          <TabsContent value="signals">
-            <SignalsTab />
-          </TabsContent>
-        ) : null}
-      </Tabs>
-    </>
+    <div className="space-y-3">
+      <HeroBanner />
+      <OverviewTab />
+    </div>
   );
 }

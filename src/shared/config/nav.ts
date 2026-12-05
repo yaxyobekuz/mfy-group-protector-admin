@@ -10,6 +10,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   LayoutDashboard,
   Map as MapIcon,
   MapPin,
@@ -32,6 +33,17 @@ export interface NavItem {
   icon: LucideIcon;
   /** Ko'rinishi uchun kerakli ruxsat (`undefined` — hammaga). */
   permission?: string;
+  /**
+   * BANDNI KO'RSATISH UCHUN SHULARDAN BIRORTASI YETARLI.
+   *
+   * ⚠️ `permission` BILAN ADASHTIRMANG: u — "SHU ruxsat
+   * SHART", `anyOf` esa "shulardan biri bo'lsa bas". "Tahlil"
+   * sahifasida ikki tab bor (murojaat va signal) va ularning
+   * BIRORTASINI ko'ra oladigan xodimga band kerak. Yagona
+   * `permission` bilan yozilsa, faqat signalni ko'radigan
+   * xodim bu sahifani umuman topa olmasdi.
+   */
+  anyOf?: string[];
   /** Yonidagi raqam qaysi sanoqdan olinadi. */
   badge?: "signals" | "issues";
 }
@@ -51,6 +63,20 @@ export const NAV_ITEMS: NavItem[] = [
     icon: MessageSquareWarning,
     permission: "issues.view",
     badge: "issues",
+  },
+  /**
+   * ⚠️ BU SAHIFA AVVAL BOSHQARUV PANELINING TABLARI EDI.
+   * Mijoz maketida (`dashboard.PNG`) tab qatori yo'q va panel
+   * bitta ekranga sig'ishi kerak — shuning uchun chuqur
+   * kesimlar alohida sahifaga ko'chirildi. Menyuda bandi
+   * bo'lmasa, ular faqat manzilni qo'lda yozgan odamga
+   * ochilardi, ya'ni amalda YO'QOLARDI.
+   */
+  {
+    href: "/analytics",
+    label: "Tahlil",
+    icon: BarChart3,
+    anyOf: ["issues.view", "signals.view"],
   },
   { href: "/groups", label: "Guruh va kanallar", icon: Radio, permission: "groups.view" },
   {

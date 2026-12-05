@@ -1,81 +1,112 @@
 "use client";
 
 /**
- * BENTO KATAKCHASI — diagramma uchun karta qobig'i.
+ * PANEL BLOKI — SARLAVHA + MAZMUN.
  *
- * ⚠️ BARCHA KATAKCHALAR BITTA QOBIQDAN: sarlavha o'lchami,
- * ichki bo'shliq va havola joylashuvi bir xil bo'lishi kerak.
- * Har kartada qo'lda yozilsa, bento to'ri "yamoq" bo'lib
- * ko'rinardi — bu uslubning butun ma'nosi tartibda.
+ * ⚠️ MAKETDA HAR BLOKNING SARLAVHASIDA RANGLI BELGI BOR va u
+ * bezak emas: panelda o'nga yaqin blok bor, ularning sarlavhasi
+ * esa bir xil kattalikda. Belgi — blokni KO'Z BILAN topishning
+ * eng tez yo'li ("olovli — muhim ko'rsatkichlar").
  *
- * ⚠️ BALANDLIK KARTADA EMAS, DIAGRAMMADA: karta mazmuniga qarab
- * o'sadi, diagramma esa aniq balandlik oladi (`ResponsiveContainer`
- * foizli balandlikda ota-element balandligini TALAB qiladi va
- * usiz 0 bo'lib, hech narsa chizilmasdi).
+ * ⚠️ BELGI FONSIZ, FAQAT RANGLI: maketdagi belgilar "kvadrat
+ * ichida" emas. Fon qo'shilsa, sarlavha qatori kartaning o'zidan
+ * balandroq bo'lib, blok ikki qavatli ko'rinardi.
+ *
+ * ⚠️ `action` VA `href` IKKALASI HAM BO'LISHI MUMKIN: grafikda
+ * davr tanlagich (`action`), jadvalda "Barchasi →" havolasi
+ * (`href`). Ular bir blokda uchrashmaydi, lekin API ikkalasini
+ * ham qabul qiladi — aks holda har yangi blok uchun yangi
+ * komponent yozilardi.
  */
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
 import { Card } from "@/shared/ui/card";
 
+export type FrameTone = "sky" | "blue" | "green" | "amber" | "yellow" | "red";
+
+/**
+ * ⚠️ RANGLAR TAILWIND SHKALASIDAN, TOKENDAN EMAS: bular
+ * ma'no-ranglar (olov — sariq, ogohlantirish — qizil) va ular
+ * mavzuga bog'liq emas. `--primary` ga bog'lansa, hamma belgi
+ * bir xil ko'k bo'lib, farqlash ma'nosi yo'qolardi.
+ */
+const TONE: Record<FrameTone, string> = {
+  sky: "text-sky-400",
+  blue: "text-blue-500 dark:text-blue-400",
+  green: "text-emerald-500 dark:text-emerald-400",
+  amber: "text-orange-500 dark:text-orange-400",
+  yellow: "text-amber-500 dark:text-amber-400",
+  red: "text-rose-500 dark:text-rose-400",
+};
+
 interface Props {
   title: string;
-  /** Sarlavha ostidagi bir qatorli izoh — nimani o'lchaydi. */
   subtitle?: string;
-  /** O'ng yuqoridagi havola ("Batafsil"). */
+  icon?: LucideIcon;
+  tone?: FrameTone;
   href?: string;
-  hrefLabel?: string;
-  /** Sarlavha qatoriga qo'yiladigan qo'shimcha (masalan, yirik raqam). */
+  /** `null` — faqat o'q belgisi (maketdagi "Tumanlar kesimida"). */
+  hrefLabel?: string | null;
   action?: React.ReactNode;
   className?: string;
+  /** Mazmun o'z yon bo'shlig'ini o'zi beradi (jadval chetgacha). */
+  flush?: boolean;
   children: React.ReactNode;
 }
 
 export const ChartFrame = ({
   title,
   subtitle,
+  icon: Icon,
+  tone = "blue",
   href,
   hrefLabel = "Batafsil",
   action,
   className,
+  flush = false,
   children,
 }: Props) => (
   <Card className={cn("flex h-full flex-col overflow-hidden", className)}>
-    {/*
-      ⚠️ ICHKI BO'SHLIQ IKKI MARTA QISQARTIRILDI (`p-5` →
-      `p-4` → `p-3`): boshqaruv panelida o'ntacha karta bor va
-      har biridan 8px — ekranda butun bir blok demakdir.
-      Kartaning o'zi emas, ATROFIDAGI havo ko'p edi.
-
-      ⚠️ MAQSAD — BITTA EKRAN: mijoz maketida butun panel
-      aylantirmasdan ko'rinadi. Har kartadan 8px yig'ilib,
-      sahifani bir ekranga sig'diradi.
-    */}
-    <div className="flex items-start justify-between gap-2 p-3 pb-2">
-      <div className="min-w-0">
-        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
-        {subtitle ? (
-          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
+    <div className="flex items-center justify-between gap-2 px-3.5 pb-2 pt-3">
+      <div className="flex min-w-0 items-center gap-2">
+        {Icon ? (
+          <Icon className={cn("size-[1.125rem] shrink-0", TONE[tone])} />
         ) : null}
+        <div className="min-w-0">
+          <h2 className="truncate text-[0.9375rem] font-bold tracking-tight">
+            {title}
+          </h2>
+          {subtitle ? (
+            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+          ) : null}
+        </div>
       </div>
 
       {action}
 
       {href ? (
+        /*
+          ⚠️ HAVOLA BREND RANGIDA, kulrang EMAS: maketda
+          "Barchasi →" yorqin ko'k va u blokdagi YAGONA
+          bosiladigan joy. Kulrang bo'lsa, u sarlavhaning
+          davomi bo'lib ko'rinardi.
+        */
         <Link
           href={href}
-          className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          aria-label={hrefLabel ?? `${title} — batafsil`}
+          className="flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-accent"
         >
           {hrefLabel}
-          <ArrowRight className="size-3.5" />
+          <ArrowRight className="size-4" />
         </Link>
       ) : null}
     </div>
 
-    {/* ⚠️ `min-h-0`: flex bolasi standart holda mazmunidan
-        kichiklasha olmaydi va diagramma kartadan toshib ketardi. */}
-    <div className="min-h-0 flex-1 px-3 pb-3">{children}</div>
+    <div className={cn("min-h-0 flex-1", flush ? "pb-2" : "px-3.5 pb-3.5")}>
+      {children}
+    </div>
   </Card>
 );

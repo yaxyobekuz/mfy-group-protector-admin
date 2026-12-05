@@ -1,31 +1,26 @@
 "use client";
 
 /**
- * TARTIBLANGAN JADVAL — "№ / nom / son / ulush".
+ * REYTING JADVALI — "VILOYAT BO'YICHA MUROJAATLAR".
  *
- * ⚠️ `CategoryBars` DAN FARQI — ANIQ QIYMAT VA ULUSH: ustunli
- * ro'yxat "qaysi biri katta" degan savolga ko'z bilan javob
- * beradi, bu jadval esa raqam bilan — "Andijon shahar, 742 ta,
- * 16%". Rahbariyat hisobotda aynan shu ikki raqamni so'raydi.
+ * ⚠️ JADVALDA HAM RAQAM, HAM USTUNCHA, HAM FOIZ BOR va bu
+ * takror EMAS: raqam ("742") — aniqlik, ustuncha — qo'shni
+ * tumanlar bilan taqqoslash, foiz — viloyatdagi ULUSH. Faqat
+ * raqam qolsa, "742 ko'pmi yoki kammi" degan savolga javob
+ * yo'qolardi.
  *
- * ⚠️ TARTIB RAQAMI BOR: "uchinchi o'rinda qaysi tuman" degan
- * savolga javob sanab chiqishni talab qilardi.
+ * ⚠️ USTUNCHA ENG KATTA QIYMATGA NISBATAN, jami yig'indiga
+ * NISBATAN EMAS: yettita tuman jamining 80% ini tashkil qilsa,
+ * eng yuqoridagi ustuncha ham yarim bo'sh ko'rinib, "hech
+ * qayerda muammo yo'q" degan noto'g'ri taassurot berardi.
  *
- * ⚠️ ULUSH JAMIDAN HISOBLANADI, ENG KATTASIDAN EMAS: foiz
- * "viloyatning qanchasi" degani. Eng kattasiga nisbatan olinsa,
- * birinchi qator HAR DOIM 100% bo'lib, foiz ma'nosini
- * yo'qotardi.
- *
- * ⚠️ JAMI BUTUN RO'YXATDAN, KESILGANIDAN EMAS: faqat ko'rsatilgan
- * yettitasi qo'shilsa, ularning ulushi har doim 100% chiqardi.
- *
- * ⚠️ USTUNCHA (BAR) YO'Q VA BU ATAYLAB: jadval uchdan bir
- * ustunda turadi va unga yana bitta katakcha qo'shilganda NOM
- * uchun 60 piksel qolib, "Andijon shahri" → "A…" bo'lib
- * qirqilardi. Taqqoslash uchun ustunlar yonidagi kartada
- * (`CategoryBars`) allaqachon bor — bu jadvalning ishi esa ANIQ
- * raqam va ulush.
+ * ⚠️ FOIZ ESA JAMIDAN: u aynan "viloyatdagi ulush" degan savolga
+ * javob beradi va ikki o'lchov ataylab turlicha.
  */
+
+import Link from "next/link";
+
+import { cn } from "@/shared/lib/cn";
 
 export interface RankRow {
   id: string;
@@ -36,14 +31,20 @@ export interface RankRow {
 export const RankTable = ({
   rows,
   limit = 7,
-  unit = "Soni",
+  unit = "Murojaat",
+  nameHeader = "Tuman / Shahar",
+  hrefBase,
 }: {
   rows: RankRow[];
   limit?: number;
   unit?: string;
+  nameHeader?: string;
+  /** Berilsa, qator havolaga aylanadi: `${hrefBase}${row.id}`. */
+  hrefBase?: string;
 }) => {
   const top = [...rows].sort((a, b) => b.value - a.value).slice(0, limit);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
+  const max = Math.max(1, ...top.map((row) => row.value));
 
   if (top.length === 0) {
     return (
@@ -54,41 +55,60 @@ export const RankTable = ({
   }
 
   return (
-    <table className="w-full">
-      <thead>
-        <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-          <th className="w-6 pb-1.5 font-medium">№</th>
-          <th className="pb-1.5 font-medium">Nomi</th>
-          <th className="w-12 pb-1.5 text-right font-medium">{unit}</th>
-          <th className="w-14 pb-1.5 text-right font-medium">Ulush</th>
-        </tr>
-      </thead>
+    <div className="overflow-hidden">
+      {/*
+        ⚠️ SARLAVHA QATORI FONLI: maketda u kartadan bir oz
+        ochroq tasma. Usiz jadval "ustun nomlari" bilan
+        boshlanmay, birinchi qator sarlavha deb o'qilardi.
+      */}
+      <div className="grid grid-cols-[1.5rem_minmax(0,1.5fr)_2.5rem_minmax(0,1fr)_2.75rem] items-center gap-2 rounded-lg bg-secondary/60 px-2 py-1.5 text-[0.6875rem] font-medium text-muted-foreground">
+        <span>№</span>
+        <span className="truncate">{nameHeader}</span>
+        <span className="truncate">{unit}</span>
+        <span />
+        <span className="text-right">Foiz</span>
+      </div>
 
-      <tbody>
+      <ul>
         {top.map((row, index) => {
           const share = total > 0 ? (row.value / total) * 100 : 0;
 
-          return (
-            <tr key={row.id} className="border-t border-border/60">
-              <td className="tabular py-0.5 text-xs text-muted-foreground">
-                {index + 1}
-              </td>
-              {/*
-                ⚠️ NOM KATAKCHASIDA `max-w-0` + `truncate`: usiz
-                uzun nom jadvalni kengaytirib, oxirgi ustunni
-                kartadan tashqariga chiqarib yuborardi.
-              */}
-              <td className="max-w-0 truncate py-0.5 pr-2 text-sm">{row.name}</td>
-              <td className="tabular py-0.5 text-right text-sm font-semibold">
-                {row.value}
-              </td>
-              <td className="tabular py-0.5 pl-2 text-right text-xs text-muted-foreground">
+          const body = (
+            <>
+              <span className="tabular text-sm font-bold">{index + 1}</span>
+              <span className="truncate text-sm">{row.name}</span>
+              <span className="tabular text-sm font-bold">{row.value}</span>
+              {/* Ustuncha — "yo'lak + to'ldirgich". */}
+              <span className="h-2 overflow-hidden rounded-full bg-secondary">
+                <span
+                  className="block h-full rounded-full bg-gradient-to-r from-sky-400 to-primary transition-[width] duration-500"
+                  style={{ width: `${Math.max(6, (row.value / max) * 100)}%` }}
+                />
+              </span>
+              <span className="tabular text-right text-sm font-semibold">
                 {share.toFixed(1)}%
-              </td>
-            </tr>
+              </span>
+            </>
+          );
+
+          const className = cn(
+            "grid grid-cols-[1.5rem_minmax(0,1.5fr)_2.5rem_minmax(0,1fr)_2.75rem] items-center gap-2 border-b border-border/50 px-2 py-[0.3125rem] last:border-0",
+            hrefBase && "transition-colors hover:bg-accent/60",
+          );
+
+          return (
+            <li key={row.id}>
+              {hrefBase ? (
+                <Link href={`${hrefBase}${row.id}`} className={className}>
+                  {body}
+                </Link>
+              ) : (
+                <div className={className}>{body}</div>
+              )}
+            </li>
           );
         })}
-      </tbody>
-    </table>
+      </ul>
+    </div>
   );
 };

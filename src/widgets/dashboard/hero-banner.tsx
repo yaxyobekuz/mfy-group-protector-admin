@@ -1,47 +1,42 @@
 "use client";
 
 /**
- * BOSHQARUV PANELINING SARLAVHA BANNERI.
+ * SARLAVHA BANNERI — MIJOZ MAKETIDAN (`dashboard.PNG`).
  *
- * ⚠️ TASHKILOT NOMI SOZLAMADAN (`Settings.orgName`), KODDA EMAS:
- * tizim bitta viloyat uchun yozilgan, lekin nom o'sha viloyatning
- * o'zida ham o'zgarishi mumkin ("hokimligi" / "hokimligi devoni")
- * va uni deploy bilan tuzatish kerak bo'lardi.
+ * ── NIMA UCHUN SURAT ──────────────────────────────────────────
  *
- * ⚠️ SOAT MIJOZDA EMAS, SERVER KUNIDA EMAS — TOSHKENT DEVOR
- * SOATIDA (`shared/lib/date.ts`): brauzer zonasi boshqa bo'lsa
- * (chet elda turgan rahbar), banner uning mahalliy vaqtini
- * ko'rsatib, panel raqamlari bilan ziddiyat chiqarardi.
+ * ⚠️ SURAT BEZAK EMAS, MANZIL BELGISI: panelni Andijon viloyati
+ * hokimligi xodimi ochadi va bannerdagi tog'lar bilan hokimiyat
+ * binosi "siz o'z idorangiz tizimidasiz" deb aytadi. Avvalgi
+ * yashil tekis banner har qanday idoraga mos kelardi — ya'ni
+ * hech qaysisiga mos kelmasdi.
  *
- * ⚠️ SOAT HAR DAQIQADA YANGILANADI, HAR SONIYADA EMAS: soniya
- * ko'rsatilmaydi, ya'ni har soniya qayta chizish butun sahifani
- * bekorga band qilardi.
+ * ⚠️ SURAT `public/images/` DAN, maket PNG sidan KESIB OLINGAN.
+ * Boshqa surat qidirilmadi: mijoz aynan SHU ko'rinishni
+ * tasdiqlagan va "shunga o'xshash" surat boshqa narsa bo'lardi.
  *
- * ⚠️ "ONLAYN" — HAQIQIY BELGI, BEZAK EMAS: u serverdan javob
- * kelayotganini bildiradi (`isError` bo'lsa — "Aloqa yo'q").
- * Doim yashil turadigan nuqta birinchi uzilishdayoq yolg'onga
- * aylanardi.
+ * ⚠️ SURAT USTIDA PARDA (`hero-shade`) SHART: oq sarlavha
+ * tog'larning ochiq osmoniga tushsa, o'qilmay qolardi. Parda
+ * chapdan to'q, o'ngga qarab shaffof — matn chapda, surat
+ * o'ngda.
+ *
+ * ⚠️ BANNER MAVZUGA ERGASHMAYDI (fon — `--rail-*` tokenlari):
+ * u surat bilan bitta butun va kunduzi oq fonli banner ichida
+ * tungi surat "teshik" bo'lib ko'rinardi.
  */
 
 import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { CalendarDays, ChevronDown, User } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import { useSettings } from "@/features/reports/api";
 import { cn } from "@/shared/lib/cn";
-import { formatDateTimeUz } from "@/shared/lib/date";
-import { Card } from "@/shared/ui/card";
+import { formatDateNumericUz, formatTimeUz } from "@/shared/lib/date";
+import { FlagRibbon, UzFlagMark } from "@/shared/ui/uz-flag";
 
 export const HeroBanner = () => {
   const { user } = useSession();
   const settings = useSettings();
-
-  /*
-   * ⚠️ HOLAT BANNERNING O'Z SO'ROVIDAN: "Onlayn" belgisi uchun
-   * alohida ping endpoint'i kerak emas — sozlamalar baribir
-   * yuklanadi va uning xatosi serverga yetib bormaganini
-   * bildiradi.
-   */
   const online = !settings.isError;
 
   const [now, setNow] = useState<Date | null>(null);
@@ -51,72 +46,133 @@ export const HeroBanner = () => {
     // boshqa bo'lib, React "hydration mismatch" ogohlantirishini
     // berardi.
     setNow(new Date());
-
-    const timer = setInterval(() => setNow(new Date()), 60_000);
+    const timer = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(timer);
   }, []);
 
   return (
-    <Card className="overflow-hidden border-transparent bg-primary text-primary-foreground">
+    <header className="relative overflow-hidden rounded-2xl border border-[hsl(var(--rail-border))] bg-[hsl(var(--rail-top))] text-[hsl(var(--rail-fg))] shadow-card">
       {/*
-        ⚠️ SURAT EMAS, GRADIENT: maketdagi bino surati fayl
-        sifatida kerak bo'lardi va u yorug'/to'q rejimda ikki xil
-        tayyorlanishi, mobil tarmoqda esa har ochilishda
-        yuklanishi kerak edi. Gradient ayni ta'sirni beradi va
-        mavzu bilan birga o'zgaradi.
+        SURAT — CSS FONI, `next/image` EMAS.
+
+        ⚠️ `background-size: auto 100%` (ya'ni "balandlik
+        bo'yicha") ATAYLAB TANLANGAN. `object-cover` bilan surat
+        banner KENGLIGIGA cho'zilib, undan faqat ingichka
+        gorizontal tasma ko'rinardi: tog' cho'qqilari ham,
+        minora ham qirqilib ketardi. Balandlik bo'yicha
+        o'lchanganda esa surat O'Z nisbatida, to'liq va
+        qirqilmasdan turadi — u shunchaki o'ng chetda tor
+        bo'ladi, maketdagi kabi.
+
+        ⚠️ `no-repeat` + o'ngga tekislash: takrorlansa, tog'
+        tizmasi ko'rinadigan chok bilan ikki marta chizilardi.
       */}
-      <div className="relative flex flex-wrap items-center justify-between gap-3 p-2.5">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-primary-foreground/15 to-transparent"
-        />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[right_center] bg-auto bg-no-repeat"
+        style={{
+          backgroundImage: "url(/images/header-panorama.jpg)",
+          backgroundSize: "auto 100%",
+        }}
+      />
+      <div aria-hidden className="hero-shade absolute inset-0" />
 
-        <div className="relative flex min-w-0 items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-foreground/15">
-            <ShieldCheck className="size-6" />
-          </span>
+      {/* Bayroq tasmasi — maketdagidek, pastki o'ng burchakda. */}
+      <FlagRibbon className="pointer-events-none absolute bottom-0 right-0 h-5 w-2/5 opacity-90" />
 
+      <div className="relative flex min-h-[5rem] flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-5">
+        {/* ── CHAP: ramz va nom ─────────────────────────────── */}
+        <div className="flex min-w-0 items-center gap-3">
+          <UzFlagMark className="h-8 w-16 shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] sm:h-9 sm:w-[4.5rem]" />
           <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold tracking-tight lg:text-lg">
-              {settings.data?.orgName ?? "E Murojaat"}
+            {/*
+              ⚠️ TASHKILOT NOMI SOZLAMADAN: maketda "Andijon
+              Viloyati Hokimligi" yozilgan, lekin panel boshqa
+              viloyatga ham o'rnatiladi. Nom `--orgName` dan
+              keladi, maketdagi matn esa faqat ZAXIRA qiymat.
+            */}
+            <h1 className="truncate text-base font-bold tracking-tight sm:text-xl lg:text-2xl">
+              {settings.data?.orgName ?? "Andijon Viloyati Hokimligi"}
             </h1>
-            <p className="truncate text-xs text-primary-foreground/80">
+            <p className="truncate text-[0.6875rem] text-[hsl(var(--rail-muted))] sm:text-xs">
               Xalq murojaatlari bilan ishlash yagona tizimi
             </p>
           </div>
         </div>
 
-        <div className="relative flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-2.5 py-1 text-xs font-medium">
+        {/* ── O'NG: holat, vaqt, profil ─────────────────────── */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/*
+            ⚠️ "ONLAYN" — SERVER BILAN ALOQA, foydalanuvchi
+            holati EMAS: xodim raqamlarga ishonishdan oldin
+            ularning YANGI ekanini bilishi kerak.
+          */}
+          <span
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+              online
+                ? "bg-emerald-500/15 text-emerald-400"
+                : "bg-red-500/15 text-red-400",
+            )}
+          >
             <span
               className={cn(
                 "size-2 rounded-full",
-                online ? "bg-emerald-300" : "bg-red-300",
+                online ? "bg-emerald-400" : "bg-red-400",
               )}
             />
             {online ? "Onlayn" : "Aloqa yo'q"}
           </span>
 
-          {/* ⚠️ VAQT YUKLANMAGUNCHA JOY BAND QILINADI: `null`
-              bo'lsa qator qisqarib, yonidagi elementlar
-              "sakrab" ketardi. */}
-          <span className="tabular rounded-full bg-primary-foreground/15 px-2.5 py-1 text-xs font-medium">
-            {now ? formatDateTimeUz(now) : "—"}
+          <span
+            aria-hidden
+            className="hidden h-6 w-px bg-[hsl(var(--rail-fg))]/20 sm:block"
+          />
+
+          <span className="tabular hidden items-center gap-2 text-xs font-medium sm:flex">
+            <CalendarDays className="size-4 text-[hsl(var(--rail-active-from))]" />
+            {/*
+              ⚠️ SANA VA VAQT AJRATILGAN: ular yonma-yon tursa
+              ham, vaqt har 30 soniyada yangilanadi va sana
+              o'zgarmaydi — maketdagi ikki blok ham shundan.
+            */}
+            {now ? (
+              <>
+                <span>{formatDateNumericUz(now)}</span>
+                <span className="text-[hsl(var(--rail-muted))]">
+                  {formatTimeUz(now)}
+                </span>
+              </>
+            ) : (
+              <span>—</span>
+            )}
           </span>
 
-          {/*
-            ⚠️ LOGIN KO'RSATILADI, ISM EMAS: `MeResponse` da ism
-            YO'Q (u faqat `/users` ro'yxatida bor) va uni shu
-            yerda olish butun banner uchun yana bitta so'rov
-            bo'lardi.
-          */}
-          {user ? (
-            <span className="rounded-full bg-primary-foreground/15 px-2.5 py-1 text-xs font-medium">
-              {user.username}
+          <span
+            aria-hidden
+            className="hidden h-6 w-px bg-[hsl(var(--rail-fg))]/20 sm:block"
+          />
+
+          <div className="flex items-center gap-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[hsl(var(--rail-active-to))] text-[hsl(var(--rail-fg))] sm:size-9">
+              <User className="size-5" />
             </span>
-          ) : null}
+            <span className="hidden text-sm font-semibold sm:inline">
+              {user?.username ?? "—"}
+            </span>
+            {/*
+              ⚠️ BELGI BOSILMAYDI: maketda shunchaki bezak.
+              Haqiqiy chiqish tugmasi yon menyuda va uni IKKI
+              joyga qo'yish "qaysi biri ishlaydi?" degan savol
+              tug'dirardi.
+            */}
+            <ChevronDown
+              aria-hidden
+              className="hidden size-4 text-[hsl(var(--rail-muted))] sm:block"
+            />
+          </div>
         </div>
       </div>
-    </Card>
+    </header>
   );
 };

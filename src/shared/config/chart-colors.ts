@@ -43,13 +43,13 @@ export const CHART_COLORS_LIGHT = [
 ] as const;
 
 export const CHART_COLORS_DARK = [
-  "#2f9a66",
-  "#d4653a",
-  "#4a8ad8",
-  "#e04f80",
-  "#7d6ce0",
-  "#b8881c",
-  "#179c90",
+  "#22d36b",
+  "#f59e0b",
+  "#3b9eff",
+  "#d16ef0",
+  "#8f7bf0",
+  "#e0b341",
+  "#2fd4c4",
 ] as const;
 
 export const chartColors = (isDark: boolean): readonly string[] =>
@@ -67,15 +67,15 @@ export const chartTooltipStyle = (isDark: boolean) =>
   ({
     fontSize: 12,
     borderRadius: 12,
-    backgroundColor: isDark ? "#1c1c1c" : "#ffffff",
-    border: `1px solid ${isDark ? "#2e2e2e" : "#e2e8e5"}`,
-    color: isDark ? "#f5f5f5" : "#0f1a15",
+    backgroundColor: isDark ? "#0a1832" : "#ffffff",
+    border: `1px solid ${isDark ? "#203c6b" : "#e2e8e5"}`,
+    color: isDark ? "#eaf1ff" : "#0f1a15",
     boxShadow: "0 8px 24px -8px rgb(0 0 0 / 0.25)",
   }) as const;
 
 /** O'q/to'r rangi — fonga bosilgan, ma'lumotdan ORQADA turadi. */
-export const chartAxisColor = (isDark: boolean) => (isDark ? "#8a8a8a" : "#7b8a83");
-export const chartGridColor = (isDark: boolean) => (isDark ? "#2e2e2e" : "#e9eeec");
+export const chartAxisColor = (isDark: boolean) => (isDark ? "#93a7cc" : "#7b8a83");
+export const chartGridColor = (isDark: boolean) => (isDark ? "#16294d" : "#e9eeec");
 
 /**
  * HOLAT RANGLARI — KATEGORIYA RANGLARIDAN ALOHIDA.
@@ -105,10 +105,10 @@ export const STATUS_CHART_COLORS_LIGHT = {
 } as const;
 
 export const STATUS_CHART_COLORS_DARK = {
-  new: "#4a8ad8",
-  in_progress: "#bf7a1e",
-  resolved: "#2f9a66",
-  rejected: "#8c8c8c",
+  new: "#3b9eff",
+  in_progress: "#f59e0b",
+  resolved: "#22d36b",
+  rejected: "#93a7cc",
 } as const;
 
 export const statusChartColors = (isDark: boolean) =>

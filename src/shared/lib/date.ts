@@ -85,6 +85,46 @@ export const formatDateUz = (value: DateInput): string => {
   return `${tz.getUTCDate()}-${MONTHS_UZ[tz.getUTCMonth()]}, ${tz.getUTCFullYear()}`;
 };
 
+/**
+ * "29.11.2026" — MAKETDAGI RAQAMLI SANA.
+ *
+ * ⚠️ `formatDateUz` ("29-noy, 2026") O'RNIGA EMAS, UNING
+ * YONIDA: boshqaruv panelidagi jadvallar tor va oydagi so'z
+ * ustunni ikki qatorga bo'lib yuborardi. Matnli sana esa
+ * murojaat kartasi kabi keng joylarda o'qishga qulayroq —
+ * shuning uchun ikkalasi ham kerak.
+ *
+ * ⚠️ KUN VA OY NOL BILAN: raqamli sanada "9.1.2026" ustunda
+ * "29.11.2026" dan qisqa chiqib, raqamlar bir-birining tagiga
+ * TUSHMAY qolardi (`tabular-nums` ham buni tuzatmaydi).
+ */
+export const formatDateNumericUz = (value: DateInput): string => {
+  const date = toDate(value);
+  if (!date) return EMPTY;
+
+  const tz = toTashkent(date);
+  return `${pad(tz.getUTCDate())}.${pad(tz.getUTCMonth() + 1)}.${tz.getUTCFullYear()}`;
+};
+
+/**
+ * "03-noy" — GRAFIK O'QI UCHUN.
+ *
+ * ⚠️ YIL YO'Q: grafik bitta davrni ko'rsatadi va har
+ * belgida takrorlangan yil o'qni o'qib bo'lmas qilardi.
+ *
+ * ⚠️ KUN NOL BILAN (maketdagi kabi "03-noy"): o'qdagi
+ * belgilar bir xil kenglikda bo'lsa, ular teng oraliqda
+ * ko'rinadi; "3-noy" va "30-okt" yonma-yon turganda oraliq
+ * "sakrab" ketardi.
+ */
+export const formatDayMonthUz = (value: DateInput): string => {
+  const date = toDate(value);
+  if (!date) return EMPTY;
+
+  const tz = toTashkent(date);
+  return `${pad(tz.getUTCDate())}-${MONTHS_UZ[tz.getUTCMonth()]}`;
+};
+
 /** "14:30" */
 export const formatTimeUz = (value: DateInput): string => {
   const date = toDate(value);

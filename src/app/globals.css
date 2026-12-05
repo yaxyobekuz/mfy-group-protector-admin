@@ -73,6 +73,26 @@
     --radius: 1.25rem;
 
     /*
+     * ══ BREND RELSI (yon menyu) — MAVZUDAN QAT'I NAZAR BIR XIL ══
+     *
+     * ⚠️ BU TOKENLAR `.dark` DA QAYTA E'LON QILINMAYDI va bu
+     * ATAYLAB: maketda yon menyu — davlat ramzi, gerb va bino
+     * surati bilan bitta "bayroq" bo'lagi. U kunduzi ham, tunda
+     * ham AYNI ko'rinishda qoladi, xuddi rasmiy blanka kabi.
+     * Mavzuga ergashtirilsa, kunduzi oq menyuda oq gerb va
+     * surat yo'qolib ketardi.
+     */
+    --rail-top: 224 74% 7%;
+    --rail-mid: 221 78% 13%;
+    --rail-bottom: 214 80% 24%;
+    --rail-fg: 210 60% 96%;
+    --rail-muted: 213 42% 82%;
+    --rail-active-from: 207 98% 54%;
+    --rail-active-to: 216 96% 42%;
+    --rail-badge: 356 78% 52%;
+    --rail-border: 216 60% 20%;
+
+    /*
      * SOYALAR — tokenda, chunki ular kartaning "balandligini"
      * bildiradi va bitta joydan boshqarilishi kerak.
      */
@@ -84,80 +104,82 @@
 
   .dark {
     /*
-     * ── TUNGI REJIM: NEYTRAL KO'MIR ──────────────────────────
+     * ── TUNGI REJIM: MIJOZ MAKETIDAGI TUNGI KO'K ─────────
      *
-     * ⚠️ FON VA KARTA RANGSIZ (to'yinganlik ~0%). Avval ular
-     * yashil tusda edi va butun ekran "botqoq yashil" bo'lib
-     * ko'rinardi: yashil hamma joyda bo'lgach, u ACCENT bo'lishdan
-     * to'xtab, hech narsani ajratmay qoldi.
+     * ⚠️ MAKET — SHARTNOMA: mijoz `dashboard.PNG` ni berib,
+     * "tungi mavzuda AYNAN shunday bo'lsin" dedi. Shuning uchun
+     * bu yerdagi raqamlar maketdan PIKSEL BO'YICHA olingan
+     * (fon `#00071f`, karta `#031334`, chegara `#1b3157`,
+     * accent `#0696fa`) va "chiroyliroq" ko'ringani uchun
+     * o'zgartirilmaydi.
      *
-     * Yashil endi FAQAT accent: tugma, faol menyu bandi,
-     * ta'kidlangan raqam. Fon unga joy beradi, u bilan
-     * raqobatlashmaydi.
+     * ⚠️ AVVAL NEYTRAL KO'MIR EDI (0% to'yinganlik). Maket esa
+     * butunlay ko'k: ko'mirda qolsak, maketdagi ko'k kartalar
+     * kulrang fonda "yopishtirilgan" bo'lib ko'rinardi.
      *
-     * ⚠️ KARTA FONDAN SEZILARLI OCHIQROQ (7% → 11%). Tunda soya
+     * ⚠️ KARTA FONDAN SEZILARLI OCHIQROQ (6% → 11%). Tunda soya
      * KO'RINMAYDI, ya'ni kartani ajratishning yagona vositasi —
      * shu farq va `--border`.
      */
-    --background: 0 0% 7%;
-    --foreground: 0 0% 96%;
+    --background: 225 62% 6%;
+    --foreground: 213 56% 96%;
 
-    --card: 0 0% 11%;
-    --card-foreground: 0 0% 96%;
-
-    /* ⚠️ TUNDA YORQINROQ: to'q fonda quyuq yashil o'qilmasdi. */
-    --primary: 150 52% 45%;
-    --primary-foreground: 0 0% 7%;
-
-    --secondary: 0 0% 16%;
-    --secondary-foreground: 0 0% 96%;
-
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 64%;
+    --card: 220 75% 11%;
+    --card-foreground: 213 56% 96%;
 
     /*
-     * ⚠️ `accent` — HOVER FONI, yashil EMAS. Yashil hover butun
-     * menyuni rangga ko'mib, faol bandni ajratib bo'lmay
+     * ⚠️ TUNDA BREND — KO'K, yashil EMAS. Maketda butun accent
+     * (faol menyu bandi, grafik chizig'i, havola, progress
+     * to'ldirgichi) yorqin ko'k. Yashil tunda shu fonda
+     * "begona" rang bo'lib qolardi.
+     *
+     * ⚠️ YORUG' REJIM YASHIL QOLADI: mijoz FAQAT tungi variantni
+     * belgilab berdi, kunduzgi dizaynni o'zgartirishga topshiriq
+     * yo'q.
+     */
+    --primary: 209 96% 50%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 219 56% 16%;
+    --secondary-foreground: 213 56% 96%;
+
+    --muted: 219 50% 15%;
+    --muted-foreground: 216 38% 72%;
+
+    /*
+     * ⚠️ `accent` — HOVER FONI, ko'k EMAS. To'yingan ko'k hover
+     * butun menyuni rangga ko'mib, faol bandni ajratib bo'lmay
      * qolardi.
      */
-    --accent: 0 0% 18%;
-    --accent-foreground: 0 0% 96%;
+    --accent: 217 52% 19%;
+    --accent-foreground: 213 56% 96%;
 
-    /*
-     * ⚠️ TUNDA YORQINROQ VA TO'YINGANROQ: yuqori jiddiylikdagi
-     * signal kartasining chap chizig'i aynan shu rang bilan
-     * chiziladi va ko'mir fonda quyuq qizil deyarli ko'rinmay,
-     * "e'tibor kerak" belgisi yo'qolardi.
-     */
-    --destructive: 0 75% 60%;
+    --destructive: 356 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
     /*
-     * ⚠️ CHEGARA TUNDA KO'RINADI va KARTA FONIDAN OCHIQROQ
-     * (11% → 22%): soyaning o'rnini u bosadi. Chegara kartadan
-     * to'qroq yoki teng bo'lsa, u ko'rinmay qolib, kartalar
-     * fonga qo'shilib ketardi.
+     * ⚠️ CHEGARA KARTA FONIDAN OCHIQROQ (11% → 22%): soyaning
+     * o'rnini u bosadi. Maketdagi kartalarning ingichka ko'k
+     * konturi ham aynan shu.
      */
-    --border: 0 0% 22%;
-    --input: 0 0% 26%;
-    --ring: 150 52% 45%;
+    --border: 217 50% 22%;
+    --input: 217 46% 26%;
+    --ring: 209 96% 56%;
 
-    --severity-low: 0 0% 62%;
-    --severity-normal: 32 88% 58%;
-    --severity-high: 0 72% 62%;
+    --severity-low: 216 30% 66%;
+    --severity-normal: 35 92% 55%;
+    --severity-high: 356 76% 60%;
 
-    /* ⚠️ TUNDA NOL FONDAN OCHROQ: to'q bo'lsa, u "eng band tuman"
-       bilan adashtirilardi (tunda to'q = ko'p degan taassurot).
-       ⚠️ 24% EMAS, 34%: 24% da butun xarita fonga qo'shilib ketib,
-       bo'sh tumanlar "to'q = ko'p" bo'lib ko'rinardi. */
-    --dm-zero: 0 0% 34%;
+    /* ⚠️ NOL FONDAN OCHROQ: to'q bo'lsa, u "eng band tuman"
+       bilan adashtirilardi (tunda to'q = ko'p degan taassurot). */
+    --dm-zero: 219 40% 26%;
 
     /* ⚠️ TUNDA SOYA KUCHLIROQ, lekin baribir ko'rinmaydi —
        kartani `--card` ning fondan farqi ajratadi. */
-    --shadow-card: 0 1px 2px -1px hsl(0 0% 0% / 0.3),
-      0 4px 16px -4px hsl(0 0% 0% / 0.35);
-    --shadow-lift: 0 2px 4px -2px hsl(0 0% 0% / 0.35),
-      0 12px 32px -8px hsl(0 0% 0% / 0.45);
+    --shadow-card: 0 1px 2px -1px hsl(225 80% 2% / 0.5),
+      0 4px 16px -4px hsl(225 80% 2% / 0.55);
+    --shadow-lift: 0 2px 4px -2px hsl(225 80% 2% / 0.55),
+      0 12px 32px -8px hsl(225 80% 2% / 0.65);
   }
 }
 
@@ -216,6 +238,123 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* ═════════════════════════════════════════════════════════════════
+   MAKET GRADIYENTLARI (`dashboard.PNG`)
+
+   ⚠️ NIMA UCHUN CSS DA, KOMPONENTDA EMAS: bitta gradiyent —
+   uchta rang to'xtami. Tailwind klassi bilan yozilsa
+   (`from-[#0d8ef8] via-[#0a52b8] to-[#063172]`) har bir KPI
+   kartasida uchta hex takrorlanardi va mijoz "ko'kni bir oz
+   to'qroq qil" deganda to'rt joyni qidirib tuzatish kerak
+   bo'lardi.
+
+   ⚠️ RANGLAR MAKETDAN PIPETKA BILAN OLINGAN va taxmin emas:
+   ko'k `#017ff6 → #003779`, yashil `#0eb84e → #005042`,
+   sariq `#e28e18 → #693d1c`, qizil `#d32732 → #58203a`.
+
+   ⚠️ BURCHAK 135deg: maketda yorug'lik chap-tepadan tushadi
+   va belgi aylanasi eng yorug' joyda turadi. 90deg (tikka)
+   bo'lsa, kartalar "tasma"ga aylanib, hajmini yo'qotardi.
+   ════════════════════════════════════════════════════════════════ */
+
+.kpi-blue {
+  background-image: linear-gradient(135deg, #0b8df7 0%, #0a52b8 55%, #053173 100%);
+}
+
+.kpi-green {
+  background-image: linear-gradient(135deg, #14b64f 0%, #0a7a4c 55%, #04513f 100%);
+}
+
+.kpi-amber {
+  background-image: linear-gradient(135deg, #e8941a 0%, #b06f1a 55%, #6b3e1c 100%);
+}
+
+.kpi-red {
+  background-image: linear-gradient(135deg, #d62a36 0%, #9f2035 55%, #58203a 100%);
+}
+
+/* ── YON MENYU RELSI ────────────────────────────────────
+   ⚠️ GRADIYENT PASTGA QARAB OCHILADI: maketda menyuning
+   PASTIDA bino surati turadi va u yorug'. Gradiyent teskari
+   bo'lsa, surat to'q fonga "yamoq" bo'lib yopishardi. */
+.rail {
+  background-image: linear-gradient(
+    180deg,
+    hsl(var(--rail-top)) 0%,
+    hsl(var(--rail-mid)) 38%,
+    hsl(var(--rail-bottom)) 100%
+  );
+}
+
+/* Faol menyu bandi — maketdagi yorqin ko'k "tabletka". */
+.rail-active {
+  background-image: linear-gradient(
+    100deg,
+    hsl(var(--rail-active-from)) 0%,
+    hsl(var(--rail-active-to)) 100%
+  );
+}
+
+/* ── SURAT USTIDAGI PARDA ────────────────────────────────
+   ⚠️ MATN SURAT USTIDA O'QILISHI KERAK. Maketdagi sarlavha
+   oq va u tog' suratining ochiq osmoniga tushsa, yo'qolardi.
+   Parda chapdan o'ngga shaffoflashadi: matn chapda, surat
+   o'ngda. */
+.hero-shade {
+  background-image: linear-gradient(
+    90deg,
+    hsl(224 78% 8%) 0%,
+    hsl(222 76% 10% / 0.96) 34%,
+    hsl(220 74% 12% / 0.62) 58%,
+    hsl(218 70% 16% / 0.15) 82%,
+    transparent 100%
+  );
+}
+
+/* ── TARG'IBOT KARTASI ──────────────────────────────────
+   ⚠️ ASOS RANGI SHART: surat balandlik bo'yicha o'lchanadi
+   va kartaning faqat O'NG chekkasini egallaydi. Parda esa
+   chapdan o'ngga shaffoflashadi — ya'ni o'rtada na surat, na
+   to'q parda bo'lgan tasma qoladi va u sahifa foniga aylanib,
+   kartada "teshik" paydo bo'lardi. */
+.promo-card {
+  background-color: hsl(166 88% 10%);
+}
+
+/* Targ'ibot kartasi — yashildan suratga o'tish (maketdagi kabi). */
+.promo-shade {
+  background-image: linear-gradient(
+    90deg,
+    hsl(162 90% 11%) 0%,
+    hsl(166 80% 13% / 0.97) 36%,
+    hsl(190 60% 16% / 0.62) 62%,
+    hsl(210 60% 20% / 0.12) 84%,
+    transparent 100%
+  );
+}
+
+/* ── AYLANTIRISH YO'LAKCHASI ─────────────────────────────
+   ⚠️ STANDART YO'LAKCHA TUNDA OQ-KULRANG bo'lib, to'q ko'k
+   panelda yorug' chiziq bo'lib ko'zga tashlanardi. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--rail-border)) transparent;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--rail-border));
+  border-radius: 9999px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* ── LEAFLET XARITASI ──────────────────────────────────────────────────

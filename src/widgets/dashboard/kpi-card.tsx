@@ -1,183 +1,174 @@
 "use client";
 
 /**
- * YIRIK KO'RSATKICH KARTASI — BOSHQARUV PANELINING BIRINCHI QATORI.
+ * KO'RSATKICH KARTASI — MIJOZ MAKETIDAN (`dashboard.PNG`).
  *
- * ⚠️ `StatTile` DAN FARQI — TAQQOSLASH: plitka faqat "hozir
- * qancha" deydi, bu karta esa "o'tgan oyga nisbatan qanday" ham
- * deydi. Yakka raqam o'sishni ham, pasayishni ham ko'rsata
- * olmaydi — "4 647 murojaat" ko'p yoki kamligini faqat o'tgan
- * oyning 4 142 si bilan yonma-yon turganda bilish mumkin.
+ * ⚠️ TO'RT KARTA — TO'RT RANG, va rang MA'NO tashiydi: ko'k —
+ * umumiy oqim, yashil — yopilgan ish, sariq — jarayondagi,
+ * qizil — muddati o'tgan. Shuning uchun rang "tema"dan emas,
+ * KO'RSATKICHDAN keladi va tungi/kunduzgi rejimda bir xil
+ * qoladi: muddati o'tgan murojaat kunduzi ham qizil.
  *
- * ⚠️ RANG — MA'NOLI, BEZAK EMAS: yashil hal qilinganida, qizil
- * kechikkanida, sariq jarayondagisida. To'rttasi ham bir xil
- * bo'lsa, qator "to'rtta raqam" bo'lib qolardi; hammasi rangli
- * bo'lsa, rang ma'nosini yo'qotardi.
+ * ⚠️ GRADIYENT CSS KLASSIDA (`globals.css` dagi `.kpi-*`), bu
+ * yerda emas: bitta gradiyent uchta rang to'xtamidan iborat va
+ * ular komponentda yozilsa, to'rt kartada o'n ikki hex
+ * takrorlanardi.
  *
- * ⚠️ O'SISH HAR DOIM YAXSHI EMAS (`invert`): kechikkanlar soni
- * oshgani YOMON holat va uni yashil o'q bilan ko'rsatish
- * panelning eng xavfli yolg'oni bo'lardi.
+ * ⚠️ BUTUN KARTA — HAVOLA: panel "hozir nima kutib turibdi"
+ * degan savolga javob beradi. Xodim 307 raqamini ko'rib, darhol
+ * o'sha ro'yxatga o'tishi kerak; raqamni ko'rib, keyin yon
+ * menyudan qidirish — ortiqcha qadam.
  */
 
-import { ArrowUpRight, Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
+import { TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "@/shared/lib/cn";
-import { Card } from "@/shared/ui/card";
 
-type KpiTone = "neutral" | "success" | "warning" | "danger";
+export type KpiTone = "blue" | "green" | "amber" | "red";
 
 /**
- * ⚠️ RANGLAR TAILWIND PALITRASIDAN, YANGI TOKEN OCHILMADI:
- * panelda rozetkalar allaqachon shu yo'l bilan bo'yaladi
- * (`labels.ts` dagi `className` lar) va mavzuga yangi to'rtta
- * o'zgaruvchi qo'shish ikki rejimda ham qayta tekshirishni talab
- * qilardi.
+ * ⚠️ KLASS NOMLARI TO'LIQ YOZILADI (`kpi-blue`), `kpi-${tone}`
+ * shaklida EMAS: Tailwind manbani matn sifatida o'qiydi va
+ * yig'ilgan nomni TOPA OLMAYDI. Bu klasslar `globals.css` da
+ * qo'lda yozilgani uchun hozir ishlardi, lekin keyinchalik
+ * biri Tailwind utilitiga aylansa, u jim yo'qolardi.
  */
-const TONES: Record<KpiTone, { card: string; chip: string; value: string }> = {
-  neutral: {
-    card: "bg-sky-50 dark:bg-sky-950/30",
-    chip: "bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300",
-    value: "text-sky-700 dark:text-sky-300",
-  },
-  success: {
-    card: "bg-emerald-50 dark:bg-emerald-950/30",
-    chip: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300",
-    value: "text-emerald-700 dark:text-emerald-300",
-  },
-  warning: {
-    card: "bg-amber-50 dark:bg-amber-950/30",
-    chip: "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300",
-    value: "text-amber-700 dark:text-amber-300",
-  },
-  danger: {
-    card: "bg-red-50 dark:bg-red-950/30",
-    chip: "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300",
-    value: "text-red-700 dark:text-red-300",
-  },
+const TONE_CLASS: Record<KpiTone, string> = {
+  blue: "kpi-blue",
+  green: "kpi-green",
+  amber: "kpi-amber",
+  red: "kpi-red",
 };
 
 export const KpiCard = ({
   label,
   value,
   icon: Icon,
-  tone = "neutral",
+  tone,
   caption,
   delta = null,
-  share,
+  share = null,
   invert = false,
   href,
 }: {
   label: string;
   value: number | null | undefined;
   icon: LucideIcon;
-  tone?: KpiTone;
-  /**
-   * Raqam ostidagi qator — odatda oqim ("Oxirgi 30 kunda: 412").
-   *
-   * ⚠️ YIRIK RAQAM — HOZIRGI JAMI, OQIM EMAS. Ikkisi bitta
-   * kartada turadi va ular BOSHQA narsa: "3 928 ta hal
-   * qilingan" — butun davr bo'yicha, "oxirgi 30 kunda 412" —
-   * shu oyniki. Izohsiz qoldirilsa, o'sish foizi qaysi raqamga
-   * tegishli ekani bilinmasdi.
-   */
+  tone: KpiTone;
+  /** Maketdagi "O'tgan oy: 4 142" qatori. */
   caption?: string;
-  /** O'sish foizi — oqim bo'yicha hisoblangan. */
+  /** Foizdagi O'SISH (o'tgan davrga nisbatan); `null` — ma'lumot yetmagan. */
   delta?: number | null;
-  /** Jamidan ulushi ("84.5%") — kartaning o'ng yuqorisida. */
-  share?: string | null;
-  /** `true` — o'sish yomon (kechikkanlar, rad etilganlar). */
+  /**
+   * Jamidagi ULUSH, foizda.
+   *
+   * ⚠️ `delta` BILAN BIR XIL KO'RINADI, lekin BOSHQA NARSA.
+   * Maketda birinchi kartada "+12%" (o'sish), qolgan uchtasida
+   * "84.5%", "8.9%", "6.6%" — bular jamidan ulush (3 928 / 4 647
+   * = 84.5%). Ikkisi bitta `delta` ga tiqilsa, "hal qilingan
+   * 84.5% ga o'sdi" degan YOLG'ON o'qilardi.
+   */
+  share?: number | null;
+  /** `true` — o'sish YOMON (muddati o'tganlar). */
   invert?: boolean;
   href?: string;
 }) => {
-  const palette = TONES[tone];
-
   const up = delta !== null && delta > 0;
-  const flat = delta !== null && delta === 0;
-
+  /**
+   * ⚠️ MAKETDA HAMMA O'Q YASHIL, BU YERDA — MA'NOGA QARAB.
+   * Maketda namuna ma'lumot bor va "muddati o'tgan +6.6%"
+   * yashil ko'rsatilgan. Haqiqiy panelda bu YOLG'ON signal
+   * bo'lardi: muddati o'tganlar o'sgani — yomon xabar va u
+   * yashil o'q bilan "yaxshilanish" deb o'qilardi.
+   */
   const good = invert ? !up : up;
 
   const body = (
-    <div className="flex h-full flex-col gap-1.5 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <span
-          className={cn("grid size-8 shrink-0 place-items-center rounded-lg", palette.chip)}
-        >
-          <Icon className="size-[18px]" />
-        </span>
+    <div className="relative flex h-full items-center gap-3 p-3 sm:gap-3.5 sm:p-3.5">
+      {/*
+        ⚠️ BELGI AYLANASI — OQ EMAS, SHAFFOF OQ: har bir kartada
+        fon rangi boshqa va qattiq oq aylana to'rt joyda to'rt
+        xil kontrast berardi. Shaffoflik esa karta rangini o'zi
+        bilan olib yuradi.
+      */}
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] sm:size-14">
+        <Icon className="size-6 sm:size-7" strokeWidth={2.2} />
+      </span>
 
-        {/* ⚠️ ULUSH O'NG YUQORIDA: u raqamning MA'NOSINI beradi
-            ("3 928" — bu ko'pmi? 84.5% esa aniq javob). */}
-        {share ? (
-          <span className="tabular rounded-full bg-background/70 px-2 py-0.5 text-xs font-semibold">
-            {share}
-          </span>
-        ) : null}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-semibold text-white/85 sm:text-sm">
+          {label}
+        </p>
 
-        {href ? (
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-background/70 text-muted-foreground transition-colors group-hover:text-foreground">
-            <ArrowUpRight className="size-3.5" />
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-auto">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-
-        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <p className={cn("metric text-2xl font-semibold", palette.value)}>
-            {value ?? "—"}
+        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <p className="metric text-2xl font-bold text-white sm:text-[1.75rem]">
+            {/*
+              ⚠️ MINGLIK AJRATGICH TOR PROBEL (` ` emas,
+              `toLocaleString`): maketdagi "4 647" shu ko'rinishda.
+              Oddiy probel bo'lsa, raqam ustun chetida IKKIGA
+              bo'linib ketishi mumkin edi.
+            */}
+            {value != null ? value.toLocaleString("ru-RU") : "—"}
           </p>
 
           {delta !== null ? (
             <span
               className={cn(
-                "flex items-center gap-0.5 text-xs font-semibold",
-                flat
-                  ? "text-muted-foreground"
-                  : good
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-red-600 dark:text-red-400",
+                "tabular flex items-center gap-0.5 text-xs font-bold sm:text-sm",
+                good ? "text-emerald-300" : "text-rose-300",
               )}
             >
-              {flat ? (
-                <Minus className="size-3" />
-              ) : up ? (
-                <TrendingUp className="size-3" />
+              {up ? (
+                <TrendingUp className="size-3.5" />
               ) : (
-                <TrendingDown className="size-3" />
+                <TrendingDown className="size-3.5" />
               )}
               {up ? "+" : ""}
               {delta}%
             </span>
+          ) : share !== null ? (
+            /*
+              ⚠️ ULUSH HAR DOIM YASHIL VA O'QI YUQORIGA: u
+              o'zgarish emas, HOLAT. Qizil variant kerak emas —
+              "muddati o'tganlar 6.6%" yomon xabar, lekin u
+              kartaning O'ZI qizil bo'lgani uchun allaqachon
+              ko'rinib turibdi.
+            */
+            <span className="tabular flex items-center gap-0.5 text-xs font-bold text-emerald-300 sm:text-sm">
+              <TrendingUp className="size-3.5" />
+              {share}%
+            </span>
           ) : null}
         </div>
 
-        {/*
-          ⚠️ ANIQ SON YOZILADI, FAQAT FOIZ EMAS: "+12%" degan
-          o'sish 10 tadan 11 taga ham, 4 142 dan 4 647 ga ham
-          to'g'ri keladi va ikkisi butunlay boshqa narsa.
-        */}
         {caption ? (
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{caption}</p>
+          <p className="mt-1 truncate text-[0.6875rem] text-white/75 sm:text-xs">
+            {caption}
+          </p>
         ) : null}
       </div>
     </div>
   );
 
-  const card = (
-    <Card className={cn("h-full overflow-hidden border-transparent", palette.card)}>
-      {body}
-    </Card>
+  const className = cn(
+    "block h-full overflow-hidden rounded-2xl shadow-card ring-1 ring-white/10",
+    TONE_CLASS[tone],
   );
 
   if (href) {
     return (
-      <Link href={href} className="group block h-full rounded-2xl">
-        {card}
+      <Link
+        href={href}
+        className={cn(
+          className,
+          "transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-lift",
+        )}
+      >
+        {body}
       </Link>
     );
   }
 
-  return card;
+  return <div className={className}>{body}</div>;
 };
