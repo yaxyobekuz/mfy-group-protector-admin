@@ -40,23 +40,25 @@ export const PromoCard = () => {
   return (
     <div className="promo-card relative h-full min-h-[11rem] overflow-hidden rounded-2xl border border-[hsl(var(--rail-border))] shadow-card">
       {/*
-        ⚠️ BALANDLIK BO'YICHA O'LCHANADI (`auto 100%`),
-        `cover` EMAS: ravoq — TIK surat va u keng kartaga
-        "cover" bilan solinsa, ravoqning cho'qqisi ham, poydevori
-        ham qirqilib, o'rtadagi ustunlargina qolardi. Balandlik
-        bo'yicha esa ravoq butun ko'rinadi va kartaning o'ng
+        ⚠️ SURAT O'Z NISBATIDAGI KONTEYNERDA
+        (`aspect-[562/605]`): ravoq — TIK surat va u butun
+        kartaga "cover" bilan solinsa, cho'qqisi ham, poydevori
+        ham qirqilib, o'rtadagi ustunlargina qolardi. O'z
+        nisbatida esa ravoq butun ko'rinadi va kartaning o'ng
         chekkasini egallaydi — maketdagi kabi.
+
+        ⚠️ AYNI SHU KONTEYNER chetni yumshatuvchi niqobga ham
+        kerak: niqob FOIZDA o'lchanadi va butun kartaga
+        qo'yilsa, o'tish suratdan chapda tugab, keskin chet
+        qolardi.
       */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-no-repeat"
-        style={{
-          backgroundImage: "url(/images/promo-arch.jpg)",
-          backgroundSize: "auto 100%",
-          backgroundPosition: "right center",
-        }}
+        className="photo-fade-x pointer-events-none absolute inset-y-0 right-0 aspect-[562/605] bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url(/images/promo-arch.jpg)" }}
       />
       <div aria-hidden className="promo-shade absolute inset-0" />
+      <div aria-hidden className="promo-vignette absolute inset-0 rounded-2xl" />
 
       <div className="relative flex h-full items-center gap-4 p-4 sm:gap-5 sm:p-5">
         {/*

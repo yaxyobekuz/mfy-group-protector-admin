@@ -55,27 +55,43 @@ export const HeroBanner = () => {
       {/*
         SURAT — CSS FONI, `next/image` EMAS.
 
-        ⚠️ `background-size: auto 100%` (ya'ni "balandlik
-        bo'yicha") ATAYLAB TANLANGAN. `object-cover` bilan surat
-        banner KENGLIGIGA cho'zilib, undan faqat ingichka
-        gorizontal tasma ko'rinardi: tog' cho'qqilari ham,
-        minora ham qirqilib ketardi. Balandlik bo'yicha
-        o'lchanganda esa surat O'Z nisbatida, to'liq va
-        qirqilmasdan turadi — u shunchaki o'ng chetda tor
-        bo'ladi, maketdagi kabi.
+        ⚠️ SURAT O'Z KONTEYNERIDA (`aspect-[24/5]`, o'ng
+        chetga yopishgan), butun banner bo'ylab EMAS. Ikki
+        sabab bor:
 
-        ⚠️ `no-repeat` + o'ngga tekislash: takrorlansa, tog'
-        tizmasi ko'rinadigan chok bilan ikki marta chizilardi.
+        1) Butun banner bo'ylab `cover` qilinsa, surat
+           KENGLIKKA cho'zilib, undan faqat ingichka gorizontal
+           tasma ko'rinardi — tog' cho'qqilari ham, minora ham
+           qirqilib ketardi.
+
+        2) Chetni yumshatuvchi niqob (`photo-fade-x`) FOIZDA
+           o'lchanadi. U butun bannerga qo'yilsa, o'tish joyi
+           suratdan ancha CHAPDA tugab, surat yana keskin chet
+           bilan boshlanardi. Konteyner suratning o'zi bo'lgach,
+           niqob aynan uning ustiga tushadi.
+
+        ⚠️ NISBAT SURATNIKIDAN YOTIQROQ (4.8 : 3.04) va
+        shuning uchun `bg-cover` uni tikkasiga biroz qirqadi.
+        Bu ataylab: aniq nisbatda surat 92px balandlikda atigi
+        280px kenglikni egallab, maketdagi keng panorama
+        o'rniga o'ng chekkadagi tor tasmaga aylanardi.
+
+        ⚠️ `no-repeat`: takrorlansa, tog' tizmasi ko'rinadigan
+        chok bilan ikki marta chizilardi.
       */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[right_center] bg-auto bg-no-repeat"
-        style={{
-          backgroundImage: "url(/images/header-panorama.jpg)",
-          backgroundSize: "auto 100%",
-        }}
+        className="photo-fade-x pointer-events-none absolute inset-y-0 right-0 aspect-[24/5] bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url(/images/header-panorama.jpg)" }}
       />
       <div aria-hidden className="hero-shade absolute inset-0" />
+      {/*
+        ⚠️ VINYETKA PARDADAN KEYIN: parda suratni chapga qarab
+        qoraytiradi, vinyetka esa uning TEPA VA PAST chetini
+        karta rangiga olib boradi. Tartib almashtirilsa, parda
+        vinyetkani yuvib yuborardi.
+      */}
+      <div aria-hidden className="photo-vignette absolute inset-0 rounded-2xl" />
 
       {/* Bayroq tasmasi — maketdagidek, pastki o'ng burchakda. */}
       <FlagRibbon className="pointer-events-none absolute bottom-0 right-0 h-5 w-2/5 opacity-90" />

@@ -201,7 +201,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           tashimaydi va ekran o'quvchisi uni o'qisa, menyuni
           navigatsiya qilayotgan odamni chalg'itardi.
         */}
-        <div className="relative h-32 w-full overflow-hidden">
+        <div className="photo-fade-y relative h-36 w-full overflow-hidden">
           {/*
             ⚠️ `object-[center_40%]`, `object-top` EMAS: surat
             TIK (606×702), joy esa yotiq — ya'ni balandligining
@@ -216,9 +216,16 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
             sizes="17rem"
             className="select-none object-cover object-[center_40%]"
           />
+          {/*
+            ⚠️ GRADIYENT NIQOBDAN KEYIN HAM KERAK, lekin
+            YENGILROQ: niqob suratni shaffof qiladi, gradiyent
+            esa uning RANGINI rels foniga tortadi. Faqat
+            niqob qolsa, yorqin ko'k osmon to'q ko'k relsda
+            "yorug' dog'" bo'lib turardi.
+          */}
           <div
             aria-hidden
-            className="absolute inset-0 bg-gradient-to-b from-[hsl(var(--rail-mid))] via-transparent to-[hsl(var(--rail-bottom))]/90"
+            className="absolute inset-0 bg-gradient-to-b from-[hsl(var(--rail-mid))]/45 via-transparent to-[hsl(var(--rail-bottom))]/45"
           />
         </div>
 
