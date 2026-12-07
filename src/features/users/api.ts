@@ -31,6 +31,45 @@ export const useUsers = (filters: UserFilters) =>
     placeholderData: (previous) => previous,
   });
 
+export const useAllUsers = (
+  filters?: Omit<UserFilters, "page" | "limit">,
+  options?: { enabled?: boolean },
+) =>
+  useQuery({
+    queryKey: [...queryKeys.users.all(), "all", filters ?? {}] as const,
+    queryFn: async (): Promise<Paginated<StaffUser>> => {
+      const items: StaffUser[] = [];
+      const seen = new Set<string>();
+      const limit = 200;
+      let page = 1;
+      let total = 0;
+      while (page <= 25) {
+        const res = await api.get<Paginated<StaffUser>>("/users", {
+          ...filters,
+          page,
+          limit,
+        });
+        total = res.total;
+        for (const user of res.items) {
+          if (!seen.has(user.id)) {
+            seen.add(user.id);
+            items.push(user);
+          }
+        }
+        if (!res.hasMore || res.items.length < limit) break;
+        page += 1;
+      }
+      return {
+        items,
+        total: Math.max(total, items.length),
+        page: 1,
+        limit: items.length,
+        hasMore: false,
+      };
+    },
+    enabled: options?.enabled,
+  });
+
 /**
  * RUXSAT KATALOGI — forma shundan quriladi.
  *

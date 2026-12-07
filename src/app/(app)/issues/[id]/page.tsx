@@ -36,7 +36,7 @@ import {
   useReopenIssue,
   useResolveIssue,
 } from "@/features/issues/api";
-import { useUsers } from "@/features/users/api";
+import { useAllUsers } from "@/features/users/api";
 import { ApiError, fileUrl } from "@/shared/api/client";
 import {
   DUE_SOURCE_LABELS,
@@ -75,7 +75,10 @@ export default function IssueDetailPage() {
   // ⚠️ RUXSAT BO'LMASA XODIMLAR SO'RALMAYDI: `issues.assign` siz
   // ijrochi tanlash tugmasi ko'rinmaydi, ya'ni ro'yxat ham kerak
   // emas va 403 olib konsolni to'ldirmaydi.
-  const users = useUsers({ limit: 200 });
+  const users = useAllUsers(undefined, { enabled: can("issues.assign") });
+  const activeUsers = (users.data?.items ?? []).filter(
+    (user) => !user.isArchived && user.isActive,
+  );
 
   const assign = useAssignIssue();
   const resolve = useResolveIssue();
@@ -753,9 +756,18 @@ export default function IssueDetailPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE}>— Belgilanmagan —</SelectItem>
-                    {users.data?.items
-                      .filter((user) => !user.isArchived && user.isActive)
-                      .map((user) => (
+                    {data.assignee &&
+                    !activeUsers.some(
+                      (user) => user.id === data.assignee?.id,
+                    ) ? (
+                      <SelectItem
+                        key={data.assignee.id}
+                        value={data.assignee.id}
+                      >
+                        {data.assignee.firstName} {data.assignee.lastName}
+                      </SelectItem>
+                    ) : null}
+                    {activeUsers.map((user) => (
                         <SelectItem key={user.id} value={user.id}>
                           {user.firstName} {user.lastName}
                         </SelectItem>

@@ -61,7 +61,7 @@ import {
   useSaveAssignmentRule,
 } from "@/features/assignees/api";
 import { useActiveCategories } from "@/features/issues/api";
-import { useUsers } from "@/features/users/api";
+import { useAllUsers } from "@/features/users/api";
 import { ApiError } from "@/shared/api/client";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -102,7 +102,7 @@ export default function AssigneesPage() {
    * sahifalash bu yerda ma'nosiz bo'lardi — operator ismni ro'yxatdan
    * topadi, "keyingi sahifa" tugmasini bosmaydi.
    */
-  const users = useUsers({ page: 1, limit: 200 });
+  const users = useAllUsers(undefined, { enabled: can("issues.assign") });
 
   const rules = useAssignmentRules();
 
@@ -195,6 +195,21 @@ export default function AssigneesPage() {
         <div className="space-y-2">
           {rules.data?.map((district) => {
             const isOpen = open.has(district.id);
+            const selectableUsers = activeUsers
+              .filter(
+                (user) =>
+                  user.scopeKind === "province" ||
+                  user.district?.id === district.id,
+              )
+              .sort((a, b) => {
+                const aOwn = a.district?.id === district.id ? 0 : 1;
+                const bOwn = b.district?.id === district.id ? 0 : 1;
+                if (aOwn !== bOwn) return aOwn - bOwn;
+                return (a.firstName + " " + a.lastName).localeCompare(
+                  b.firstName + " " + b.lastName,
+                  "uz",
+                );
+              });
             const broken = district.rules.filter(
               (rule) => rule.isBroken,
             ).length;
@@ -298,7 +313,18 @@ export default function AssigneesPage() {
                                       <SelectItem value={NONE}>
                                         — Belgilanmagan —
                                       </SelectItem>
-                                      {activeUsers.map((user) => (
+                                      {rule?.user &&
+                          !selectableUsers.some(
+                            (user) => user.id === rule.user.id,
+                          ) ? (
+                            <SelectItem
+                              key={rule.user.id}
+                              value={rule.user.id}
+                            >
+                              {rule.user.firstName} {rule.user.lastName}
+                            </SelectItem>
+                          ) : null}
+                          {selectableUsers.map((user) => (
                                         <SelectItem
                                           key={user.id}
                                           value={user.id}
