@@ -51,7 +51,7 @@ import {
 
 import { useDistrictMap, useMahallaMap, type ReportFilters } from "@/features/reports/api";
 import { useBoundaries } from "@/features/territory/api";
-import { useAllCategories } from "@/features/issues/api";
+import { useActiveCategories } from "@/features/issues/api";
 import { ApiError } from "@/shared/api/client";
 import type { DistrictMapRow } from "@/shared/api/types";
 import {
@@ -103,7 +103,7 @@ export const DistrictMapPanel = () => {
   } | null>(null);
 
   const report = useDistrictMap(filters);
-  const categories = useAllCategories();
+  const categories = useActiveCategories();
 
   /**
    * ── TUMAN → MFY DRILL-DOWN ────────────────────────────────

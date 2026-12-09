@@ -19,7 +19,7 @@ import { AlertTriangle, Copy, MessageSquare, MessageSquareWarning } from "lucide
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
-  useAllCategories,
+  useActiveCategories,
   useIssueStats,
   useIssues,
   type IssueFilters,
@@ -99,7 +99,7 @@ export default function IssuesPage() {
 
   const issues = useIssues(filters);
   const stats = useIssueStats();
-  const categories = useAllCategories();
+  const categories = useActiveCategories();
   const districts = useDistricts();
   const mahallas = useMahallas({ districtId: filters.districtId });
 
