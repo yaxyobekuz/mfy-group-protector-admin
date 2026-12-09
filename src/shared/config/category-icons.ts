@@ -32,6 +32,9 @@ import {
   Waves,
   Zap,
   type LucideIcon,
+  Users,
+  Landmark,
+  Megaphone,
 } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -63,6 +66,10 @@ const ICONS: Record<string, LucideIcon> = {
   school: GraduationCap,
   health: Stethoscope,
   work: Briefcase,
+  users: Users,
+  flame: Flame,
+  landmark: Landmark,
+  megaphone: Megaphone,
 };
 
 const FALLBACK = CircleEllipsis;

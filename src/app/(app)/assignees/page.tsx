@@ -136,9 +136,9 @@ export default function AssigneesPage() {
    * keladi (`/issue-categories` butun daraxtni beradi) va ularga
    * qoida qo'yib bo'lmaydi.
    */
-  const leaves = (categories.data ?? []).filter(
-    (category) => (category.childCount ?? 0) === 0,
-  );
+  const leaves = (categories.data ?? [])
+    .filter((category) => (category.childCount ?? 0) === 0)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
   const parents = new Map(
     (categories.data ?? [])
@@ -153,14 +153,21 @@ export default function AssigneesPage() {
    */
   const groups: { title: string; items: typeof leaves }[] = [];
 
-  for (const leaf of leaves) {
-    const title = leaf.parentId
-      ? (parents.get(leaf.parentId) ?? "Boshqa")
-      : "Boshqa";
+  const hasParents = leaves.some((leaf) => Boolean(leaf.parentId));
+  if (!hasParents) {
+    if (leaves.length > 0) {
+      groups.push({ title: "", items: leaves });
+    }
+  } else {
+    for (const leaf of leaves) {
+      const title = leaf.parentId
+        ? (parents.get(leaf.parentId) ?? "Boshqa")
+        : "Boshqa";
 
-    const last = groups[groups.length - 1];
-    if (last && last.title === title) last.items.push(leaf);
-    else groups.push({ title, items: [leaf] });
+      const last = groups[groups.length - 1];
+      if (last && last.title === title) last.items.push(leaf);
+      else groups.push({ title, items: [leaf] });
+    }
   }
 
   const total = leaves.length;
@@ -256,9 +263,11 @@ export default function AssigneesPage() {
                   <div className="space-y-4 border-t border-border p-4">
                     {groups.map((group) => (
                       <div key={group.title} className="space-y-2">
+                        {group.title ? (
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           {group.title}
                         </p>
+                      ) : null}
 
                         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                           {group.items.map((category) => {
@@ -271,10 +280,17 @@ export default function AssigneesPage() {
                                 key={category.id}
                                 className="space-y-1.5 rounded-lg border p-2.5"
                               >
-                                <Label className="flex items-center justify-between gap-2 text-xs">
-                                  <span className="truncate">
-                                    {category.name}
+                                <Label className="flex items-start justify-between gap-2 text-xs">
+                              <div className="min-w-0 flex-1">
+                                <span className="block truncate">
+                                  {category.name}
+                                </span>
+                                {category.orgName ? (
+                                  <span className="block truncate text-[11px] font-normal text-muted-foreground">
+                                    {category.orgName}
                                   </span>
+                                ) : null}
+                              </div>
                                   {/*
                               ⚠️ "QOIDA BOR, LEKIN ISHLAMAYDI"
                               KO'RSATILADI: xodim arxivlangan bo'lsa,

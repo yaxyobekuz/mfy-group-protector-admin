@@ -589,6 +589,7 @@ const CategoriesTab = () => {
   const categories = useAllCategories();
   const deactivate = useDeactivateCategory();
   const [form, setForm] = useState<Partial<IssueCategory> | null>(null);
+  const [showInactive, setShowInactive] = useState(false);
 
   /**
    * DARAXT TARTIBI — ASOSIY, KEYIN UNING KICHIKLARI.
@@ -630,6 +631,16 @@ const CategoriesTab = () => {
     return result;
   }, [categories.data]);
 
+  const inactiveCount = useMemo(
+    () => (categories.data ?? []).filter((item) => !item.isActive).length,
+    [categories.data],
+  );
+
+  const visibleOrdered = useMemo(
+    () => (showInactive ? ordered : ordered.filter(({ category }) => category.isActive)),
+    [ordered, showInactive],
+  );
+
   /** Dialogdagi "asosiy yo'nalish" tanlovi uchun — faqat ildizlar. */
   const parentOptions = useMemo(
     () => (categories.data ?? []).filter((item) => !item.parentId && item.isActive),
@@ -657,10 +668,21 @@ const CategoriesTab = () => {
           esa ENG ANIQ yo&apos;nalishga yoziladi.
         </p>
 
-        <Button onClick={() => setForm({})}>
-          <Plus className="size-4" />
-          Qo&apos;shish
-        </Button>
+        <div className="flex items-center gap-2">
+          {inactiveCount > 0 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowInactive((prev) => !prev)}
+            >
+              {showInactive ? "Arxivni yashirish" : `Arxiv (${inactiveCount})`}
+            </Button>
+          ) : null}
+          <Button onClick={() => setForm({})}>
+            <Plus className="size-4" />
+            Qo&apos;shish
+          </Button>
+        </div>
       </div>
 
       <div className="rounded-lg border bg-card">
@@ -685,7 +707,7 @@ const CategoriesTab = () => {
             </TableHeader>
 
             <TableBody>
-              {ordered.map(({ category, depth }) => (
+              {visibleOrdered.map(({ category, depth }) => (
                 <TableRow key={category.id}>
                   <TableCell>
                     {/*
@@ -706,9 +728,16 @@ const CategoriesTab = () => {
                           style={{ backgroundColor: category.color }}
                         />
                       ) : null}
-                      <span className={depth > 0 ? "" : "font-medium"}>
-                        {category.name}
-                      </span>
+                      <div className="min-w-0">
+                        <span className={depth > 0 ? "" : "font-medium"}>
+                          {category.name}
+                        </span>
+                        {category.orgName ? (
+                          <p className="text-xs text-muted-foreground">
+                            {category.orgName}
+                          </p>
+                        ) : null}
+                      </div>
                       {/*
                         ⚠️ "TANLANMAYDI" YORLIG'I: ichida kichik
                         yo'nalishlari bor yo'nalish fuqaroga YAKUNIY
