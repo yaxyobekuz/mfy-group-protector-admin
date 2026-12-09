@@ -26,7 +26,7 @@ import {
 import { AttachSignalDialog } from "@/features/signals/attach-dialog";
 import { SignalCard } from "@/features/signals/signal-card";
 import { useActiveCategories } from "@/features/issues/api";
-import { useMahallas } from "@/features/territory/api";
+import { useDistricts, useMahallas } from "@/features/territory/api";
 import { ApiError } from "@/shared/api/client";
 import type { Signal, SignalKind, SignalSeverity, SignalStatus } from "@/shared/api/types";
 import {
@@ -53,7 +53,7 @@ import { StatTile } from "@/widgets/stat-tile/stat-tile";
 const ALL = "__all__";
 
 export default function SignalsPage() {
-  const { can } = useSession();
+  const { can, isProvinceWide } = useSession();
 
   // ⚠️ TUMANLAR XARITASIDAN O'TISH: `?districtId=...` havolasi
   // o'qilmasa, bosilgan tuman o'rniga butun ro'yxat ochilardi.
@@ -83,7 +83,8 @@ export default function SignalsPage() {
   const signals = useSignals(filters);
   const counts = useSignalCounts();
   const status = useSignalStatus();
-  const mahallas = useMahallas();
+  const districts = useDistricts();
+  const mahallas = useMahallas({ districtId: filters.districtId });
   /**
    * ⚠️ FAQAT FAOLLARI: AI ham faqat shulardan tanlaydi
    * (`signals.service.ts#runAnalysis`), ya'ni filtr ro'yxati
@@ -213,7 +214,13 @@ export default function SignalsPage() {
         Yorliqlar qisqa ("Holat", "Turi", "Jiddiylik", "Yo'nalish",
         "MFY"), ya'ni tor ustunda ham kesilmaydi.
       */}
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <div
+        className={
+          isProvinceWide
+            ? "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-6"
+            : "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+        }
+      >
         <Input
           className="col-span-full"
           placeholder="Matn bo'yicha izlash..."
@@ -317,6 +324,30 @@ export default function SignalsPage() {
           </SelectContent>
         </Select>
 
+        {isProvinceWide ? (
+          <Select
+            value={filters.districtId ?? ALL}
+            onValueChange={(value) =>
+              patch({
+                districtId: value === ALL ? undefined : value,
+                mahallaId: undefined,
+              })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Tuman" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha tumanlar</SelectItem>
+              {districts.data?.map((district) => (
+                <SelectItem key={district.id} value={district.id}>
+                  {district.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
+
         <Select
           value={filters.mahallaId ?? ALL}
           onValueChange={(value) =>
@@ -355,7 +386,7 @@ export default function SignalsPage() {
           // "filtr juda tor" — BOSHQA holatlar va foydalanuvchi
           // qaysi biri ekanini bilishi kerak.
           hint={
-            filters.search || filters.kind || filters.severity || filters.mahallaId
+            filters.search || filters.kind || filters.severity || filters.categoryId || filters.districtId || filters.mahallaId
               ? "Filtrlarni kengaytirib ko'ring."
               : "Rasmiy deb belgilangan guruhlarda hali ko'rishga arziydigan gap topilmadi. Guruhlar bo'limida kuzatuv yoqilganini tekshiring."
           }

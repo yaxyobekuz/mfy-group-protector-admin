@@ -24,7 +24,7 @@ import {
   useIssues,
   type IssueFilters,
 } from "@/features/issues/api";
-import { useMahallas } from "@/features/territory/api";
+import { useDistricts, useMahallas } from "@/features/territory/api";
 import { ApiError } from "@/shared/api/client";
 import type { IssuePriority, IssueSource, IssueStatus } from "@/shared/api/types";
 import {
@@ -58,7 +58,7 @@ import { StatTile } from "@/widgets/stat-tile/stat-tile";
 const ALL = "__all__";
 
 export default function IssuesPage() {
-  const { can } = useSession();
+  const { can, isProvinceWide } = useSession();
   const searchParams = useSearchParams();
 
   /**
@@ -100,7 +100,8 @@ export default function IssuesPage() {
   const issues = useIssues(filters);
   const stats = useIssueStats();
   const categories = useAllCategories();
-  const mahallas = useMahallas();
+  const districts = useDistricts();
+  const mahallas = useMahallas({ districtId: filters.districtId });
 
   const patch = (next: Partial<IssueFilters>) =>
     setFilters((prev) => ({ ...prev, ...next, page: 1 }));
@@ -143,7 +144,13 @@ export default function IssuesPage() {
         chiqqach, pastdagi qator TEKIS bo'linishi kerak — aks holda
         bitta tanlov yolg'iz qolib, yonida bo'sh joy turardi.
       */}
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={
+          isProvinceWide
+            ? "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+            : "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+        }
+      >
         <Input
           className="col-span-full"
           placeholder="Raqam, sarlavha, matn..."
@@ -207,6 +214,30 @@ export default function IssuesPage() {
             ))}
           </SelectContent>
         </Select>
+
+        {isProvinceWide ? (
+          <Select
+            value={filters.districtId ?? ALL}
+            onValueChange={(value) =>
+              patch({
+                districtId: value === ALL ? undefined : value,
+                mahallaId: undefined,
+              })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Tuman" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha tumanlar</SelectItem>
+              {districts.data?.map((district) => (
+                <SelectItem key={district.id} value={district.id}>
+                  {district.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
 
         <Select
           value={filters.mahallaId ?? ALL}
@@ -304,7 +335,7 @@ export default function IssuesPage() {
             icon={MessageSquareWarning}
             title="Murojaat topilmadi"
             hint={
-              filters.search || filters.status || filters.source || filters.categoryId
+              filters.search || filters.status || filters.source || filters.categoryId || filters.districtId || filters.mahallaId
                 ? "Filtrlarni kengaytirib ko'ring."
                 : "Signallar bo'limida AI topgan gaplarni murojaatga aylantiring, yoki xodimlar botdan yuborishini kutib turing."
             }
