@@ -52,6 +52,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
+import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { PageHeader } from "@/widgets/page-header/page-header";
 import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
@@ -112,6 +113,7 @@ export default function IssuesPage() {
     <>
       <PageHeader
         title="Murojaatlar"
+        actions={<SvodDownloadButton />}
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

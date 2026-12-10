@@ -36,6 +36,7 @@ import { EmptyState } from "@/shared/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { IssuesTab } from "@/widgets/dashboard/issues-tab";
 import { SignalsTab } from "@/widgets/dashboard/signals-tab";
+import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { PageHeader } from "@/widgets/page-header/page-header";
 
 interface AnalyticsTab {
@@ -92,7 +93,7 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <PageHeader title="Tahlil" />
+      <PageHeader title="Tahlil" actions={<SvodDownloadButton />} />
 
       <Tabs value={active} onValueChange={select}>
         <TabsList className="mb-3 max-w-full overflow-x-auto overflow-y-hidden">

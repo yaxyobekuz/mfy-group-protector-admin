@@ -40,6 +40,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { CardSkeleton, EmptyState, ErrorState, Spinner } from "@/shared/ui/states";
+import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { PageHeader } from "@/widgets/page-header/page-header";
 import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
@@ -101,7 +102,9 @@ export default function SignalsPage() {
       <PageHeader
         title="Signallar"
         actions={
-          can("signals.run") ? (
+          <>
+            <SvodDownloadButton />
+            {can("signals.run") ? (
             <Button
               variant="outline"
               onClick={() => runAnalysis.mutate()}
@@ -114,7 +117,8 @@ export default function SignalsPage() {
               )}
               Hozir tekshirish
             </Button>
-          ) : null
+          ) : null}
+          </>
         }
       />
 

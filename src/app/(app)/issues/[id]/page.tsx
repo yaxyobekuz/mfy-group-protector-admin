@@ -161,6 +161,7 @@ export default function IssueDetailPage() {
   const meta = data.sourceMeta ?? {};
   const messageLink = typeof meta.messageLink === "string" ? meta.messageLink : null;
   const groupTitle = typeof meta.groupTitle === "string" ? meta.groupTitle : null;
+  const deletedInGroup = meta.deletedInGroup === true;
   const senderName =
     typeof meta.senderName === "string"
       ? meta.senderName
@@ -600,6 +601,14 @@ export default function IssueDetailPage() {
                       >
                         <Lock className="size-3" />
                         Yopiq guruh
+                      </Badge>
+                    ) : null}
+                    {deletedInGroup ? (
+                      <Badge
+                        className="gap-1 border border-amber-500/30 bg-amber-500/10 text-[11px] font-normal text-amber-700 dark:text-amber-400"
+                        title="Asl xabar Telegram guruhidan o'chirilgan; saqlangan matn shu yerda ko'rinadi"
+                      >
+                        Xabar guruhdan o&apos;chirilgan
                       </Badge>
                     ) : null}
                   </span>
