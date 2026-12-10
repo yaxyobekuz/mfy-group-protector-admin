@@ -54,7 +54,8 @@ export const queryKeys = {
   signals: {
     all: () => ["signals"] as const,
     list: (params?: QueryParams) => ["signals", "list", params ?? {}] as const,
-    counts: () => ["signals", "counts"] as const,
+    counts: (params?: QueryParams) => ["signals", "counts", params ?? {}] as const,
+    stats: (params?: QueryParams) => ["signals", "stats", params ?? {}] as const,
     status: () => ["signals", "status"] as const,
   },
 
@@ -62,7 +63,7 @@ export const queryKeys = {
     all: () => ["issues"] as const,
     list: (params?: QueryParams) => ["issues", "list", params ?? {}] as const,
     detail: (id: string) => ["issues", "detail", id] as const,
-    stats: () => ["issues", "stats"] as const,
+    stats: (params?: QueryParams) => ["issues", "stats", params ?? {}] as const,
     categories: (activeOnly?: boolean) =>
       ["issues", "categories", activeOnly ?? false] as const,
   },

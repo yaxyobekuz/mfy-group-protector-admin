@@ -15,7 +15,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, Copy, MessageSquare, MessageSquareWarning } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Copy, MessageSquare, MessageSquareWarning, XCircle } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
@@ -58,7 +58,7 @@ import { StatTile } from "@/widgets/stat-tile/stat-tile";
 const ALL = "__all__";
 
 export default function IssuesPage() {
-  const { can, isProvinceWide } = useSession();
+  const { user, can, isProvinceWide } = useSession();
   const searchParams = useSearchParams();
 
   /**
@@ -93,12 +93,14 @@ export default function IssuesPage() {
     // ⚠️ `districtId` HAM: tumanlar xaritasidan "shu tumandagi
     // murojaatlar" havolasi shu parametr bilan keladi.
     districtId: searchParams.get("districtId") ?? undefined,
+    rejectPending: searchParams.get("rejectPending") === "true" ? true : undefined,
+    assigneeId: searchParams.get("assigneeId") ?? undefined,
     page: 1,
     limit: 50,
   }));
 
   const issues = useIssues(filters);
-  const stats = useIssueStats();
+  const stats = useIssueStats(filters);
   const categories = useActiveCategories();
   const districts = useDistricts();
   const mahallas = useMahallas({ districtId: filters.districtId });
@@ -114,9 +116,13 @@ export default function IssuesPage() {
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
+          label="Jami"
+          value={stats.data?.total ?? "—"}
+          icon={MessageSquareWarning}
+        />
+        <StatTile
           label="Ochiq"
           value={stats.data?.open ?? "—"}
-          icon={MessageSquareWarning}
         />
         <StatTile
           label="Muddati o'tgan"
@@ -124,13 +130,85 @@ export default function IssuesPage() {
           icon={AlertTriangle}
           tone={stats.data?.overdue ? "danger" : "default"}
         />
-        <StatTile label="Hal qilindi" value={stats.data?.resolved ?? "—"} tone="success" />
+        <StatTile
+          label="Hal qilindi"
+          value={stats.data?.resolved ?? "—"}
+          icon={CheckCircle2}
+          tone="success"
+          hint={
+            stats.data?.resolveRate !== undefined
+              ? `Ijro: ${stats.data.resolveRate}% (Hal / (Jami − Rad))`
+              : undefined
+          }
+        />
+        <StatTile
+          label="Ijro %"
+          value={
+            stats.data?.resolveRate !== undefined
+              ? `${stats.data.resolveRate}%`
+              : "—"
+          }
+          tone="success"
+          hint="Hal / (Jami − Rad)"
+        />
+        <StatTile
+          label="Rad etildi"
+          value={stats.data?.rejected ?? "—"}
+          icon={XCircle}
+        />
+        <StatTile
+          label="Tasdiqlash kutilmoqda"
+          value={stats.data?.rejectPending ?? "—"}
+          icon={Clock}
+          tone={stats.data?.rejectPending ? "warning" : "default"}
+          hint="Rad etish so'rovlari"
+        />
         <StatTile
           label="Hududi belgilanmagan"
-          value={stats.data?.unassignedMahalla ?? "—"}
-          tone={stats.data?.unassignedMahalla ? "warning" : "default"}
+          value={stats.data?.unmapped ?? stats.data?.unassignedMahalla ?? "—"}
+          tone={(stats.data?.unmapped ?? stats.data?.unassignedMahalla) ? "warning" : "default"}
           hint="Hisobotga tushmaydi"
         />
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {user?.role === "viewer" ? (
+          <div className="inline-flex rounded-xl border bg-muted/40 p-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={filters.assigneeId !== user.id ? "default" : "ghost"}
+              onClick={() => patch({ assigneeId: undefined })}
+            >
+              Barcha tuman
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={filters.assigneeId === user.id ? "default" : "ghost"}
+              onClick={() => patch({ assigneeId: user.id })}
+            >
+              Mening murojaatlarim
+            </Button>
+          </div>
+        ) : null}
+
+        <Button
+          type="button"
+          size="sm"
+          variant={filters.rejectPending ? "default" : "outline"}
+          onClick={() =>
+            patch({ rejectPending: filters.rejectPending ? undefined : true })
+          }
+        >
+          <Clock className="size-3.5" />
+          Tasdiqlash kutilmoqda
+          {stats.data?.rejectPending ? (
+            <Badge className="ml-1 bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+              {stats.data.rejectPending}
+            </Badge>
+          ) : null}
+        </Button>
       </div>
 
       {/* ── Filtrlar ─────────────────────────────────────────── */}
@@ -259,6 +337,20 @@ export default function IssuesPage() {
         </Select>
       </div>
 
+      {filters.rejectPending ? (
+        <div className="mb-4 flex items-center gap-2">
+          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+            Rad etish tasdiqlanishi kutilayotganlar
+          </Badge>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => patch({ rejectPending: undefined })}
+          >
+            Filtrni olib tashlash
+          </Button>
+        </div>
+      ) : null}
       {filters.overdue ? (
         <div className="mb-4 flex items-center gap-2">
           <Badge className="bg-destructive/10 text-destructive">
@@ -387,6 +479,15 @@ export default function IssuesPage() {
                             murojaatni ochib, o'zi taxmin qilishi
                             kerak bo'lardi.
                           */}
+                          {issue.rejectPending ? (
+                            <Badge
+                              className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                              title={issue.rejectRequestReason ?? "Rad etish so'rovi tasdiqlanishi kutilmoqda"}
+                            >
+                              <Clock className="mr-0.5 size-3" />
+                              Tasdiqlash kutilmoqda
+                            </Badge>
+                          ) : null}
                           {issue.isSuspicious ? (
                             <Badge
                               className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"

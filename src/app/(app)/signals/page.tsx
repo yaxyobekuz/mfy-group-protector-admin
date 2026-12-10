@@ -1,24 +1,17 @@
 "use client";
 
-/**
- * SIGNALLAR SAHIFASI — operatorning asosiy ish joyi.
- *
- * ⚠️ SAHIFANING BUTUN MA'NOSI BIR GAPDA: "AI nima topdi va bu
- * haqiqatan muammomi". Shuning uchun sarlavhadagi izoh signalning
- * MUAMMO EMASLIGINI aytadi — operator uni rasmiy navbat deb o'ylab
- * qolmasligi kerak.
- */
-
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { RefreshCw, Radio } from "lucide-react";
+import { Clock, RefreshCw, Radio } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
+  useApproveDismissSignal,
   useAttachSignal,
   useDismissSignal,
+  useReturnDismissSignal,
   useRunAnalysis,
-  useSignalCounts,
+  useSignalStats,
   useSignalStatus,
   useSignals,
   type SignalFilters,
@@ -38,6 +31,7 @@ import {
 import { formatRelativeUz } from "@/shared/lib/date";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { ReasonDialog } from "@/shared/ui/reason-dialog";
 import {
   Select,
   SelectContent,
@@ -49,80 +43,58 @@ import { CardSkeleton, EmptyState, ErrorState, Spinner } from "@/shared/ui/state
 import { PageHeader } from "@/widgets/page-header/page-header";
 import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
-/** "Hammasi" variantining qiymati — `undefined` ni Select qabul qilmaydi. */
 const ALL = "__all__";
 
 export default function SignalsPage() {
-  const { can, isProvinceWide } = useSession();
-
-  // ⚠️ TUMANLAR XARITASIDAN O'TISH: `?districtId=...` havolasi
-  // o'qilmasa, bosilgan tuman o'rniga butun ro'yxat ochilardi.
+  const { user, can, isProvinceWide } = useSession();
   const searchParams = useSearchParams();
 
+  const isViewer = user?.role === "viewer";
+  const isOperatorOrHigher =
+    user?.role === "operator" || user?.role === "admin" || user?.role === "owner";
+  const assignedCategoryIds = user?.assignedCategoryIds ?? [];
+  const primaryAssignedCategoryId = assignedCategoryIds[0];
+
   const [filters, setFilters] = useState<SignalFilters>(() => ({
-    /**
-     * ⚠️ STANDART HOLDA FAQAT `new`: e'tiborsiz qoldirilganlar
-     * o'chirilmaydi (AI xatosini ko'rish uchun), lekin ular ishga
-     * xalaqit bermasligi kerak.
-     *
-     * ⚠️ URL USTUN: boshqaruv panelining "Signallar" tabidagi
-     * plitkalar `?status=attached` va `?severity=high` havolasini
-     * beradi. O'qilmasa, "Murojaatga aylangan 40" plitkasini
-     * bosgan odam KO'RILMAGANLAR ro'yxatini ochardi — ya'ni
-     * raqam boshqa, ro'yxat boshqa narsani ko'rsatardi.
-     */
     status: (searchParams.get("status") as SignalStatus | null) ?? "new",
     severity: (searchParams.get("severity") as SignalSeverity | null) ?? undefined,
     districtId: searchParams.get("districtId") ?? undefined,
+    categoryId: searchParams.get("categoryId") ?? undefined,
     page: 1,
     limit: 25,
   }));
 
   const [attachTarget, setAttachTarget] = useState<Signal | null>(null);
+  const [dismissTarget, setDismissTarget] = useState<Signal | null>(null);
+  const [returnTarget, setReturnTarget] = useState<Signal | null>(null);
 
   const signals = useSignals(filters);
-  const counts = useSignalCounts();
+  const stats = useSignalStats(filters);
   const status = useSignalStatus();
   const districts = useDistricts();
   const mahallas = useMahallas({ districtId: filters.districtId });
-  /**
-   * ⚠️ FAQAT FAOLLARI: AI ham faqat shulardan tanlaydi
-   * (`signals.service.ts#runAnalysis`), ya'ni filtr ro'yxati
-   * tahlil ro'yxati bilan BIR XIL bo'lishi kerak. O'chirilgan
-   * yo'nalish filtrda qolsa, u har doim bo'sh natija berardi.
-   */
   const categories = useActiveCategories();
 
   const runAnalysis = useRunAnalysis();
   const attach = useAttachSignal();
   const dismiss = useDismissSignal();
+  const approveDismiss = useApproveDismissSignal();
+  const returnDismiss = useReturnDismissSignal();
 
-  /** Filtrni o'zgartirganda sahifa BIRINCHIGA qaytadi. */
   const patch = (next: Partial<SignalFilters>) =>
     setFilters((prev) => ({ ...prev, ...next, page: 1 }));
 
-  const handleDismiss = (signal: Signal) => {
-    /**
-     * ⚠️ SABAB SO'RALADI, lekin MAJBURIY EMAS (`prompt` bekor
-     * qilinsa `null` qaytadi va amal TO'XTAYDI). Aynan bu matnlardan
-     * "AI nimani noto'g'ri topdi" degan savolga javob chiqadi va
-     * prompt shunga qarab tuzatiladi.
-     *
-     * `prompt` — oddiy yechim, lekin bu amal kuniga o'nlab marta
-     * bajariladi va alohida oyna oqimni sekinlashtirardi.
-     */
-    const reason = window.prompt(
-      "Nima uchun bu muammo emas? (ixtiyoriy, lekin AI ni yaxshilashga yordam beradi)",
-      "",
-    );
-
-    // Bekor qilindi — hech narsa qilinmaydi.
-    if (reason === null) return;
-
-    dismiss.mutate({ id: signal.id, reason: reason.trim() || undefined });
-  };
-
   const jobStatus = status.data;
+  const newCount = stats.data?.newCount ?? stats.data?.new;
+  const highSeverity = stats.data?.highSeverity ?? stats.data?.highNew;
+  const attachedCount = stats.data?.attached;
+  const dismissPendingCount =
+    stats.data?.dismissPending ?? stats.data?.dismiss_pending ?? 0;
+  const dismissedCount = stats.data?.dismissed;
+
+  const isMyDirectionOnly =
+    Boolean(primaryAssignedCategoryId) &&
+    filters.categoryId === primaryAssignedCategoryId;
 
   return (
     <>
@@ -146,36 +118,37 @@ export default function SignalsPage() {
         }
       />
 
-      {/* ── Holat satri ──────────────────────────────────────── */}
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <StatTile
           label="Yangi"
-          value={counts.data?.new ?? "—"}
+          value={newCount ?? "—"}
           icon={Radio}
-          tone={counts.data?.new ? "warning" : "default"}
+          tone={newCount ? "warning" : "default"}
         />
         <StatTile
           label="Yuqori jiddiylik"
-          value={counts.data?.highNew ?? "—"}
-          tone={counts.data?.highNew ? "danger" : "default"}
+          value={highSeverity ?? "—"}
+          tone={highSeverity ? "danger" : "default"}
           hint="Yangilar orasida"
         />
         <StatTile
           label="Murojaatga aylangan"
-          value={counts.data?.attached ?? "—"}
+          value={attachedCount ?? "—"}
           tone="success"
         />
         <StatTile
+          label="Tasdiqlash kutilmoqda"
+          value={stats.data ? dismissPendingCount : "—"}
+          icon={Clock}
+          tone={dismissPendingCount > 0 ? "warning" : "default"}
+          hint="Muammo emas so'rovlari"
+        />
+        <StatTile
           label="E'tiborsiz qoldirilgan"
-          value={counts.data?.dismissed ?? "—"}
+          value={dismissedCount ?? "—"}
         />
       </div>
 
-      {/*
-        ⚠️ AI O'CHIRILGANI ALOHIDA AYTILADI: bo'sh ro'yxatni ko'rgan
-        operator "guruhlarda gap yo'q" deb o'ylardi — aslida tahlil
-        umuman ishlamayapti.
-      */}
       {jobStatus && !jobStatus.aiEnabled ? (
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950/30">
           <p className="font-medium">AI tahlili ishlamayapti</p>
@@ -197,23 +170,32 @@ export default function SignalsPage() {
         </p>
       ) : null}
 
-      {/* ── Filtrlar ─────────────────────────────────────────── */}
-      {/*
-        ⚠️ QIDIRUV — BUTUN QATOR (`col-span-full`). U tanlovlar bilan
-        bir xil kenglikda turganda ikkisi TENG og'irlikdagi filtrdek
-        ko'rinardi, holbuki qidiruv — erkin matn: unga uzun nom ham,
-        chat ID ham yoziladi va tor maydonda ular ko'rinmay qolardi.
+      {isViewer && primaryAssignedCategoryId ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border bg-muted/40 p-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={!isMyDirectionOnly ? "default" : "ghost"}
+              onClick={() => patch({ categoryId: undefined })}
+            >
+              Barcha tuman
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={isMyDirectionOnly ? "default" : "ghost"}
+              onClick={() => patch({ categoryId: primaryAssignedCategoryId })}
+            >
+              Mening yo&apos;nalishim
+            </Button>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            Tumaningizdagi barcha signallarni ko&apos;rasiz; amallar faqat o&apos;z yo&apos;nalishingizda ochiq.
+          </span>
+        </div>
+      ) : null}
 
-        ⚠️ TANLOVLAR SONI USTUNLAR SONIGA TENG: qidiruv o'z qatoriga
-        chiqqach, pastdagi qator TEKIS bo'linishi kerak — aks holda
-        bitta tanlov yolg'iz qolib, yonida bo'sh joy turardi.
-
-        ⚠️ 4 DAN 5 GA O'TDI — "Yo'nalish" filtri qo'shilgani uchun
-        (2026-11-25). `lg:grid-cols-4` qoldirilsa, beshinchi tanlov
-        ikkinchi qatorda YOLG'IZ qolib, yuqoridagi qoida buzilardi.
-        Yorliqlar qisqa ("Holat", "Turi", "Jiddiylik", "Yo'nalish",
-        "MFY"), ya'ni tor ustunda ham kesilmaydi.
-      */}
       <div
         className={
           isProvinceWide
@@ -258,13 +240,6 @@ export default function SignalsPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>Barcha turlar</SelectItem>
-            {/*
-              ⚠️ `SIGNAL_KIND` NING HAMMASI EMAS,
-              `SIGNAL_KIND_FILTERS`: "Savol" toifasi nafaqaga
-              chiqqan (AI uni qaytarmaydi) va filtrda qolsa har
-              doim bo'sh ro'yxat berib, operatorni "nega hech
-              narsa yo'q" deb izlashga majbur qilardi.
-            */}
             {SIGNAL_KIND_FILTERS.map((value) => (
               <SelectItem key={value} value={value}>
                 {SIGNAL_KIND[value].label}
@@ -292,19 +267,6 @@ export default function SignalsPage() {
           </SelectContent>
         </Select>
 
-        {/*
-          ⚠️ YO'NALISH FILTRI — HISOBOTDAN SHU YERGA O'TISH UCHUN.
-          Hisobotda "Kommunal — 40 signal" ko'rgan operator aynan
-          o'sha 40 tasini ko'rishi kerak; aks holda raqam ishga
-          aylanmay, shunchaki ko'rinish bo'lib qolardi.
-
-          ⚠️ "Aniqlanmagan" ALOHIDA VARIANT EMAS: u server
-          tomonda `categoryId: null` degan SO'ROVNI talab qiladi
-          va `ALL` dan ajratish uchun yana bitta maxsus qiymat
-          kerak bo'lardi. Bu holat hisobotda alohida qator bo'lib
-          ko'rinadi — "AI yo'nalishni aniqlay olmayapti" degan
-          xabar aynan o'sha yerda kerak.
-        */}
         <Select
           value={filters.categoryId ?? ALL}
           onValueChange={(value) =>
@@ -368,7 +330,6 @@ export default function SignalsPage() {
         </Select>
       </div>
 
-      {/* ── Ro'yxat ──────────────────────────────────────────── */}
       {signals.isLoading ? (
         <CardSkeleton count={4} />
       ) : signals.isError ? (
@@ -382,30 +343,48 @@ export default function SignalsPage() {
         <EmptyState
           icon={Radio}
           title="Signal topilmadi"
-          // ⚠️ IZOH FILTRGA QARAB O'ZGARADI: "hech narsa yo'q" va
-          // "filtr juda tor" — BOSHQA holatlar va foydalanuvchi
-          // qaysi biri ekanini bilishi kerak.
           hint={
-            filters.search || filters.kind || filters.severity || filters.categoryId || filters.districtId || filters.mahallaId
+            filters.search ||
+            filters.kind ||
+            filters.severity ||
+            filters.categoryId ||
+            filters.districtId ||
+            filters.mahallaId ||
+            filters.status !== "new"
               ? "Filtrlarni kengaytirib ko'ring."
               : "Rasmiy deb belgilangan guruhlarda hali ko'rishga arziydigan gap topilmadi. Guruhlar bo'limida kuzatuv yoqilganini tekshiring."
           }
         />
       ) : (
         <div className="space-y-3">
-          {signals.data?.items.map((signal) => (
-            <SignalCard
-              key={signal.id}
-              signal={signal}
-              canAttach={can("signals.attach")}
-              canDismiss={can("signals.dismiss")}
-              onAttach={setAttachTarget}
-              onDismiss={handleDismiss}
-              isBusy={attach.isPending || dismiss.isPending}
-            />
-          ))}
+          {signals.data?.items.map((signal) => {
+            const canActOnCategory =
+              !isViewer ||
+              (Boolean(signal.category?.id) &&
+                assignedCategoryIds.includes(signal.category!.id));
+            return (
+              <SignalCard
+                key={signal.id}
+                signal={signal}
+                canAttach={can("signals.attach")}
+                canDismiss={can("signals.dismiss")}
+                canActOnCategory={canActOnCategory}
+                disabledActionReason="Bu signal boshqa yo'nalishga tegishli — siz faqat o'z yo'nalishingizdagi signallarga amal qila olasiz"
+                canReviewDismiss={isOperatorOrHigher && can("signals.dismiss")}
+                onAttach={setAttachTarget}
+                onDismiss={setDismissTarget}
+                onApproveDismiss={(s) => approveDismiss.mutate(s.id)}
+                onReturnDismiss={setReturnTarget}
+                isBusy={
+                  attach.isPending ||
+                  dismiss.isPending ||
+                  approveDismiss.isPending ||
+                  returnDismiss.isPending
+                }
+              />
+            );
+          })}
 
-          {/* ── Sahifalash ───────────────────────────────────── */}
           {signals.data && signals.data.total > signals.data.limit ? (
             <div className="flex items-center justify-between pt-2">
               <p className="text-xs text-muted-foreground">
@@ -444,15 +423,56 @@ export default function SignalsPage() {
         onClose={() => setAttachTarget(null)}
         onSubmit={(input) =>
           attach.mutate(input, {
-            // ⚠️ OYNA FAQAT MUVAFFAQIYATDA yopiladi: xato bo'lsa
-            // (kategoriya o'chirilgan, signal allaqachon
-            // biriktirilgan) operator xabarni ko'rib, qaytadan
-            // urinishi kerak — oyna yopilsa u tanlovini
-            // yo'qotardi.
             onSuccess: () => setAttachTarget(null),
           })
         }
         isSubmitting={attach.isPending}
+      />
+
+      <ReasonDialog
+        open={Boolean(dismissTarget)}
+        onClose={() => setDismissTarget(null)}
+        title={isViewer ? "Muammo emas — tasdiqlash so'rovi" : "Muammo emas"}
+        description="Nima uchun bu signal murojaat emasligini asoslab yozing."
+        previewText={dismissTarget?.summary}
+        notice={
+          isViewer
+            ? "Kuzatuvchi sifatida so'rovingiz tuman operatoriga tasdiqlash uchun yuboriladi."
+            : undefined
+        }
+        label="Sabab"
+        placeholder="Kamida 15 ta belgidan iborat asosli sabab yozing..."
+        minLength={15}
+        submitLabel={isViewer ? "Tasdiqlashga yuborish" : "Tasdiqlash"}
+        submitVariant="destructive"
+        isSubmitting={dismiss.isPending}
+        onSubmit={(reason) => {
+          if (!dismissTarget) return;
+          dismiss.mutate(
+            { id: dismissTarget.id, reason },
+            { onSuccess: () => setDismissTarget(null) },
+          );
+        }}
+      />
+
+      <ReasonDialog
+        open={Boolean(returnTarget)}
+        onClose={() => setReturnTarget(null)}
+        title="Signalni qaytarish (Yangi)"
+        description="Signal qayta yangi navbatga tushadi. Qaytarish sababini yozing."
+        previewText={returnTarget?.summary}
+        label="Qaytarish izohi"
+        placeholder="Nima uchun qaytarilayotganini qisqacha yozing (kamida 5 belgi)..."
+        minLength={5}
+        submitLabel="Qaytarish"
+        isSubmitting={returnDismiss.isPending}
+        onSubmit={(note) => {
+          if (!returnTarget) return;
+          returnDismiss.mutate(
+            { id: returnTarget.id, note },
+            { onSuccess: () => setReturnTarget(null) },
+          );
+        }}
       />
     </>
   );

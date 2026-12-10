@@ -20,6 +20,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Clock,
   ExternalLink,
   FileText,
   Lock,
@@ -36,7 +37,9 @@ import {
   useAssignIssue,
   useIssue,
   useReopenIssue,
+  useApproveIssueReject,
   useResolveIssue,
+  useReturnIssueReject,
   useUpdateIssueTerritory,
 } from "@/features/issues/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
@@ -56,6 +59,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Input, Label, Textarea } from "@/shared/ui/input";
+import { ReasonDialog } from "@/shared/ui/reason-dialog";
 import {
   Select,
   SelectContent,
@@ -87,6 +91,12 @@ export default function IssueDetailPage() {
 
   const assign = useAssignIssue();
   const resolve = useResolveIssue();
+  const approveReject = useApproveIssueReject();
+  const returnReject = useReturnIssueReject();
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const isViewer = user?.role === "viewer";
+  const isOperatorOrHigher = user?.role === "operator" || user?.role === "admin" || user?.role === "owner";
   const reopen = useReopenIssue();
   const addComment = useAddComment();
   const updateTerritory = useUpdateIssueTerritory();
@@ -251,6 +261,12 @@ export default function IssueDetailPage() {
           <Badge className={status.className}>{status.label}</Badge>
           <Badge className={priority.className}>{priority.label}</Badge>
           <Badge className={source.className}>{source.label}</Badge>
+          {data.rejectPending && !isClosed ? (
+            <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+              <Clock className="mr-1 size-3" />
+              Tasdiqlash kutilmoqda
+            </Badge>
+          ) : null}
 
           {/*
             ⚠️ SHUBHA BELGISI SARLAVHADA: xodim murojaatni
@@ -277,6 +293,56 @@ export default function IssueDetailPage() {
           {data.category.name} · {formatDateTimeUz(data.createdAt)}
         </p>
       </div>
+
+      {data.rejectPending && !isClosed ? (
+        <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50/90 p-4 dark:border-amber-800 dark:bg-amber-950/30">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+            <Clock className="size-4" />
+            <span>Rad etish so&apos;rovi — Tasdiqlash kutilmoqda</span>
+          </div>
+          <p className="text-xs text-amber-800/90 dark:text-amber-300">
+            So&apos;ragan:{" "}
+            <span className="font-medium">
+              {data.rejectRequestedUser
+                ? `${data.rejectRequestedUser.firstName} ${data.rejectRequestedUser.lastName}`
+                : "Kuzatuvchi"}
+            </span>
+            {data.rejectRequestedAt ? ` · ${formatDateTimeUz(data.rejectRequestedAt)}` : ""}
+          </p>
+          {data.rejectRequestReason ? (
+            <blockquote className="rounded-lg bg-background/80 p-3 text-sm leading-relaxed whitespace-pre-wrap">
+              {data.rejectRequestReason}
+            </blockquote>
+          ) : null}
+          {isOperatorOrHigher && can("issues.resolve") ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => approveReject.mutate(data.id)}
+                disabled={approveReject.isPending || returnReject.isPending}
+              >
+                {approveReject.isPending ? <Spinner /> : <CheckCircle2 className="size-4" />}
+                Rad etishni tasdiqlash
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setReturnModalOpen(true)}
+                disabled={approveReject.isPending || returnReject.isPending}
+              >
+                <RotateCcw className="size-4" />
+                Ishga qaytarish
+              </Button>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Tuman operatori qarorini kutmoqda.
+            </p>
+          )}
+        </div>
+      ) : null}
+
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* ── Asosiy ustun ───────────────────────────────────── */}
@@ -1170,20 +1236,11 @@ export default function IssueDetailPage() {
                       <Button
                         variant="outline"
                         className="w-full"
-                        disabled={resolution.trim().length < 10 || resolve.isPending}
-                        onClick={() =>
-                          resolve.mutate(
-                            {
-                              id: data.id,
-                              resolution: resolution.trim(),
-                              rejected: true,
-                            },
-                            { onSuccess: () => setResolution("") },
-                          )
-                        }
+                        disabled={Boolean(data.rejectPending) || resolve.isPending}
+                        onClick={() => setRejectModalOpen(true)}
                       >
                         <XCircle className="size-4" />
-                        Rad etish
+                        {data.rejectPending ? "Tasdiqlash kutilmoqda" : "Rad etish"}
                       </Button>
                     </div>
                   </>
@@ -1193,6 +1250,59 @@ export default function IssueDetailPage() {
           ) : null}
         </div>
       </div>
+
+      <ReasonDialog
+        open={rejectModalOpen}
+        onClose={() => setRejectModalOpen(false)}
+        title={isViewer ? "Rad etish so'rovini yuborish" : "Murojaatni rad etish"}
+        description={
+          data.source === "signal"
+            ? "Rad etish sababi tizimda saqlanadi va Telegram guruhga yuborilmaydi."
+            : "Murojaatni rad etish sababini batafsil yozing."
+        }
+        previewText={`${data.publicNo} — ${data.title}`}
+        notice={
+          isViewer
+            ? "Kuzatuvchi sifatida so'rovingiz tuman operatoriga tasdiqlash uchun yuboriladi. Operator tasdiqlamaguncha murojaat ochiq qoladi."
+            : undefined
+        }
+        label="Rad etish sababi"
+        placeholder="Kamida 15 ta belgidan iborat asosli sabab yozing..."
+        minLength={15}
+        submitLabel={isViewer ? "Tasdiqlashga yuborish" : "Rad etish"}
+        submitVariant="destructive"
+        isSubmitting={resolve.isPending}
+        onSubmit={(reason) =>
+          resolve.mutate(
+            { id: data.id, resolution: reason, rejected: true },
+            {
+              onSuccess: () => {
+                setRejectModalOpen(false);
+                setResolution("");
+              },
+            },
+          )
+        }
+      />
+
+      <ReasonDialog
+        open={returnModalOpen}
+        onClose={() => setReturnModalOpen(false)}
+        title="Murojaatni ishga qaytarish"
+        description="Rad etish so'rovi bekor qilinadi va ichki izoh sifatida saqlanadi."
+        previewText={`${data.publicNo} — ${data.title}`}
+        label="Qaytarish izohi"
+        placeholder="Nima uchun ishga qaytarilayotganini yozing (kamida 5 belgi)..."
+        minLength={5}
+        submitLabel="Ishga qaytarish"
+        isSubmitting={returnReject.isPending}
+        onSubmit={(note) =>
+          returnReject.mutate(
+            { id: data.id, note },
+            { onSuccess: () => setReturnModalOpen(false) },
+          )
+        }
+      />
     </div>
   );
 }

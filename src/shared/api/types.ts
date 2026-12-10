@@ -20,7 +20,7 @@ export type UserRole = "owner" | "admin" | "operator" | "viewer";
 
 export type SignalKind = "complaint" | "suggestion" | "question";
 export type SignalSeverity = "low" | "normal" | "high";
-export type SignalStatus = "new" | "attached" | "dismissed";
+export type SignalStatus = "new" | "attached" | "dismissed" | "dismiss_pending";
 
 export type IssueSource = "signal" | "bot" | "manual" | "mobile";
 export type IssueStatus = "new" | "in_progress" | "resolved" | "rejected";
@@ -63,6 +63,7 @@ export interface AuthUser {
   districtId: string | null;
   districtName: string | null;
   permissions: string[];
+  assignedCategoryIds?: string[];
 }
 
 export interface LoginResponse {
@@ -86,6 +87,7 @@ export interface MeResponse {
   scopeKind: ScopeKind;
   districtId: string | null;
   permissions: string[];
+  assignedCategoryIds?: string[];
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -459,15 +461,25 @@ export interface Signal {
   dismissedBy: PersonRef | null;
   dismissedAt: string | null;
   dismissedReason: string | null;
+  dismissReason?: string | null;
+  dismissRequestedBy?: PersonRef | null;
+  dismissRequestedAt?: string | null;
+  dismissReviewedBy?: PersonRef | null;
+  dismissReviewedAt?: string | null;
+  dismissReviewNote?: string | null;
 }
 
 export interface SignalCounts {
   new: number;
   attached: number;
   dismissed: number;
-  /** Yangi signallar orasida yuqori jiddiylikdagilar. */
+  dismiss_pending?: number;
   highNew: number;
+  newCount?: number;
+  highSeverity?: number;
+  dismissPending?: number;
 }
+export type SignalStats = SignalCounts;
 
 export interface AnalysisSummary {
   analyzed: number;
@@ -572,6 +584,10 @@ export interface IssueListItem {
    */
   isSuspicious: boolean;
   suspicionReason: string | null;
+  rejectPending?: boolean;
+  rejectRequestReason?: string | null;
+  rejectRequestedAt?: string | null;
+  rejectRequestedBy?: PersonRef | null;
   createdAt: string;
   resolvedAt: string | null;
 }
@@ -668,6 +684,15 @@ export interface IssueDetail {
   duplicateOf: { id: string; publicNo: string; title: string } | null;
   isSuspicious: boolean;
   suspicionReason: string | null;
+  rejectPending?: boolean;
+  rejectRequestReason?: string | null;
+  rejectRequestedBy?: string | null;
+  rejectRequestedAt?: string | null;
+  rejectReviewedBy?: string | null;
+  rejectReviewedAt?: string | null;
+  rejectReviewNote?: string | null;
+  rejectRequestedUser?: PersonRef | null;
+  rejectReviewedUser?: PersonRef | null;
   createdAt: string;
 }
 
@@ -676,10 +701,13 @@ export interface IssueStats {
   in_progress: number;
   resolved: number;
   rejected: number;
+  total?: number;
   open: number;
   overdue: number;
-  /** Hududi belgilanmagan — "MFY biriktirish ishi qoldi". */
+  resolveRate?: number;
+  unmapped?: number;
   unassignedMahalla: number;
+  rejectPending?: number;
 }
 
 // ═══════════════════════════════════════════════════════════════════

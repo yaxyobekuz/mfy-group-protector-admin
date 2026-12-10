@@ -1,20 +1,7 @@
 "use client";
 
-/**
- * SIGNALNI MUROJAATGA AYLANTIRISH OYNASI.
- *
- * ⚠️ FAQAT KATEGORIYA MAJBURIY. Sarlavha va muhimlik — ixtiyoriy:
- * operator kuniga o'nlab signalni ko'radi va har biri uchun uchta
- * maydon to'ldirish oqimni to'xtatib qo'yardi. Sarlavha berilmasa,
- * server signal matnining birinchi gapidan yasaydi.
- *
- * ⚠️ XABAR MATNI OYNADA KO'RSATILADI: operator "qaysi signalni
- * biriktirayapman" degan savolga javob olishi kerak — ayniqsa
- * ro'yxatda bir nechta o'xshash signal bo'lganda.
- */
-
 import { useEffect, useState } from "react";
-
+import { useSession } from "@/entities/session/auth-provider";
 import { useActiveCategories } from "@/features/issues/api";
 import type { IssuePriority, Signal } from "@/shared/api/types";
 import { ISSUE_PRIORITY } from "@/shared/config/labels";
@@ -49,13 +36,9 @@ interface Props {
   isSubmitting: boolean;
 }
 
-/** Signal jiddiyligidan murojaat muhimligiga taklif. */
 const SUGGESTED_PRIORITY: Record<Signal["severity"], IssuePriority> = {
   low: "low",
   normal: "normal",
-  // ⚠️ `high` → `high`, `urgent` EMAS: `urgent` — ODAM qarori.
-  // AI'ning "yuqori" bahosini avtomatik "shoshilinch"ga
-  // aylantirish o'sha yorliqni qadrsizlantirardi.
   high: "high",
 };
 
@@ -65,74 +48,42 @@ export const AttachSignalDialog = ({
   onSubmit,
   isSubmitting,
 }: Props) => {
+  const { user } = useSession();
+  const isViewer = user?.role === "viewer";
   const { data: categories, isLoading } = useActiveCategories();
 
   const [categoryId, setCategoryId] = useState("");
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<IssuePriority>("normal");
 
-  /**
-   * ⚠️ OYNA OCHILGANDA FORMA TOZALANADI. Usiz oldingi signalning
-   * kategoriyasi va sarlavhasi YANGISIDA qolib ketardi — va
-   * operator buni sezmay, noto'g'ri kategoriya bilan biriktirardi.
-   *
-   * ⚠️ AI TAXMINI BU YERDA QO'YILMAYDI — pastdagi ALOHIDA effekt
-   * qo'yadi. Sabab: taxminni tekshirish uchun yo'nalishlar
-   * ro'yxati KERAK, u esa so'rov bilan keladi va oyna
-   * ochilganda hali bo'lmasligi mumkin. Ikkisi bitta effektga
-   * qo'shilsa, ro'yxat yangilanganda sarlavha va muhimlik ham
-   * qayta tozalanib, operator yozganini YO'QOTARDI.
-   */
   useEffect(() => {
     if (!signal) return;
-
-    setCategoryId("");
+    setCategoryId(isViewer ? (signal.category?.id ?? "") : "");
     setTitle("");
     setPriority(SUGGESTED_PRIORITY[signal.severity]);
-  }, [signal]);
+  }, [signal, isViewer]);
 
-  /**
-   * AI TAXMINI OLDINDAN TANLANADI — lekin QAROR EMAS.
-   *
-   * Operator uni bir bosishda o'zgartiradi. "AI taklif, qaror
-   * emas" doktrinasi (`mobile-ai.service.ts`) shu yerda ham amal
-   * qiladi — farqi shunda, mobil taklifni FUQARO tasdiqlaydi, bu
-   * yerda esa OPERATOR.
-   *
-   * ⚠️ TAXMIN FAOL RO'YXATDA BORLIGI TEKSHIRILADI. Signal
-   * yozilgandan keyin yo'nalish o'chirilgan bo'lishi mumkin
-   * (`isActive: false` — yumshoq o'chirish) va u holda Select
-   * ro'yxatda YO'Q qiymatni ushlab turardi: maydon bo'sh
-   * ko'rinardi, "Yaratish" tugmasi esa YONIB turardi — operator
-   * bosib, o'chirilgan yo'nalishda murojaat yaratardi.
-   *
-   * ⚠️ FUNKSIONAL YANGILASH (`(current) => ...`): yuqoridagi
-   * effekt bilan AYNI commit'da ishlaydi va `categoryId` ni
-   * to'g'ridan-to'g'ri o'qish ESKI qiymatni berardi. Shart
-   * (`current` bo'sh) operator allaqachon tanlagan yo'nalishni
-   * taxmin bilan ALMASHTIRIB qo'yishdan ham saqlaydi.
-   */
   useEffect(() => {
     const suggested = signal?.category?.id;
     if (!suggested || !categories) return;
-
     const exists = categories.some((category) => category.id === suggested);
     if (!exists) return;
-
-    setCategoryId((current) => current || suggested);
-  }, [signal, categories]);
+    if (isViewer) {
+      setCategoryId(suggested);
+    } else {
+      setCategoryId((current) => current || suggested);
+    }
+  }, [signal, categories, isViewer]);
 
   if (!signal) return null;
 
-  const handleSubmit = () => {
-    if (!categoryId) return;
+  const lockedCategoryId = isViewer ? (signal.category?.id ?? categoryId) : categoryId;
 
+  const handleSubmit = () => {
+    if (!lockedCategoryId) return;
     onSubmit({
       id: signal.id,
-      categoryId,
-      // ⚠️ BO'SH SARLAVHA `undefined` SIFATIDA ketadi, bo'sh satr
-      // emas: server `undefined` bo'lsa o'zi yasaydi, bo'sh satr
-      // esa validatsiyada yiqilardi.
+      categoryId: lockedCategoryId,
       title: title.trim() || undefined,
       priority,
     });
@@ -149,7 +100,6 @@ export const AttachSignalDialog = ({
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Xabar matni — nimani biriktirayotganini ko'rsatish. */}
           <blockquote className="rounded-md bg-muted/50 p-3 text-sm leading-relaxed">
             {signal.summary}
           </blockquote>
@@ -164,14 +114,17 @@ export const AttachSignalDialog = ({
                 <Spinner className="text-muted-foreground" />
               </div>
             ) : (categories?.length ?? 0) === 0 ? (
-              // ⚠️ KATEGORIYA YO'Q — NIMA QILISH KERAKLIGI
-              // AYTILADI. Bo'sh ro'yxat ko'rsatilsa, operator
-              // tizim buzilgan deb o'ylardi.
               <p className="text-sm text-destructive">
                 Faol yo&apos;nalish yo&apos;q. Sozlamalarda qo&apos;shing.
               </p>
             ) : (
-              <Select value={categoryId} onValueChange={setCategoryId}>
+              <Select
+                value={lockedCategoryId}
+                onValueChange={(val) => {
+                  if (!isViewer) setCategoryId(val);
+                }}
+                disabled={isViewer}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Tanlang" />
                 </SelectTrigger>
@@ -185,21 +138,13 @@ export const AttachSignalDialog = ({
               </Select>
             )}
 
-            {/*
-              ⚠️ TO'LDIRILGAN MAYDON SABABINI AYTADI: tanlov
-              o'zidan paydo bo'lgandek ko'rinsa, operator unga
-              ishonib, TEKSHIRMASDAN o'tib ketardi. "AI tanladi"
-              degan izoh esa uni bir ko'z tashlashga undaydi —
-              bu AI taxmini, fakt emas.
-
-              ⚠️ FAQAT TANLOV HALI O'ZGARTIRILMAGANDA ko'rinadi:
-              operator boshqasini tanlagach, izoh YOLG'ON bo'lib
-              qolardi.
-            */}
-            {signal.category && categoryId === signal.category.id ? (
+            {isViewer ? (
               <p className="text-xs text-muted-foreground">
-                Yo&apos;nalishni AI tanladi — tekshirib, kerak bo&apos;lsa
-                o&apos;zgartiring.
+                Yo&apos;nalishni faqat tuman operatori o&apos;zgartira oladi
+              </p>
+            ) : signal.category && categoryId === signal.category.id ? (
+              <p className="text-xs text-muted-foreground">
+                Yo&apos;nalishni AI tanladi — tekshirib, kerak bo&apos;lsa o&apos;zgartiring.
               </p>
             ) : null}
           </div>
@@ -210,9 +155,6 @@ export const AttachSignalDialog = ({
               id="attach-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              // ⚠️ PLACEHOLDER SERVER XULQINI AYTADI: operator
-              // maydonni bo'sh qoldirsa nima bo'lishini bilishi
-              // kerak.
               placeholder="Bo'sh qoldirilsa — xabarning birinchi gapidan"
               maxLength={200}
             />
@@ -242,7 +184,7 @@ export const AttachSignalDialog = ({
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Bekor qilish
           </Button>
-          <Button onClick={handleSubmit} disabled={!categoryId || isSubmitting}>
+          <Button onClick={handleSubmit} disabled={!lockedCategoryId || isSubmitting}>
             {isSubmitting ? <Spinner /> : null}
             Yaratish
           </Button>

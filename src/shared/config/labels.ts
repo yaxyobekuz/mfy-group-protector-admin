@@ -92,6 +92,10 @@ export const SIGNAL_STATUS: Record<SignalStatus, LabelDef> = {
     label: "Muammoga biriktirilgan",
     className: "bg-primary/10 text-primary dark:bg-primary/20",
   },
+  dismiss_pending: {
+    label: "Tasdiqlash kutilmoqda",
+    className: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
+  },
   dismissed: {
     label: "E'tiborsiz qoldirilgan",
     className: "bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-400",
