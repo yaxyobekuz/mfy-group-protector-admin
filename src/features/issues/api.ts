@@ -209,6 +209,26 @@ export const useCreateIssue = () => {
   });
 };
 
+export const useUpdateIssueTerritory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { id: string; mahallaId: string; autoAssign?: boolean }) =>
+      api.patch<IssueDetail>(`/issues/${input.id}/territory`, {
+        mahallaId: input.mahallaId,
+        autoAssign: input.autoAssign,
+      }),
+    onSuccess: (_result, input) => {
+      toast.success("Hudud saqlandi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.issues.detail(input.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
+    },
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : "Hududni saqlab bo'lmadi");
+    },
+  });
+};
+
 // ── KATEGORIYALAR ──────────────────────────────────────────────────
 
 export const useSaveCategory = () => {

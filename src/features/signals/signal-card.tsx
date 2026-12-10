@@ -19,7 +19,7 @@
  * kerak.
  */
 
-import { CheckCircle2, ExternalLink, MessageSquare, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, Lock, MessageSquare, Phone, XCircle } from "lucide-react";
 
 import type { Signal } from "@/shared/api/types";
 import { SIGNAL_KIND, SIGNAL_SEVERITY, SIGNAL_STATUS } from "@/shared/config/labels";
@@ -130,29 +130,78 @@ export const SignalCard = ({
           zaif qolardi. Fon matnni "aholi aytgan gap" sifatida
           ajratib, kartaning qolgan qismidan uzadi.
         */}
-        <blockquote className="rounded-xl border-l-[3px] border-l-primary/40 bg-muted/60 py-3 pl-4 pr-3 text-sm leading-relaxed">
-          {signal.summary}
-        </blockquote>
+      <blockquote className="rounded-xl border-l-[3px] border-l-primary/40 bg-muted/60 py-3 pl-4 pr-3 text-sm leading-relaxed">
+        {signal.summary}
+      </blockquote>
 
-        {/* ── Manba ───────────────────────────────────────────── */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{signal.group.title}</span>
+      {signal.originalText && signal.originalText.trim() !== signal.summary.trim() ? (
+        <div className="rounded-lg border bg-muted/30 px-3 py-2 text-xs">
+          <p className="mb-1 font-medium text-muted-foreground">Guruhdagi asl xabar</p>
+          <p className="whitespace-pre-wrap leading-relaxed text-foreground/90">
+            {signal.originalText}
+          </p>
+        </div>
+      ) : null}
 
-          {signal.group.mahalla ? (
-            <span>
-              {signal.group.mahalla.name} · {signal.group.mahalla.district.name}
-            </span>
-          ) : (
-            // ⚠️ BIRIKTIRILMAGAN GURUH AJRATIB KO'RSATILADI: bu
-            // "MFY biriktirish ishi qoldi" degan signalning o'zi.
-            <span className="text-amber-600 dark:text-amber-400">
-              MFY biriktirilmagan
-            </span>
-          )}
+      {/* — Manba ------------------------------------------------------- */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{signal.group.title}</span>
 
-          {signal.senderName ? <span>Yozgan: {signal.senderName}</span> : null}
+        {!signal.group.username ? (
+          <Badge
+              className="gap-1 border border-border bg-muted/40 text-[11px] font-normal text-muted-foreground"
+            title="t.me/c havolalari faqat shu yopiq guruh a'zolari uchun ochiladi; asl xabar matni shu kartada saqlangan"
+          >
+            <Lock className="size-3" />
+            Yopiq guruh
+          </Badge>
+        ) : null}
 
-          {signal.sentAt ? <span>{formatDateTimeUz(signal.sentAt)}</span> : null}
+        {signal.group.mahalla ? (
+          <span>
+            {signal.group.mahalla.name} · {signal.group.mahalla.district.name}
+          </span>
+        ) : (
+          // ⚠️BIRIKTIRILMAGAN GURUH AJRATIB KO'RSATILADI: bu
+          // "MFY biriktirish ishi qoldi" degan signalning o'zi.
+          <span className="text-amber-600 dark:text-amber-400">
+            MFY biriktirilmagan
+          </span>
+        )}
+
+        {signal.senderName ? <span>Yozgan: {signal.senderName}</span> : null}
+
+        {signal.senderUsername ? (
+          <a
+            href={`https://t.me/${signal.senderUsername}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary hover:underline"
+          >
+            @{signal.senderUsername}
+          </a>
+        ) : null}
+
+        {signal.senderTgId ? (
+          <a
+            href={`tg://user?id=${signal.senderTgId}`}
+            className="text-muted-foreground hover:underline"
+          >
+            ID: {signal.senderTgId}
+          </a>
+        ) : null}
+
+        {signal.senderPhone ? (
+          <a
+            href={`tel:${signal.senderPhone}`}
+            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+          >
+            <Phone className="size-3" />
+            {signal.senderPhone}
+          </a>
+        ) : null}
+
+        {signal.sentAt ? <span>{formatDateTimeUz(signal.sentAt)}</span> : null}
 
           {/* ⚠️ QAMROV: AI nechta xabarni ko'rib shu xulosaga
               kelgan. Bu "bir gapdan" va "o'ttiz gapdan" chiqqan

@@ -23,6 +23,8 @@ import {
   ExternalLink,
   FileText,
   Lock,
+  Pencil,
+  Phone,
   RotateCcw,
   Send,
   XCircle,
@@ -35,7 +37,9 @@ import {
   useIssue,
   useReopenIssue,
   useResolveIssue,
+  useUpdateIssueTerritory,
 } from "@/features/issues/api";
+import { useDistricts, useMahallas } from "@/features/territory/api";
 import { useAllUsers } from "@/features/users/api";
 import { ApiError, fileUrl } from "@/shared/api/client";
 import {
@@ -69,25 +73,40 @@ const CLOSED = ["resolved", "rejected"];
 export default function IssueDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { can } = useSession();
+  const { user, can } = useSession();
+  const canAssign = can("issues.assign");
 
   const issue = useIssue(params.id);
-  // ⚠️ RUXSAT BO'LMASA XODIMLAR SO'RALMAYDI: `issues.assign` siz
+  // ⚠️RUXSAT BO'LMASA XODIMLAR SO'RALMAYDI: `issues.assign` siz
   // ijrochi tanlash tugmasi ko'rinmaydi, ya'ni ro'yxat ham kerak
   // emas va 403 olib konsolni to'ldirmaydi.
-  const users = useAllUsers(undefined, { enabled: can("issues.assign") });
+  const users = useAllUsers(undefined, { enabled: canAssign });
   const activeUsers = (users.data?.items ?? []).filter(
-    (user) => !user.isArchived && user.isActive,
+    (u) => !u.isArchived && u.isActive,
   );
 
   const assign = useAssignIssue();
   const resolve = useResolveIssue();
   const reopen = useReopenIssue();
   const addComment = useAddComment();
+  const updateTerritory = useUpdateIssueTerritory();
 
   const [resolution, setResolution] = useState("");
   const [commentBody, setCommentBody] = useState("");
   const [isPublicComment, setPublicComment] = useState(false);
+
+  const [editingTerritory, setEditingTerritory] = useState(false);
+  const [territoryDistrictId, setTerritoryDistrictId] = useState("");
+  const [territoryMahallaId, setTerritoryMahallaId] = useState("");
+  const [autoAssignTerritory, setAutoAssignTerritory] = useState(true);
+
+  const districts = useDistricts();
+  const dataDistrictId = issue.data?.mahalla?.district.id ?? "";
+  const userDistrictId = user?.scopeKind === "district" ? (user.districtId ?? "") : "";
+  const effectiveDistrictId = territoryDistrictId || dataDistrictId || userDistrictId;
+  const mahallas = useMahallas(
+    effectiveDistrictId ? { districtId: effectiveDistrictId } : {},
+  );
 
   /**
    * KO'RINISH: ish kartasi yoki rasmiy hujjat.
@@ -132,7 +151,36 @@ export default function IssueDetailPage() {
   const meta = data.sourceMeta ?? {};
   const messageLink = typeof meta.messageLink === "string" ? meta.messageLink : null;
   const groupTitle = typeof meta.groupTitle === "string" ? meta.groupTitle : null;
-  const senderName = typeof meta.senderName === "string" ? meta.senderName : null;
+  const senderName =
+    typeof meta.senderName === "string"
+      ? meta.senderName
+      : data.signal?.senderName ?? null;
+  const senderUsername =
+    typeof meta.senderUsername === "string"
+      ? meta.senderUsername
+      : data.signal?.senderUsername ?? data.citizen?.username ?? null;
+  const senderTgId =
+    typeof meta.senderTgId === "string"
+      ? meta.senderTgId
+      : data.signal?.senderTgId ?? data.citizen?.telegramId ?? null;
+  const senderPhone =
+    typeof meta.senderPhone === "string"
+      ? meta.senderPhone
+      : data.signal?.senderPhone ?? data.citizen?.phone ?? null;
+  const originalText =
+    typeof meta.originalText === "string"
+      ? meta.originalText
+      : data.signal?.originalText ?? null;
+  const isPrivateGroup =
+    meta.isPrivateGroup === true ||
+    (typeof meta.groupUsername === "string"
+      ? !meta.groupUsername
+      : data.source === "signal");
+  const visibleDistricts =
+    user?.scopeKind === "district" && user.districtId
+      ? (districts.data ?? []).filter((d) => d.id === user.districtId)
+      : (districts.data ?? []);
+  const isTerritoryPickerOpen = canAssign && (!data.mahalla || editingTerritory);
 
   /**
    * ⚠️ AI TAKLIFI IMZOLANGAN (`sourceMeta.ai`): server uni
@@ -241,9 +289,29 @@ export default function IssueDetailPage() {
               {/* ⚠️ `whitespace-pre-wrap`: aholi yozgan matnda
                   qator uzilishlari bor va ularsiz hamma gap bir
                   uzun paragrafga qo'shilib ketardi. */}
-              <p className="whitespace-pre-wrap text-sm leading-relaxed">{data.body}</p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">{data.body}</p>
 
-              {/*
+          {data.source === "signal" && originalText ? (
+            <div className="mt-3 rounded-lg border bg-muted/30 p-3 text-sm">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Guruhdagi asl xabar (muallif yozishmasi)
+                </span>
+                {isPrivateGroup ? (
+                  <Badge
+              className="gap-1 border border-border bg-muted/40 text-[11px] font-normal text-muted-foreground"
+                    title="t.me/c havolalari faqat shu yopiq guruh a'zolari uchun ochiladi; asl xabar matni saqlangan"
+                  >
+                    <Lock className="size-3" />
+                    Yopiq guruh
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="whitespace-pre-wrap leading-relaxed">{originalText}</p>
+            </div>
+          ) : null}
+
+          {/*
                 ⚠️ SABAB MATN YONIDA KO'RSATILADI: xodim
                 "tizim nega shubha qildi" degan savolga javob
                 topishi kerak va u matnni KO'RIB turib
@@ -453,10 +521,70 @@ export default function IssueDetailPage() {
                   gap egasi esa guruhdagi aholi. Bu ajratish
                   ko'rsatilmasa, javob noto'g'ri odamga yo'llanardi.
                 */}
-                {groupTitle ? <Row label="Guruh" value={groupTitle} /> : null}
-                {senderName ? <Row label="Guruhda yozgan" value={senderName} /> : null}
+            {groupTitle ? (
+              <Row
+                label="Guruh"
+                value={
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span>{groupTitle}</span>
+                    {isPrivateGroup ? (
+                      <Badge
+              className="gap-1 border border-border bg-muted/40 text-[11px] font-normal text-muted-foreground"
+                        title="t.me/c havolalari faqat shu yopiq guruh a'zolari uchun ochiladi; asl xabar matni saqlangan"
+                      >
+                        <Lock className="size-3" />
+                        Yopiq guruh
+                      </Badge>
+                    ) : null}
+                  </span>
+                }
+              />
+            ) : null}
+            {senderName ? <Row label="Guruhda yozgan" value={senderName} /> : null}
+            {senderUsername ? (
+              <Row
+                label="Telegram"
+                value={
+                  <a
+                    href={`https://t.me/${senderUsername}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary hover:underline"
+                  >
+                    @{senderUsername}
+                  </a>
+                }
+              />
+            ) : null}
+            {senderTgId ? (
+              <Row
+                label="Telegram ID"
+                value={
+                  <a
+                    href={`tg://user?id=${senderTgId}`}
+                    className="text-muted-foreground hover:underline"
+                  >
+                    {senderTgId}
+                  </a>
+                }
+              />
+            ) : null}
+            {senderPhone ? (
+              <Row
+                label="Muallif telefoni"
+                value={
+                  <a
+                    href={`tel:${senderPhone}`}
+                    className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+                  >
+                    <Phone className="size-3.5" />
+                    {senderPhone}
+                  </a>
+                }
+              />
+            ) : null}
 
-                {data.signal ? (
+            {data.signal ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <Badge className={SIGNAL_KIND[data.signal.kind].className}>
                       {SIGNAL_KIND[data.signal.kind].label}
@@ -625,14 +753,126 @@ export default function IssueDetailPage() {
               <CardTitle className="text-sm">Ma&apos;lumot</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <Row
-                label="Hudud"
-                value={
-                  data.mahalla
-                    ? `${data.mahalla.name}, ${data.mahalla.district.name}`
-                    : "Belgilanmagan"
-                }
-              />
+            <Row
+              label="Hudud"
+              value={
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <span>
+                    {data.mahalla
+                      ? `${data.mahalla.name}, ${data.mahalla.district.name}`
+                      : "Belgilanmagan"}
+                  </span>
+                  {canAssign && data.mahalla && !editingTerritory ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs"
+                      onClick={() => {
+                        setTerritoryDistrictId(data.mahalla?.district.id ?? "");
+                        setTerritoryMahallaId(data.mahalla?.id ?? "");
+                        setAutoAssignTerritory(!data.assignee);
+                        setEditingTerritory(true);
+                      }}
+                    >
+                      <Pencil className="size-3" />
+                      Tahrirlash
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            />
+
+            {isTerritoryPickerOpen ? (
+              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Hududni biriktirish
+                </p>
+                <div className="space-y-2">
+                  <Select
+                    value={effectiveDistrictId}
+                    onValueChange={(value) => {
+                      setTerritoryDistrictId(value);
+                      setTerritoryMahallaId("");
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-full text-xs">
+                      <SelectValue placeholder="Tuman tanlang" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {visibleDistricts.map((district) => (
+                        <SelectItem key={district.id} value={district.id}>
+                          {district.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={territoryMahallaId}
+                    onValueChange={setTerritoryMahallaId}
+                    disabled={!effectiveDistrictId}
+                  >
+                    <SelectTrigger className="h-8 w-full text-xs">
+                      <SelectValue
+                        placeholder={
+                          effectiveDistrictId ? "MFY tanlang" : "Avval tumanni tanlang"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(mahallas.data ?? []).map((mahalla) => (
+                        <SelectItem key={mahalla.id} value={mahalla.id}>
+                          {mahalla.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={autoAssignTerritory}
+                      onChange={(event) => setAutoAssignTerritory(event.target.checked)}
+                      className="size-3.5 rounded border-input accent-primary"
+                    />
+                    <span>Ijrochini avtomatik biriktirish</span>
+                  </label>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 flex-1 text-xs"
+                      disabled={!territoryMahallaId || updateTerritory.isPending}
+                      onClick={() =>
+                        updateTerritory.mutate(
+                          {
+                            id: data.id,
+                            mahallaId: territoryMahallaId,
+                            autoAssign: autoAssignTerritory,
+                          },
+                          { onSuccess: () => setEditingTerritory(false) },
+                        )
+                      }
+                    >
+                      {updateTerritory.isPending ? <Spinner /> : "Saqlash"}
+                    </Button>
+                    {editingTerritory ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => setEditingTerritory(false)}
+                      >
+                        Bekor qilish
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
               {/* ⚠️ RAIS MA'LUMOTI: muammo bo'yicha kim bilan
                   gaplashish kerakligi darhol ko'rinishi uchun. */}
@@ -899,12 +1139,14 @@ export default function IssueDetailPage() {
                       KETADI. Aks holda operator ichki eslatma
                       yozib qo'yardi va u aholiga ketardi.
                     */}
-                    <p className="text-xs text-muted-foreground">
-                      {data.source === "bot"
-                        ? "Bu matn murojaat yuborgan xodimga Telegramda yetib boradi."
-                        : "Bu matn tizimda saqlanadi."}{" "}
-                      Kamida 10 belgi.
-                    </p>
+                <p className="text-xs text-muted-foreground">
+                  {data.source === "bot"
+                    ? "Bu matn murojaat yuborgan xodimga Telegramda yetib boradi."
+                    : data.source === "signal"
+                      ? "«Hal qilindi» bosilganda javob guruhdagi muallif xabariga reply qilib yuboriladi («Rad etish» va oddiy izohlar guruhga yuborilmaydi)."
+                      : "Bu matn tizimda saqlanadi."}{" "}
+                  Kamida 10 belgi.
+                </p>
 
                     <div className="grid gap-2">
                       <Button

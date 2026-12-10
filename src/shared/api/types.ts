@@ -432,7 +432,11 @@ export interface Signal {
     color: string | null;
   } | null;
 
+  senderTgId?: string | null;
   senderName: string | null;
+  senderUsername?: string | null;
+  senderPhone?: string | null;
+  originalText?: string | null;
   sentAt: string | null;
   /** AI nechta xabarni ko'rib shu xulosaga kelgan. */
   messageCount: number;
@@ -442,6 +446,7 @@ export interface Signal {
   group: {
     chatId: string;
     title: string;
+    username?: string | null;
     mahalla: MahallaWithDistrict | null;
   };
 
@@ -625,7 +630,11 @@ export interface IssueDetail {
     id: string;
     kind: SignalKind;
     severity: SignalSeverity;
+    senderTgId?: string | null;
     senderName: string | null;
+    senderUsername?: string | null;
+    senderPhone?: string | null;
+    originalText?: string | null;
     sentAt: string | null;
   } | null;
   dueAt: string | null;
