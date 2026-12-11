@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -67,6 +67,14 @@ export default function ApprovalsPage() {
   const { user, isProvinceWide } = useSession();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<string>("signals");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "issues" || tab === "signals") {
+      setActiveTab(tab);
+    }
+  }, []);
   const [districtId, setDistrictId] = useState<string>(ALL_DISTRICTS);
   const [returnSignalTarget, setReturnSignalTarget] = useState<Signal | null>(null);
   const [returnIssueTarget, setReturnIssueTarget] = useState<IssueListItem | null>(null);

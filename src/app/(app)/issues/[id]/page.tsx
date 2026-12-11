@@ -170,10 +170,6 @@ export default function IssueDetailPage() {
     typeof meta.senderUsername === "string"
       ? meta.senderUsername
       : data.signal?.senderUsername ?? data.citizen?.username ?? null;
-  const senderTgId =
-    typeof meta.senderTgId === "string"
-      ? meta.senderTgId
-      : data.signal?.senderTgId ?? data.citizen?.telegramId ?? null;
   const senderPhone =
     typeof meta.senderPhone === "string"
       ? meta.senderPhone
@@ -627,19 +623,6 @@ export default function IssueDetailPage() {
                     className="font-medium text-primary hover:underline"
                   >
                     @{senderUsername}
-                  </a>
-                }
-              />
-            ) : null}
-            {senderTgId ? (
-              <Row
-                label="Telegram ID"
-                value={
-                  <a
-                    href={`tg://user?id=${senderTgId}`}
-                    className="text-muted-foreground hover:underline"
-                  >
-                    {senderTgId}
                   </a>
                 }
               />

@@ -158,13 +158,28 @@ export default function IssuesPage() {
           value={stats.data?.rejected ?? "—"}
           icon={XCircle}
         />
-        <StatTile
-          label="Tasdiqlash kutilmoqda"
-          value={stats.data?.rejectPending ?? "—"}
-          icon={Clock}
-          tone={stats.data?.rejectPending ? "warning" : "default"}
-          hint="Rad etish so'rovlari"
-        />
+        {user?.role !== "viewer" ? (
+          <Link
+            href="/approvals?tab=issues"
+            className="block rounded-xl transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <StatTile
+              label="Tasdiqlash kutilmoqda"
+              value={stats.data?.rejectPending ?? "—"}
+              icon={Clock}
+              tone={stats.data?.rejectPending ? "warning" : "default"}
+              hint="Rad etish so'rovlari"
+            />
+          </Link>
+        ) : (
+          <StatTile
+            label="Tasdiqlash kutilmoqda"
+            value={stats.data?.rejectPending ?? "—"}
+            icon={Clock}
+            tone={stats.data?.rejectPending ? "warning" : "default"}
+            hint="Rad etish so'rovlari"
+          />
+        )}
         <StatTile
           label="Hududi belgilanmagan"
           value={stats.data?.unmapped ?? stats.data?.unassignedMahalla ?? "—"}
@@ -173,8 +188,8 @@ export default function IssuesPage() {
         />
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {user?.role === "viewer" ? (
+      {user?.role === "viewer" ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl border bg-muted/40 p-1">
             <Button
               type="button"
@@ -193,25 +208,8 @@ export default function IssuesPage() {
               Mening murojaatlarim
             </Button>
           </div>
-        ) : null}
-
-        <Button
-          type="button"
-          size="sm"
-          variant={filters.rejectPending ? "default" : "outline"}
-          onClick={() =>
-            patch({ rejectPending: filters.rejectPending ? undefined : true })
-          }
-        >
-          <Clock className="size-3.5" />
-          Tasdiqlash kutilmoqda
-          {stats.data?.rejectPending ? (
-            <Badge className="ml-1 bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
-              {stats.data.rejectPending}
-            </Badge>
-          ) : null}
-        </Button>
-      </div>
+        </div>
+      ) : null}
 
       {/* ── Filtrlar ─────────────────────────────────────────── */}
       {/*

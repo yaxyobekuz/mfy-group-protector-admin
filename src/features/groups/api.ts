@@ -199,3 +199,38 @@ export const useAssignMahalla = () => {
     },
   });
 };
+
+export interface DeleteGroupResult {
+  deleted: boolean;
+  chatId: string;
+  title: string;
+  leftTelegram: boolean;
+  telegramNote?: string;
+}
+
+export const useDeleteGroup = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (chatId: string) =>
+      api.delete<DeleteGroupResult>(`/groups/${encodeURIComponent(chatId)}`),
+
+    onSuccess: (result) => {
+      toast.success(`"${result.title}" guruhi o'chirildi`, {
+        description: result.leftTelegram
+          ? "Bot Telegram guruhidan chiqib ketdi."
+          : result.telegramNote
+            ? `Tizimdan o'chirildi (Telegram: ${result.telegramNote}).`
+            : "Guruh tizimdan o'chirildi.",
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.groups.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+    },
+
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiError ? error.message : "Guruhni o'chirib bo'lmadi",
+      );
+    },
+  });
+};

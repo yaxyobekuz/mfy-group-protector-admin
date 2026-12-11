@@ -36,16 +36,18 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MapPinOff, Megaphone, Radio, Users } from "lucide-react";
+import { MapPinOff, Megaphone, Radio, Trash2, Users } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
   useAssignMahalla,
+  useDeleteGroup,
   useGroupStats,
   useGroups,
   useSetOfficial,
   type GroupFilters,
 } from "@/features/groups/api";
+import type { TelegramGroup } from "@/shared/api/types";
 import { GroupBulkActions } from "@/features/groups/bulk-actions";
 import { useSetGuard } from "@/features/security/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
@@ -54,6 +56,14 @@ import { chatTypeLabel, formatPeople, plural } from "@/shared/config/labels";
 import { formatDateUz } from "@/shared/lib/date";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import {
   Select,
@@ -82,7 +92,12 @@ import { StatTile } from "@/widgets/stat-tile/stat-tile";
 const ALL = "__all__";
 
 export default function GroupsPage() {
-  const { can } = useSession();
+  const { user, can } = useSession();
+  const canDeleteGroup =
+    user?.role === "owner" ||
+    user?.role === "admin" ||
+    user?.username === "x_user";
+  const [deleteTarget, setDeleteTarget] = useState<TelegramGroup | null>(null);
 
   /**
    * ⚠️ BOSHLANG'ICH FILTR URL'DAN O'QILADI (`issues` va `signals`
@@ -132,6 +147,7 @@ export default function GroupsPage() {
   const setOfficial = useSetOfficial();
   const setGuard = useSetGuard();
   const assignMahalla = useAssignMahalla();
+  const deleteGroup = useDeleteGroup();
 
   const patch = (next: Partial<GroupFilters>) =>
     setFilters((prev) => ({ ...prev, ...next, page: 1 }));
@@ -443,6 +459,9 @@ export default function GroupsPage() {
                 <TableHead className="text-right">A&apos;zolar</TableHead>
                 <TableHead>Kuzatuv</TableHead>
                 <TableHead>Qalqon</TableHead>
+                {canDeleteGroup ? (
+                  <TableHead className="w-[110px] text-right">Amal</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
 
@@ -674,6 +693,20 @@ export default function GroupsPage() {
                       </div>
                     )}
                   </TableCell>
+                  {canDeleteGroup ? (
+                    <TableCell className="text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40"
+                        onClick={() => setDeleteTarget(group)}
+                      >
+                        <Trash2 className="mr-1 size-3.5" />
+                        O&apos;chirish
+                      </Button>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>
@@ -706,6 +739,61 @@ export default function GroupsPage() {
           </div>
         </div>
       ) : null}
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deleteGroup.isPending) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Guruhni o&apos;chirish</DialogTitle>
+            <DialogDescription>
+              Bot bu Telegram guruhidan chiqib ketadi va guruh tizimdan o&apos;chiriladi.
+              Avval yaratilgan murojaatlar saqlanib qoladi.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteTarget ? (
+            <div className="space-y-1.5 rounded-lg border bg-muted/40 p-3 text-sm">
+              <div className="font-medium">{deleteTarget.title}</div>
+              <div className="font-mono text-xs text-muted-foreground">
+                Chat ID: {deleteTarget.chatId}
+              </div>
+              {deleteTarget.mahalla ? (
+                <div className="text-xs text-muted-foreground">
+                  MFY: {deleteTarget.mahalla.name}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteGroup.isPending}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Bekor qilish
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteGroup.isPending || !deleteTarget}
+              onClick={() => {
+                if (!deleteTarget) return;
+                deleteGroup.mutate(deleteTarget.chatId, {
+                  onSuccess: () => setDeleteTarget(null),
+                });
+              }}
+            >
+              {deleteGroup.isPending ? "O'chirilmoqda..." : "O'chirish va chiqish"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

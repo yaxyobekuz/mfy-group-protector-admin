@@ -200,17 +200,7 @@ export const SignalCard = ({
               @{signal.senderUsername}
             </a>
           ) : null}
-
-          {signal.senderTgId ? (
-            <a
-              href={`tg://user?id=${signal.senderTgId}`}
-              className="text-muted-foreground hover:underline"
-            >
-              ID: {signal.senderTgId}
-            </a>
-          ) : null}
-
-          {signal.senderPhone ? (
+{signal.senderPhone ? (
             <a
               href={`tel:${signal.senderPhone}`}
               className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
