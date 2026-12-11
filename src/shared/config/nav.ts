@@ -16,6 +16,7 @@ import {
   MapPin,
   MessageSquareWarning,
   Megaphone,
+  ClipboardCheck,
   Network,
   Send,
   UserCog,
@@ -26,6 +27,8 @@ import {
   UserCircle,
   Users,
 } from "lucide-react";
+
+import type { UserRole } from "@/shared/api/types";
 
 export interface NavItem {
   href: string;
@@ -45,7 +48,8 @@ export interface NavItem {
    */
   anyOf?: string[];
   /** Yonidagi raqam qaysi sanoqdan olinadi. */
-  badge?: "signals" | "issues";
+  excludeRoles?: UserRole[];
+  badge?: "signals" | "issues" | "approvals";
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -63,6 +67,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: MessageSquareWarning,
     permission: "issues.view",
     badge: "issues",
+  },
+  {
+    href: "/approvals",
+    label: "Tasdiqlash kutilmoqda",
+    icon: ClipboardCheck,
+    anyOf: ["signals.dismiss", "issues.resolve", "issues.view", "signals.view"],
+    excludeRoles: ["viewer"],
+    badge: "approvals",
   },
   /**
    * ⚠️ BU SAHIFA AVVAL BOSHQARUV PANELINING TABLARI EDI.

@@ -32,7 +32,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
+import { LogOut, Menu, Moon, Sun, UserCog, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
 
@@ -96,6 +96,9 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const badges = {
     signals: signalCounts?.new ?? 0,
     issues: issueStats?.open ?? 0,
+    approvals:
+      (signalCounts?.dismissPending ?? signalCounts?.dismiss_pending ?? 0) +
+      (issueStats?.rejectPending ?? 0),
   };
 
   /**
@@ -105,6 +108,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
    * tahlilini ko'ra oladigan har kimga kerak).
    */
   const items = NAV_ITEMS.filter((item) => {
+    if (item.excludeRoles && item.excludeRoles.includes(user.role)) return false;
     if (item.permission && !can(item.permission)) return false;
     if (item.anyOf && !item.anyOf.some((permission) => can(permission))) return false;
     return true;
@@ -252,13 +256,29 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
             panelida bor. Qolgan o'n besh sahifada chiqish va
             mavzu almashtirish boshqa hech qayerda bo'lmasdi.
           */}
-          <div className="flex items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-bold uppercase">
-              {user.username.slice(0, 1)}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-xs font-medium">
-              {user.username}
-            </span>
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/profile"
+              onClick={() => setMobileOpen(false)}
+              title="Profil va parol"
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-white/10",
+                pathname.startsWith("/profile") && "bg-white/15",
+              )}
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-bold uppercase">
+                {(user.firstName || user.username).slice(0, 1)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-medium">
+                  {user.firstName ? `${user.firstName} ${user.lastName ?? ""}`.trim() : user.username}
+                </span>
+                <span className="block truncate text-[10px] text-[hsl(var(--rail-muted))]">
+                  Profil va parol
+                </span>
+              </span>
+              <UserCog className="size-3.5 shrink-0 text-[hsl(var(--rail-muted))]" />
+            </Link>
             <ThemeToggle />
             <button
               type="button"

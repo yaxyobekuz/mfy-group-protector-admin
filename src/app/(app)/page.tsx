@@ -34,6 +34,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/entities/session/auth-provider";
 import { EmptyState } from "@/shared/ui/states";
 import { HeroBanner } from "@/widgets/dashboard/hero-banner";
+import { DirectionBreakdownCard } from "@/features/reports/direction-breakdown-card";
 import { OverviewTab } from "@/widgets/dashboard/overview-tab";
 
 export default function DashboardPage() {
@@ -74,6 +75,7 @@ export default function DashboardPage() {
     <div className="space-y-3">
       <HeroBanner />
       <OverviewTab />
+      <DirectionBreakdownCard />
     </div>
   );
 }

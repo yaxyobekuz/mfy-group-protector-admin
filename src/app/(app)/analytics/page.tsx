@@ -36,6 +36,7 @@ import { EmptyState } from "@/shared/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { IssuesTab } from "@/widgets/dashboard/issues-tab";
 import { SignalsTab } from "@/widgets/dashboard/signals-tab";
+import { DirectionBreakdownCard } from "@/features/reports/direction-breakdown-card";
 import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { PageHeader } from "@/widgets/page-header/page-header";
 
@@ -116,6 +117,9 @@ export default function AnalyticsPage() {
           </TabsContent>
         ) : null}
       </Tabs>
+      <div className="mt-6">
+        <DirectionBreakdownCard />
+      </div>
     </>
   );
 }

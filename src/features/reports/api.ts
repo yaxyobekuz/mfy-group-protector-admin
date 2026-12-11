@@ -23,6 +23,7 @@ import { ApiError, api } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/query-keys";
 import type {
   CategoryReportRow,
+  DirectionBreakdownResponse,
   DailyPoint,
   DistrictMapResponse,
   MahallaMapItem,
@@ -40,6 +41,20 @@ export interface ReportFilters {
   mahallaId?: string;
   categoryId?: string;
 }
+
+export const useDirectionBreakdown = (
+  filters: Pick<ReportFilters, "districtId" | "from" | "to"> = {},
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: queryKeys.reports.directionBreakdown(filters),
+    queryFn: () =>
+      api.get<DirectionBreakdownResponse>("/reports/direction-breakdown", {
+        ...filters,
+      }),
+    enabled,
+    placeholderData: (previous) => previous,
+  });
 
 export const useCategoryReport = (filters: ReportFilters) =>
   useQuery({

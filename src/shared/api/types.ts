@@ -80,14 +80,67 @@ export interface LoginResponse {
  * nomini hudud ro'yxatidan oladi — ikkita manba bo'lsa, ular
  * ajralib ketardi.
  */
+export interface AssignedCategoryRef {
+  id: string;
+  name: string;
+  orgName: string | null;
+}
+
 export interface MeResponse {
   id: string;
   username: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
+  telegramId?: string | null;
   role: UserRole;
   scopeKind: ScopeKind;
   districtId: string | null;
+  districtName?: string | null;
   permissions: string[];
   assignedCategoryIds?: string[];
+  assignedCategories?: AssignedCategoryRef[];
+}
+
+export interface DirectionBreakdownRow {
+  categoryId: string;
+  name: string;
+  orgName: string | null;
+  color: string | null;
+  assignee: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    phone: string | null;
+  } | null;
+  issues: {
+    total: number;
+    open: number;
+    resolved: number;
+    overdue: number;
+    rejected: number;
+    rejectPending: number;
+    resolveRate: number;
+  };
+  signals: {
+    total: number;
+    newCount: number;
+    highSeverity: number;
+    attached: number;
+    dismissPending: number;
+    dismissed: number;
+  };
+}
+
+export interface DirectionBreakdownResponse {
+  district: { id: string; name: string } | null;
+  isDistrictScoped: boolean;
+  rows: DirectionBreakdownRow[];
+  totals: {
+    issues: DirectionBreakdownRow["issues"];
+    signals: DirectionBreakdownRow["signals"];
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════════

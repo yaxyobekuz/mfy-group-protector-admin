@@ -103,6 +103,8 @@ export const queryKeys = {
      * og'ir ro'yxat sahifa har ochilganda tortilardi.
      */
     coverageMahallas: () => ["reports", "coverage", "mahallas"] as const,
+    directionBreakdown: (params?: QueryParams) =>
+      ["reports", "direction-breakdown", params ?? {}] as const,
   },
 
   settings: {
