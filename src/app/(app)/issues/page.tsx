@@ -32,7 +32,7 @@ import {
   ISSUE_SOURCE,
   ISSUE_STATUS,
 } from "@/shared/config/labels";
-import { formatDateUz, formatRelativeUz } from "@/shared/lib/date";
+import { formatDateTimeUz, formatDateUz, formatRelativeUz } from "@/shared/lib/date";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -536,7 +536,20 @@ export default function IssuesPage() {
                         </p>
 
                         <p className="text-xs text-muted-foreground">
-                          {issue.category.name} · {formatRelativeUz(issue.createdAt)}
+                          {issue.category.name} ·{" "}
+                          {(() => {
+                            const displayDate =
+                              issue.source === "signal"
+                                ? (typeof issue.sourceMeta?.sentAt === "string"
+                                    ? issue.sourceMeta.sentAt
+                                    : issue.occurredAt) ?? issue.createdAt
+                                : issue.createdAt;
+                            const tip =
+                              issue.source === "signal"
+                                ? `Guruhda yozilgan: ${formatDateTimeUz(displayDate)}\nMurojaatga aylantirilgan: ${formatDateTimeUz(issue.createdAt)}`
+                                : formatDateTimeUz(issue.createdAt);
+                            return <span title={tip}>{formatRelativeUz(displayDate)}</span>;
+                          })()}
                         </p>
                       </Link>
                     </TableCell>

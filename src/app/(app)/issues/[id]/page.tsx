@@ -162,6 +162,10 @@ export default function IssueDetailPage() {
   const messageLink = typeof meta.messageLink === "string" ? meta.messageLink : null;
   const groupTitle = typeof meta.groupTitle === "string" ? meta.groupTitle : null;
   const deletedInGroup = meta.deletedInGroup === true;
+  const sentAt =
+    typeof meta.sentAt === "string"
+      ? meta.sentAt
+      : data.occurredAt ?? null;
   const senderName =
     typeof meta.senderName === "string"
       ? meta.senderName
@@ -287,7 +291,7 @@ export default function IssueDetailPage() {
         <h1 className="text-xl font-semibold tracking-tight">{data.title}</h1>
 
         <p className="text-sm text-muted-foreground">
-          {data.category.name} · {formatDateTimeUz(data.createdAt)}
+          {data.category.name} · {data.source === "signal" && sentAt ? `Guruhda yozilgan: ${formatDateTimeUz(sentAt)}` : formatDateTimeUz(data.createdAt)}
         </p>
       </div>
 
@@ -584,6 +588,15 @@ export default function IssueDetailPage() {
                   gap egasi esa guruhdagi aholi. Bu ajratish
                   ko'rsatilmasa, javob noto'g'ri odamga yo'llanardi.
                 */}
+            {data.source === "signal" && sentAt ? (
+              <Row label="Guruhda yozilgan" value={formatDateTimeUz(sentAt)} />
+            ) : null}
+            {data.source === "signal" ? (
+              <Row
+                label="Murojaatga aylantirilgan"
+                value={formatDateTimeUz(data.createdAt)}
+              />
+            ) : null}
             {groupTitle ? (
               <Row
                 label="Guruh"

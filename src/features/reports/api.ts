@@ -156,3 +156,18 @@ export const useSaveSettings = () => {
     },
   });
 };
+
+export const useRatingsReport = (
+  filters: { from?: string; to?: string; districtId?: string },
+  enabled = true,
+) =>
+  useQuery({
+    enabled,
+    queryKey: queryKeys.reports.ratings(filters),
+    queryFn: () =>
+      api.get<import("@/shared/api/types").RatingsReportResponse>(
+        "/reports/ratings",
+        { ...filters },
+      ),
+    staleTime: 60_000,
+  });

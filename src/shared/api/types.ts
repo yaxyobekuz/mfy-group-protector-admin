@@ -641,6 +641,9 @@ export interface IssueListItem {
   rejectRequestReason?: string | null;
   rejectRequestedAt?: string | null;
   rejectRequestedBy?: PersonRef | null;
+  body?: string;
+  occurredAt?: string | null;
+  sourceMeta?: Record<string, unknown> | null;
   createdAt: string;
   resolvedAt: string | null;
 }
@@ -864,6 +867,29 @@ export interface CoverageRow {
  * yetmaydi — raisga qo'ng'iroq qilish kerak bo'lgan mahallaning
  * NOMI o'sha ro'yxatda.
  */
+export interface CoverageChatDetail {
+  chatId: string;
+  title: string;
+  status: string;
+  canDeleteMessages: boolean;
+  guardEnabled: boolean;
+  memberCount: number | null;
+  isChannel: boolean;
+}
+
+export interface UnassignedCoverageGroup {
+  chatId: string;
+  title: string;
+  username: string | null;
+  type: string;
+  status: string;
+  memberCount: number | null;
+  isOfficial: boolean;
+  guardEnabled: boolean;
+  canDeleteMessages: boolean;
+  joinedAt: string;
+}
+
 export interface MahallaCoverageRow {
   districtId: string;
   districtName: string;
@@ -876,6 +902,7 @@ export interface MahallaCoverageRow {
    * (chora ham boshqa: guruh ochish emas, botni qaytarish).
    */
   chats: string[];
+  chatDetails?: CoverageChatDetail[];
   /**
    * ⚠️ KANAL VA BOTSIZ MFY UCHUN `null`: u yerda o'chiriladigan
    * begona xabar yo'q va "admin emas" yorlig'i TUZATIB
@@ -1407,4 +1434,41 @@ export interface MahallaMapItem {
   total: number;
   /** ⚠️ Yo'nalish bo'yicha kesim — filtr mijozda, so'rovsiz ishlashi uchun. */
   byCategory: Record<string, number>;
+}
+export interface RatingMetrics {
+  issues: {
+    total: number;
+    resolved: number;
+    open: number;
+    overdue: number;
+    rejected: number;
+    resolveRate: number;
+    avgResolveHours: number | null;
+  };
+  signals: {
+    newCount: number;
+    attached: number;
+    dismissed: number;
+  };
+}
+
+export interface DistrictRatingRow extends RatingMetrics {
+  rank: number;
+  districtId: string;
+  districtName: string;
+}
+
+export interface DirectionRatingRow extends RatingMetrics {
+  rank: number;
+  categoryId: string;
+  categoryName: string;
+  orgName: string | null;
+  icon: string | null;
+}
+
+export interface RatingsReportResponse {
+  district: { id: string; name: string } | null;
+  isDistrictScoped: boolean;
+  districts: DistrictRatingRow[];
+  directions: DirectionRatingRow[];
 }

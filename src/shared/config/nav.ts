@@ -107,7 +107,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/rating",
     label: "Reyting",
     icon: Trophy,
-    permission: "citizens.view",
+    anyOf: ["reports.view", "citizens.view"],
   },
   /**
    * ⚠️ "IJROCHILAR" MUROJAATLAR YONIDA, "ADMINLAR" YONIDA EMAS:

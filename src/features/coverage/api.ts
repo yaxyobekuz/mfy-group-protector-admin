@@ -12,7 +12,11 @@ import { toast } from "sonner";
 
 import { ApiError, api, saveBlob } from "@/shared/api/client";
 import { queryKeys } from "@/shared/api/query-keys";
-import type { CoverageReport, MahallaCoverageGroup } from "@/shared/api/types";
+import type {
+  CoverageReport,
+  MahallaCoverageGroup,
+  UnassignedCoverageGroup,
+} from "@/shared/api/types";
 
 /** ⚠️ `enabled` — `useSecurityStats` dagi ayni sabab. */
 export const useCoverageReport = (enabled = true) =>
@@ -65,6 +69,15 @@ export const useCoverageMahallas = (enabled: boolean) =>
  * yo'q odam 403 oladi va bu yerda tekshirish kerak emas. Tugma
  * baribir yashiriladi (`can()`), lekin bu faqat qulaylik.
  */
+export const useCoverageUnassigned = (enabled: boolean) =>
+  useQuery({
+    queryKey: queryKeys.reports.coverageUnassigned(),
+    queryFn: () =>
+      api.get<UnassignedCoverageGroup[]>("/reports/coverage/unassigned"),
+    enabled,
+    staleTime: 60_000,
+  });
+
 export const useExportCoverage = () =>
   useMutation({
     mutationFn: async (kind: "coverage" | "unassigned-groups") => {

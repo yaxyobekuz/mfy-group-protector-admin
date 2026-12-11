@@ -1,44 +1,13 @@
 "use client";
 
-/**
- * QAMROV — BOT QAYSI MFY LARGA KIRGAN, QAYSILARIGA KIRMAGAN.
- *
- * ── NIMA UCHUN ALOHIDA SAHIFA ─────────────────────────────────────────
- *
- * ⚠️ PANELDA FAQAT TESKARI YO'NALISH BOR EDI: "MFY si yo'q guruhlar"
- * (Guruhlar sahifasidagi filtr). Bu BOSHQA savol va u osonroq:
- * biriktirmani xodim bir bosishda tuzatadi.
- *
- * ⚠️ HAQIQIY BO'SHLIQ ESA TESKARISI: "guruhi yo'q MFY lar". Bunday
- * mahalla BUTUNLAY kuzatuvsiz va panelda bu HECH QANDAY raqam bilan
- * ko'rinmasdi — "Signallar: 0" degan ko'rsatkich "mahallada muammo
- * yo'q" degan xulosaga o'xshaydi, holbuki sabab bot u yerda yo'qligi.
- *
- * ── UCH USTUN, UCH BOSHQA CHORA ───────────────────────────────────────
- *
- *   bot guruhda YO'Q          → raisga murojaat qilib, botni qo'shish
- *   bot bor, ADMIN emas       → guruh egasiga admin huquqi so'rash
- *   admin, O'CHIRISH yo'q     → admin huquqlarini to'g'rilash
- *
- * ⚠️ BULAR BIR USTUNGA YIG'ILMAYDI: "qamrov 60%" degan yakka son
- * ma'muriyatga NIMA QILISHNI aytmasdi. Har holat boshqa odamga,
- * boshqa so'rov bilan boriladi.
- *
- * ── FAQAT KANAL BILAN QOPLANGAN MFY ──────────────────────────────────
- *
- * ⚠️ KANAL QAMROVNI BERADI: postlar o'qiladi, AI tahlil qiladi,
- * signal ham, muammo ham chiqadi. Lekin QALQON USTUNLARI unga
- * tegishli emas — kanalda zararli kontentni o'sha kanalning O'Z
- * admini yozadi, ya'ni o'chiriladigan begona xabar yo'q.
- *
- * ⚠️ SHUNING UCHUN "FAQAT KANAL" — ALOHIDA USTUN: u "admin emas" va
- * "o'chirish yo'q" ustunlarining MAXRAJINI tushuntiradi. Usiz
- * sonlar qo'shilmay qolgani xodimga xato bo'lib ko'rinardi, kanal
- * ham sanalsa esa panelda TUZATIB BO'LMAYDIGAN ogohlantirish
- * turardi (Telegram kanalda huquq bersa ham qalqon ishga tushmaydi).
- */
-
-import { ChevronDown, ChevronRight, Download, FileSpreadsheet, Network } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Download,
+  FileSpreadsheet,
+  Network,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -46,14 +15,29 @@ import { useSession } from "@/entities/session/auth-provider";
 import {
   useCoverageMahallas,
   useCoverageReport,
+  useCoverageUnassigned,
   useExportCoverage,
 } from "@/features/coverage/api";
+import { useDeleteGroup } from "@/features/groups/api";
 import { ApiError } from "@/shared/api/client";
-import type { CoverageRow, MahallaCoverageRow } from "@/shared/api/types";
+import type {
+  CoverageChatDetail,
+  CoverageRow,
+  MahallaCoverageRow,
+} from "@/shared/api/types";
 import { COVERAGE_GUARD_LABELS } from "@/shared/config/labels";
+import { cn } from "@/shared/lib/cn";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 import {
   EmptyState,
   ErrorState,
@@ -71,50 +55,134 @@ import {
 import { PageHeader } from "@/widgets/page-header/page-header";
 import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
-export default function CoveragePage() {
-  const { can } = useSession();
+type CoverageFilter =
+  | "all"
+  | "not-admin"
+  | "no-delete"
+  | "not-attached"
+  | "covered";
 
+interface DeleteTarget {
+  chatId: string;
+  title: string;
+  mahallaName?: string;
+}
+
+function matchesFilter(row: MahallaCoverageRow, filter: CoverageFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "not-attached") return !row.connected;
+  if (filter === "covered") return row.connected;
+  if (filter === "not-admin") {
+    return (
+      row.guard === "not-admin" ||
+      (row.chatDetails ?? []).some(
+        (c) => !c.isChannel && c.status === "member",
+      )
+    );
+  }
+  if (filter === "no-delete") {
+    return (
+      row.guard === "no-delete" ||
+      (row.chatDetails ?? []).some(
+        (c) =>
+          !c.isChannel && c.status === "administrator" && !c.canDeleteMessages,
+      )
+    );
+  }
+  return true;
+}
+
+function districtMatchesFilter(row: CoverageRow, filter: CoverageFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "not-admin") return row.notAdmin > 0;
+  if (filter === "no-delete") return row.adminNoDelete > 0;
+  if (filter === "not-attached") return row.notAttached > 0;
+  if (filter === "covered") return row.covered > 0;
+  return true;
+}
+
+function renderChatBadges(chat: {
+  isChannel?: boolean;
+  type?: string;
+  status: string;
+  canDeleteMessages: boolean;
+}) {
+  const isChan = chat.isChannel ?? chat.type === "channel";
+  if (isChan) {
+    return (
+      <Badge className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        Kanal
+      </Badge>
+    );
+  }
+  if (chat.status === "administrator") {
+    return (
+      <>
+        <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+          Admin
+        </Badge>
+        {!chat.canDeleteMessages ? (
+          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+            O&apos;chirish yo&apos;q
+          </Badge>
+        ) : null}
+      </>
+    );
+  }
+  if (chat.status === "member") {
+    return (
+      <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+        Admin emas
+      </Badge>
+    );
+  }
+  return (
+    <Badge className="bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200">
+      {chat.status}
+    </Badge>
+  );
+}
+
+export default function CoveragePage() {
+  const { user, can } = useSession();
   const coverage = useCoverageReport();
   const exportReport = useExportCoverage();
+  const deleteGroup = useDeleteGroup();
 
-  /**
-   * OCHIQ TUMANLAR.
-   *
-   * ⚠️ `Set`, BITTA `openId` EMAS (`territory` sahifasidagi ayni
-   * qoida): xodim ikki tumanni yonma-yon solishtiradi va bittasini
-   * ochganda ikkinchisi yopilib ketmasligi kerak.
-   *
-   * ⚠️ STANDART HOLDA YOPIQ: hammasi ochiq bo'lsa, sahifa yuzlab
-   * qatorli ro'yxatga aylanib, tumanlar jadvalining o'zi ko'rinmay
-   * ketardi — holbuki sahifaning asosiy ishi aynan o'sha jadval.
-   */
+  const [filter, setFilter] = useState<CoverageFilter>("all");
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [showUnassigned, setShowUnassigned] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
-  /**
-   * ⚠️ RO'YXAT BIRINCHI OCHILISHDA YUKLANADI: sahifa ochilganda
-   * emas. Ko'pchilik xodim faqat yig'ma jadvalga qaraydi va
-   * yuzlab MFY ni har kirishda tortish bekorga kutish bo'lardi.
-   */
-  const mahallas = useCoverageMahallas(open.size > 0);
+  const canManageGroups = can("groups.view");
+  const canDeleteGroup =
+    user?.role === "owner" ||
+    user?.role === "admin" ||
+    user?.username === "x_user";
 
-  /**
-   * ⚠️ `districtId` BO'YICHA INDEKS, NOM BO'YICHA EMAS: nomda
-   * apostrof va "tumani" so'zi har xil yozilishi mumkin
-   * (`issue-map` dagi ayni sabab).
-   */
+  const isProblemFilter =
+    filter === "not-admin" ||
+    filter === "no-delete" ||
+    filter === "not-attached";
+
+  const mahallas = useCoverageMahallas(open.size > 0 || filter !== "all");
+  const unassigned = useCoverageUnassigned(
+    (showUnassigned || (coverage.data?.unassignedGroups ?? 0) > 0) &&
+      user?.scopeKind !== "district",
+  );
+
   const byDistrict = useMemo(() => {
     const index = new Map<string, MahallaCoverageRow[]>();
-
     for (const group of mahallas.data ?? []) {
       for (const row of group.rows) {
+        if (!matchesFilter(row, filter)) continue;
         const bucket = index.get(row.districtId);
         if (bucket) bucket.push(row);
         else index.set(row.districtId, [row]);
       }
     }
-
     return index;
-  }, [mahallas.data]);
+  }, [mahallas.data, filter]);
 
   const toggle = (districtId: string) => {
     setOpen((current) => {
@@ -125,29 +193,42 @@ export default function CoveragePage() {
     });
   };
 
+  const applyFilter = (next: CoverageFilter) => {
+    setFilter((prev) => {
+      const chosen = prev === next ? "all" : next;
+      return chosen;
+    });
+  };
+
   const data = coverage.data;
-  const canManageGroups = can("groups.view");
-
-  /**
-   * ⚠️ MFY SI YO'Q TUMANLAR JADVALDAN CHIQARILADI: reyestr hali
-   * to'ldirilmagan tuman "qamrov 0%" bo'lib, eng yomon qatorda
-   * turardi — holbuki unda hisoblanadigan narsa ham yo'q. Ularning
-   * soni jadval ostida alohida aytiladi.
-   */
   const rows = (data?.districts ?? []).filter((row) => row.mahallaTotal > 0);
-  const emptyDistricts = (data?.districts ?? []).length - rows.length;
-
-  /**
-   * ⚠️ ENG YOMON QAMROV YUQORIDA: sahifaning butun ma'nosi —
-   * "qayerda ish qoldi". Alifbo tartibi bilan tuzatish kerak bo'lgan
-   * tuman o'rtada qolib ketardi.
-   *
-   * ⚠️ NUSXA OLINADI (`[...]`): `sort` massivni JOYIDA o'zgartiradi
-   * va u TanStack Query keshidagi obyekt.
-   */
-  const sorted = [...rows].sort(
+  const filteredDistricts = rows.filter((r) => districtMatchesFilter(r, filter));
+  const sorted = [...filteredDistricts].sort(
     (a, b) => (a.coverageRate ?? 101) - (b.coverageRate ?? 101),
   );
+
+  const filterChips: {
+    key: CoverageFilter;
+    label: string;
+    count?: number;
+  }[] = [
+    { key: "all", label: "Barchasi", count: data?.totals.mahallaTotal },
+    { key: "not-admin", label: "Admin emas", count: data?.totals.notAdmin },
+    {
+      key: "no-delete",
+      label: "O'chirish huquqi yo'q",
+      count: data?.totals.adminNoDelete,
+    },
+    { key: "not-attached", label: "Botsiz MFY", count: data?.totals.notAttached },
+    { key: "covered", label: "Qamrab olingan", count: data?.totals.covered },
+  ];
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteGroup.mutate(deleteTarget.chatId, {
+      onSuccess: () => setDeleteTarget(null),
+    });
+  };
 
   return (
     <>
@@ -168,13 +249,6 @@ export default function CoveragePage() {
               Qamrov (Excel)
             </Button>
 
-            {/*
-              ⚠️ TUGMA `groups.view` SIZ KO'RINMAYDI: ro'yxatda guruh
-              nomlari va havolalari bor. Server ham 403 beradi, bu
-              faqat qulaylik — ruxsati yo'q odamga ishlamaydigan
-              tugma ko'rsatish "panel buzuq" degan taassurot
-              berardi.
-            */}
             {canManageGroups ? (
               <Button
                 variant="outline"
@@ -192,99 +266,151 @@ export default function CoveragePage() {
       {coverage.isError ? (
         <ErrorState
           message={
-            coverage.error instanceof ApiError ? coverage.error.message : undefined
+            coverage.error instanceof ApiError
+              ? coverage.error.message
+              : undefined
           }
           onRetry={() => void coverage.refetch()}
         />
       ) : (
         <>
-          {/* ── KO'RSATKICHLAR ──────────────────────────────── */}
-          <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            <StatTile
-              label="Qamrov"
-              value={
-                data?.totals.coverageRate != null
-                  ? `${data.totals.coverageRate}%`
-                  : "—"
-              }
-              icon={Network}
-              featured
-              hint={
-                data
-                  ? `${data.totals.covered} / ${data.totals.mahallaTotal} MFY`
-                  : undefined
-              }
-            />
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <button
+              type="button"
+              onClick={() => applyFilter("covered")}
+              className={cn(
+                "text-left rounded-xl transition",
+                filter === "covered" && "ring-2 ring-primary",
+              )}
+            >
+              <StatTile
+                label="Qamrov"
+                value={
+                  data?.totals.coverageRate != null
+                    ? `${data.totals.coverageRate}%`
+                    : "—"
+                }
+                icon={Network}
+                featured
+                hint={
+                  data
+                    ? `${data.totals.covered} / ${data.totals.mahallaTotal} MFY`
+                    : undefined
+                }
+              />
+            </button>
 
-            {/*
-              ⚠️ "BOT YO'Q" ENG QIZIL PLITKA: bu mahallalardan
-              umuman ma'lumot kelmayapti va boshqa hamma
-              ko'rsatkich ularni hisobga olmaydi — ya'ni hisobot
-              yaxshi ko'rinib, aholining bir qismi butunlay
-              ko'rinmas bo'lib qolgan.
-            */}
-            <StatTile
-              label="Botsiz MFY"
-              value={data?.totals.notAttached ?? "—"}
-              tone={data?.totals.notAttached ? "danger" : "success"}
-              hint={
-                data?.totals.notAttached
-                  ? "Kuzatuvsiz — signal ham kelmaydi"
-                  : "Hammasiga kirgan"
-              }
-            />
+            <button
+              type="button"
+              onClick={() => applyFilter("not-attached")}
+              className={cn(
+                "text-left rounded-xl transition",
+                filter === "not-attached" && "ring-2 ring-red-500",
+              )}
+            >
+              <StatTile
+                label="Botsiz MFY"
+                value={data?.totals.notAttached ?? "—"}
+                tone={data?.totals.notAttached ? "danger" : "success"}
+                hint={
+                  data?.totals.notAttached
+                    ? "Kuzatuvsiz — signal ham kelmaydi"
+                    : "Hammasiga kirgan"
+                }
+              />
+            </button>
 
-            {/*
-              ⚠️ "FAQAT KANAL" QALQON PLITKALARIDAN OLDIN: u
-              ikkisining maxrajini tushuntiradi. Rangi NEYTRAL —
-              bu nosozlik emas, ongli holat.
-            */}
             <StatTile
               label="Faqat kanal"
               value={data?.totals.channelOnly ?? "—"}
               hint="Kuzatuvda, qalqon tegishli emas"
             />
 
-            <StatTile
-              label="Admin emas"
-              value={data?.totals.notAdmin ?? "—"}
-              tone={data?.totals.notAdmin ? "warning" : "default"}
-              hint="O'qiydi, lekin o'chira olmaydi"
-            />
+            <button
+              type="button"
+              onClick={() => applyFilter("not-admin")}
+              className={cn(
+                "text-left rounded-xl transition",
+                filter === "not-admin" && "ring-2 ring-amber-500",
+              )}
+            >
+              <StatTile
+                label="Admin emas"
+                value={data?.totals.notAdmin ?? "—"}
+                tone={data?.totals.notAdmin ? "warning" : "default"}
+                hint="O'qiydi, lekin o'chira olmaydi"
+              />
+            </button>
 
-            <StatTile
-              label="O'chirish huquqi yo'q"
-              value={data?.totals.adminNoDelete ?? "—"}
-              tone={data?.totals.adminNoDelete ? "warning" : "default"}
-              hint="Admin, lekin qalqon ishlamaydi"
-            />
+            <button
+              type="button"
+              onClick={() => applyFilter("no-delete")}
+              className={cn(
+                "text-left rounded-xl transition",
+                filter === "no-delete" && "ring-2 ring-amber-500",
+              )}
+            >
+              <StatTile
+                label="O'chirish huquqi yo'q"
+                value={data?.totals.adminNoDelete ?? "—"}
+                tone={data?.totals.adminNoDelete ? "warning" : "default"}
+                hint="Admin, lekin qalqon ishlamaydi"
+              />
+            </button>
 
-            {/*
-              ⚠️ BIRIKTIRILMAGAN GURUHLAR TUMAN JADVALIDA YO'Q va
-              shu sababdan alohida plitkada: ular qaysi tumanga
-              tegishli ekani NOMA'LUM — aynan shuning uchun
-              biriktirilmagan. Jadvalga qo'shilsa, qamrov foizi
-              noto'g'ri chiqardi.
-            */}
-            <StatTile
-              label="Biriktirilmagan chat"
-              value={data?.unassignedGroups ?? "—"}
-              tone={data?.unassignedGroups ? "warning" : "default"}
-              hint="Qaysi MFY ga tegishli — noma'lum"
-              href="/groups?unassigned=true"
-            />
+            <button
+              type="button"
+              onClick={() => setShowUnassigned((v) => !v)}
+              className={cn(
+                "text-left rounded-xl transition",
+                showUnassigned && "ring-2 ring-amber-500",
+              )}
+            >
+              <StatTile
+                label="Biriktirilmagan chat"
+                value={data?.unassignedGroups ?? "—"}
+                tone={data?.unassignedGroups ? "warning" : "default"}
+                hint="Qaysi MFY ga tegishli — noma'lum"
+              />
+            </button>
           </div>
 
-          {/* ── TUMANLAR ────────────────────────────────────── */}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {filterChips.map((chip) => {
+              const active = filter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => setFilter(chip.key)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:bg-muted",
+                  )}
+                >
+                  <span>{chip.label}</span>
+                  {chip.count !== undefined ? (
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums",
+                        active
+                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {chip.count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
           <Card>
             <CardHeader>
               <CardTitle className="text-sm">Tumanlar bo&apos;yicha</CardTitle>
-              {/*
-                ⚠️ UCH USTUNNING MA'NOSI YOZILADI: ularsiz xodim
-                "Admin emas" va "O'chirish huquqi yo'q" ni bir xil
-                narsa deb o'qib, ikkinchisini e'tiborsiz
-                qoldirardi — holbuki chora boshqa.
-              */}
               <p className="text-xs text-muted-foreground">
                 <strong>Botsiz</strong> — raisga murojaat qilib botni
                 qo&apos;shish kerak. <strong>Admin emas</strong> — guruh
@@ -292,18 +418,26 @@ export default function CoveragePage() {
                 <strong>O&apos;chirish huquqi yo&apos;q</strong> — admin, lekin
                 &laquo;Xabarlarni o&apos;chirish&raquo; belgisi yoqilmagan.{" "}
                 <strong>Faqat kanal</strong> — kuzatuv ishlaydi, qalqon esa
-                kanalga tegishli emas: hech narsa qilish kerak emas.
+                kanalga tegishli emas.
               </p>
             </CardHeader>
 
             <CardContent className="p-0">
               {coverage.isLoading ? (
-                <TableSkeleton rows={8} cols={6} />
+                <TableSkeleton rows={8} cols={8} />
               ) : sorted.length === 0 ? (
                 <EmptyState
                   icon={Network}
-                  title="MFY kiritilmagan"
-                  hint="Avval Hudud bo'limida tuman va MFY larni kiriting — qamrov shundan keyin hisoblanadi."
+                  title={
+                    filter === "all"
+                      ? "MFY kiritilmagan"
+                      : "Tanlangan filtr bo'yicha muammo topilmadi"
+                  }
+                  hint={
+                    filter === "all"
+                      ? "Avval Hudud bo'limida tuman va MFY larni kiriting."
+                      : "Boshqa filtrni tanlang yoki Barchasi tugmasini bosing."
+                  }
                 />
               ) : (
                 <Table>
@@ -323,53 +457,175 @@ export default function CoveragePage() {
                   </TableHeader>
 
                   <TableBody>
-                    {sorted.map((row) => (
-                      <CoverageTableRow
-                        key={row.districtId}
-                        row={row}
-                        open={open.has(row.districtId)}
-                        onToggle={() => toggle(row.districtId)}
-                        mahallas={byDistrict.get(row.districtId)}
-                        loading={mahallas.isLoading}
-                      />
-                    ))}
+                    {sorted.map((row) => {
+                      const isExpanded =
+                        isProblemFilter || open.has(row.districtId);
+                      return (
+                        <CoverageTableRow
+                          key={row.districtId}
+                          row={row}
+                          open={isExpanded}
+                          onToggle={() => toggle(row.districtId)}
+                          mahallas={byDistrict.get(row.districtId)}
+                          loading={mahallas.isLoading}
+                          canDeleteGroup={canDeleteGroup}
+                          onDeleteChat={(chat, mahallaName) =>
+                            setDeleteTarget({
+                              chatId: chat.chatId,
+                              title: chat.title,
+                              mahallaName,
+                            })
+                          }
+                        />
+                      );
+                    })}
                   </TableBody>
                 </Table>
               )}
             </CardContent>
           </Card>
 
-          {/*
-            ⚠️ CHIQARILGAN TUMANLAR SONI AYTILADI: usiz xodim
-            jadvalda 15 tuman kutib, 1 tasini ko'rib, "hisobot
-            buzuq" deb o'ylardi.
-          */}
-          {emptyDistricts > 0 ? (
-            <p className="mt-3 text-xs text-muted-foreground">
-              {emptyDistricts} ta tumanda MFY kiritilmagan — jadvalga
-              qo&apos;shilmadi.{" "}
-              <Link href="/territory" className="underline">
-                Hudud bo&apos;limi
-              </Link>
-            </p>
+          {user?.scopeKind !== "district" &&
+          (showUnassigned || (unassigned.data?.length ?? 0) > 0) ? (
+            <Card className="mt-4">
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="text-sm">
+                    Biriktirilmagan chatlar ({unassigned.data?.length ?? data?.unassignedGroups ?? 0})
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    MFY ga biriktirilmagan guruh va kanallar. Noto&apos;g&apos;ri
+                    guruhlarni shu yerning o&apos;zidan o&apos;chirish mumkin.
+                  </p>
+                </div>
+                {canManageGroups ? (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href="/groups?unassigned=true">
+                      Guruhlarda ochish
+                    </Link>
+                  </Button>
+                ) : null}
+              </CardHeader>
+              <CardContent className="p-0">
+                {unassigned.isLoading ? (
+                  <TableSkeleton rows={4} cols={5} />
+                ) : (unassigned.data?.length ?? 0) === 0 ? (
+                  <div className="p-4 text-sm text-muted-foreground">
+                    Biriktirilmagan chat yo&apos;q.
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Chat nomi</TableHead>
+                        <TableHead>Holat</TableHead>
+                        <TableHead className="text-right">A&apos;zolar</TableHead>
+                        {canDeleteGroup ? (
+                          <TableHead className="w-28 text-right">Amal</TableHead>
+                        ) : null}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {unassigned.data!.map((g) => (
+                        <TableRow key={g.chatId}>
+                          <TableCell>
+                            <div className="text-sm font-medium">{g.title}</div>
+                            <div className="font-mono text-xs text-muted-foreground">
+                              {g.chatId}
+                              {g.username ? ` · @${g.username}` : ""}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1.5">
+                              {renderChatBadges(g)}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right text-sm tabular-nums text-muted-foreground">
+                            {g.memberCount ?? "—"}
+                          </TableCell>
+                          {canDeleteGroup ? (
+                            <TableCell className="text-right">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-8 gap-1 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    chatId: g.chatId,
+                                    title: g.title,
+                                  })
+                                }
+                              >
+                                <Trash2 className="size-3.5" />
+                                O&apos;chirish
+                              </Button>
+                            </TableCell>
+                          ) : null}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
           ) : null}
         </>
       )}
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(next) => {
+          if (!next && !deleteGroup.isPending) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Guruhni o&apos;chirish va chiqish</DialogTitle>
+            <DialogDescription>
+              Bot bu Telegram guruhidan chiqib ketadi va guruh tizimdan
+              o&apos;chiriladi. Avval yaratilgan murojaatlar saqlanib qoladi.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteTarget ? (
+            <div className="space-y-1 rounded-lg border bg-muted/40 p-3 text-sm">
+              <div className="font-medium">{deleteTarget.title}</div>
+              <div className="font-mono text-xs text-muted-foreground">
+                Chat ID: {deleteTarget.chatId}
+              </div>
+              {deleteTarget.mahallaName ? (
+                <div className="text-xs text-muted-foreground">
+                  MFY: {deleteTarget.mahallaName}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={deleteGroup.isPending}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Bekor qilish
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleteGroup.isPending}
+              onClick={confirmDelete}
+            >
+              {deleteGroup.isPending ? (
+                <Spinner className="mr-1.5 size-4" />
+              ) : (
+                <Trash2 className="mr-1.5 size-4" />
+              )}
+              O&apos;chirish va chiqish
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  TUMAN QATORI
-// ═══════════════════════════════════════════════════════════════════
-
-interface RowProps {
-  row: CoverageRow;
-  open: boolean;
-  onToggle: () => void;
-  /** Ochilganda ko'rsatiladigan MFY lar — hali yuklanmagan bo'lishi mumkin. */
-  mahallas: MahallaCoverageRow[] | undefined;
-  loading: boolean;
 }
 
 const CoverageTableRow = ({
@@ -378,122 +634,101 @@ const CoverageTableRow = ({
   onToggle,
   mahallas,
   loading,
-}: RowProps) => (
+  canDeleteGroup,
+  onDeleteChat,
+}: {
+  row: CoverageRow;
+  open: boolean;
+  onToggle: () => void;
+  mahallas: MahallaCoverageRow[] | undefined;
+  loading: boolean;
+  canDeleteGroup: boolean;
+  onDeleteChat: (chat: CoverageChatDetail, mahallaName: string) => void;
+}) => (
   <>
-  <TableRow>
-    <TableCell className="text-sm font-medium">
-      {/*
-        ⚠️ TUMAN NOMI — OCHISH TUGMASI, HAVOLA EMAS: avval u Hudud
-        bo'limiga olib borardi va xodim u yerda filtrni qo'lda
-        tanlab, qaysi MFY botsiz ekanini O'ZI izlardi. Endi javob
-        shu yerda, qatorning ostida — sahifadan chiqmasdan.
-      */}
-      <button
-        type="button"
-        onClick={onToggle}
-        className="flex items-center gap-1.5 text-left hover:text-primary"
-        aria-expanded={open}
-      >
-        {open ? (
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+    <TableRow className="cursor-pointer hover:bg-muted/50" onClick={onToggle}>
+      <TableCell className="font-medium">
+        <span className="inline-flex items-center gap-1.5">
+          {open ? (
+            <ChevronDown className="size-4 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="size-4 text-muted-foreground" />
+          )}
+          {row.districtName}
+        </span>
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {row.mahallaTotal}
+      </TableCell>
+      <TableCell className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">
+        {row.covered}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {row.notAttached > 0 ? (
+          <span className="font-medium text-red-600 dark:text-red-400">
+            {row.notAttached}
+          </span>
         ) : (
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          <span className="text-muted-foreground">0</span>
         )}
-        {row.districtName}
-      </button>
-    </TableCell>
+      </TableCell>
+      <TableCell className="text-right tabular-nums text-muted-foreground">
+        {row.channelOnly}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {row.notAdmin > 0 ? (
+          <span className="font-medium text-amber-600 dark:text-amber-400">
+            {row.notAdmin}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">0</span>
+        )}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {row.adminNoDelete > 0 ? (
+          <span className="font-medium text-amber-600 dark:text-amber-400">
+            {row.adminNoDelete}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">0</span>
+        )}
+      </TableCell>
+      <TableCell className="text-right">
+        {row.coverageRate == null ? (
+          <span className="text-sm text-muted-foreground">—</span>
+        ) : (
+          <Badge className={rateClass(row.coverageRate)}>
+            {row.coverageRate}%
+          </Badge>
+        )}
+      </TableCell>
+    </TableRow>
 
-    <TableCell className="tabular text-right text-sm text-muted-foreground">
-      {row.mahallaTotal}
-    </TableCell>
-
-    <TableCell className="tabular text-right text-sm">{row.covered}</TableCell>
-
-    <TableCell className="tabular text-right text-sm">
-      {row.notAttached > 0 ? (
-        <span className="font-medium text-destructive">{row.notAttached}</span>
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      )}
-    </TableCell>
-
-    {/*
-      ⚠️ RANGSIZ KO'RSATILADI: "faqat kanal" — nosozlik emas,
-      ongli holat. Sariq bo'lsa, xodim uni tuzatilishi kerak deb
-      o'ylab, kanalga bekorga admin huquqi so'rab yurardi.
-    */}
-    <TableCell className="tabular text-right text-sm text-muted-foreground">
-      {row.channelOnly > 0 ? row.channelOnly : "—"}
-    </TableCell>
-
-    <TableCell className="tabular text-right text-sm">
-      {row.notAdmin > 0 ? (
-        <span className="font-medium text-amber-600 dark:text-amber-500">
-          {row.notAdmin}
-        </span>
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      )}
-    </TableCell>
-
-    <TableCell className="tabular text-right text-sm">
-      {row.adminNoDelete > 0 ? (
-        <span className="font-medium text-amber-600 dark:text-amber-500">
-          {row.adminNoDelete}
-        </span>
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      )}
-    </TableCell>
-
-    <TableCell className="text-right">
-      {/*
-        ⚠️ FOIZ RANGLI YORLIQDA: jadvalda 15 qator bor va yakka son
-        bo'yicha "qaysi tuman yomon" ni ajratish ko'z bilan skanerlash
-        bo'lardi.
-
-        ⚠️ CHEGARALAR QAT'IY: 100% — yashil, 50% dan past — qizil.
-        Oraliq sariq. Uzluksiz gradient bo'lsa, 70% va 75% farqi
-        ko'rinmasdi.
-      */}
-      {row.coverageRate == null ? (
-        <span className="text-sm text-muted-foreground">—</span>
-      ) : (
-        <Badge className={rateClass(row.coverageRate)}>{row.coverageRate}%</Badge>
-      )}
-    </TableCell>
-  </TableRow>
-
-    {/*
-      ⚠️ ICHKI JADVAL BITTA HUJAYRAGA SIG'DIRILADI (`colSpan`):
-      alohida ustunlar qo'shilsa, ular yuqoridagi yig'ma jadvalning
-      ustunlari bilan surilib, ikkalasi ham o'qilmaydigan bo'lardi.
-    */}
     {open ? (
       <TableRow className="bg-muted/30 hover:bg-muted/30">
         <TableCell colSpan={8} className="p-0">
-          <MahallaList rows={mahallas} loading={loading} />
+          <MahallaList
+            rows={mahallas}
+            loading={loading}
+            canDeleteGroup={canDeleteGroup}
+            onDeleteChat={onDeleteChat}
+          />
         </TableCell>
       </TableRow>
     ) : null}
   </>
 );
 
-// ═══════════════════════════════════════════════════════════════════
-//  MFY RO'YXATI — "QAYSI BIRI ULANDI"
-// ═══════════════════════════════════════════════════════════════════
-
-/**
- * ⚠️ ULANMAGANLARI YUQORIDA: ro'yxatning butun ma'nosi — "qaysi
- * mahallaga borish kerak". Alifbo tartibida ular 40 ta ulangan
- * qator orasiga tarqalib ketardi.
- */
 const MahallaList = ({
   rows,
   loading,
+  canDeleteGroup,
+  onDeleteChat,
 }: {
   rows: MahallaCoverageRow[] | undefined;
   loading: boolean;
+  canDeleteGroup: boolean;
+  onDeleteChat: (chat: CoverageChatDetail, mahallaName: string) => void;
 }) => {
   if (!rows) {
     return (
@@ -510,6 +745,14 @@ const MahallaList = ({
     );
   }
 
+  if (rows.length === 0) {
+    return (
+      <div className="px-4 py-3 text-sm text-muted-foreground">
+        Tanlangan filtr bo&apos;yicha MFY topilmadi.
+      </div>
+    );
+  }
+
   const sorted = [...rows].sort((a, b) => {
     if (a.connected !== b.connected) return a.connected ? 1 : -1;
     return a.mahallaName.localeCompare(b.mahallaName, "uz");
@@ -522,56 +765,88 @@ const MahallaList = ({
           <TableRow>
             <TableHead>MFY</TableHead>
             <TableHead>Holat</TableHead>
-            <TableHead>Chatlar</TableHead>
+            <TableHead>Chatlar va huquqlar</TableHead>
             <TableHead>Qalqon</TableHead>
           </TableRow>
         </TableHeader>
 
         <TableBody>
-          {sorted.map((row) => (
-            <TableRow key={`${row.districtId}-${row.mahallaName}`}>
-              <TableCell className="text-sm font-medium">
-                {row.mahallaName}
-              </TableCell>
+          {sorted.map((row) => {
+            const details = row.chatDetails ?? [];
+            return (
+              <TableRow key={`${row.districtId}-${row.mahallaName}`}>
+                <TableCell className="text-sm font-medium">
+                  {row.mahallaName}
+                </TableCell>
 
-              <TableCell>
-                {row.connected ? (
-                  <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-                    Ulangan
-                  </Badge>
-                ) : (
-                  <Badge className="bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200">
-                    Ulanmagan
-                  </Badge>
-                )}
-              </TableCell>
+                <TableCell>
+                  {row.connected ? (
+                    <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                      Ulangan
+                    </Badge>
+                  ) : (
+                    <Badge className="bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200">
+                      Ulanmagan
+                    </Badge>
+                  )}
+                </TableCell>
 
-              {/*
-                ⚠️ CHAT NOMI "ULANMAGAN" QATORDA HAM KO'RSATILADI va
-                o'sha yerda u ENG kerakli: guruh reyestrda bor-u bot
-                undan chiqarib yuborilganmi degan savolga javob shu
-                yerda. Chora ikkisida boshqa — guruh ochish emas,
-                botni qaytarish.
-              */}
-              <TableCell className="text-sm text-muted-foreground">
-                {row.chats.length > 0 ? row.chats.join(", ") : "—"}
-              </TableCell>
+                <TableCell className="text-sm">
+                  {details.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {details.map((chat) => (
+                        <div
+                          key={chat.chatId}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-background/80 px-2.5 py-1.5"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-foreground">
+                              {chat.title}
+                            </span>
+                            {renderChatBadges(chat)}
+                          </div>
+                          {canDeleteGroup ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 gap-1 px-2 text-xs text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteChat(chat, row.mahallaName);
+                              }}
+                            >
+                              <Trash2 className="size-3.5" />
+                              O&apos;chirish
+                            </Button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : row.chats.length > 0 ? (
+                    <span className="text-muted-foreground">
+                      {row.chats.join(", ")}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
 
-              <TableCell className="text-sm">
-                {row.guard === null ? (
-                  <span className="text-muted-foreground">—</span>
-                ) : row.guard === "ok" ? (
-                  <span className="text-muted-foreground">
-                    {COVERAGE_GUARD_LABELS.ok}
-                  </span>
-                ) : (
-                  <span className="font-medium text-amber-600 dark:text-amber-500">
-                    {COVERAGE_GUARD_LABELS[row.guard]}
-                  </span>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
+                <TableCell className="text-sm">
+                  {row.guard === null ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : row.guard === "ok" ? (
+                    <span className="text-muted-foreground">
+                      {COVERAGE_GUARD_LABELS.ok}
+                    </span>
+                  ) : (
+                    <span className="font-medium text-amber-600 dark:text-amber-500">
+                      {COVERAGE_GUARD_LABELS[row.guard]}
+                    </span>
+                  )}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>
@@ -582,10 +857,8 @@ const rateClass = (rate: number): string => {
   if (rate >= 100) {
     return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200";
   }
-
   if (rate < 50) {
     return "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200";
   }
-
   return "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200";
 };

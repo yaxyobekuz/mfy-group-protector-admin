@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Clock,
   ExternalLink,
+  Lock,
   MapPin,
   MessageSquareWarning,
   Radio,
@@ -254,7 +255,7 @@ export default function ApprovalsPage() {
 
                     <p className="text-sm font-medium text-foreground">{signal.summary}</p>
 
-                    {signal.originalText ? (
+                    {signal.originalText && signal.originalText.trim().length > 0 ? (
                       <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
                         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                           Guruhdagi asl xabar
@@ -263,7 +264,11 @@ export default function ApprovalsPage() {
                           {signal.originalText}
                         </p>
                       </div>
-                    ) : null}
+                    ) : (
+                      <p className="text-xs italic text-muted-foreground">
+                        Asl xabar avvalgi 24 soatlik tozalashda arxivlangan (faqat AI qisqacha matni saqlangan)
+                      </p>
+                    )}
 
                     <div className="rounded-lg border border-amber-300/80 bg-amber-50/70 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/30">
                       <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
@@ -353,6 +358,42 @@ export default function ApprovalsPage() {
                     >
                       {issue.title}
                     </Link>
+
+                    {issue.body ? (
+                      <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                        {issue.body}
+                      </p>
+                    ) : null}
+
+                    {(() => {
+                      const meta = (issue.sourceMeta ?? {}) as Record<string, unknown>;
+                      const orig =
+                        typeof meta.originalText === "string" && meta.originalText.trim().length > 0
+                          ? meta.originalText
+                          : null;
+                      const isPriv =
+                        issue.source === "signal" &&
+                        (meta.isPrivateGroup === true ||
+                          !(typeof meta.groupUsername === "string" && meta.groupUsername.trim().length > 0));
+                      if (issue.source !== "signal" || !orig) return null;
+                      return (
+                        <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
+                          <div className="mb-1 flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              Guruhdagi asl xabar
+                            </span>
+                            {isPriv ? (
+                              <Badge className="gap-1 border border-border bg-background/80 text-[10px] font-normal text-muted-foreground">
+                                Yopiq guruh
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground/90">
+                            {orig}
+                          </p>
+                        </div>
+                      );
+                    })()}
 
                     <div className="rounded-lg border border-amber-300/80 bg-amber-50/70 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/30">
                       <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">

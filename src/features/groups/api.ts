@@ -225,6 +225,9 @@ export const useDeleteGroup = () => {
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.groups.all() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reports.coverage() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reports.coverageMahallas() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reports.coverageUnassigned() });
     },
 
     onError: (error) => {
