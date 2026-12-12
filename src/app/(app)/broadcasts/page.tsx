@@ -10,8 +10,8 @@ import { EmptyState } from "@/shared/ui/states";
 import { PageHeader } from "@/widgets/page-header/page-header";
 
 export default function BroadcastsPage() {
-  const { can } = useSession();
-  const isFullAdmin = can("broadcast.send");
+  const { user, can } = useSession();
+  const isFullAdmin = user?.role === "owner" || can("broadcast.send");
   const isDistrictOperator = !isFullAdmin && can("broadcast.district_remind");
 
   if (!isFullAdmin && !isDistrictOperator) {

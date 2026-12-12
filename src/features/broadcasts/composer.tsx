@@ -104,7 +104,7 @@ const formatBytes = (bytes: number): string => {
 
 export const BroadcastComposer = () => {
   const { user, can } = useSession();
-  const isFullAdmin = can("broadcast.send");
+  const isFullAdmin = user?.role === "owner" || can("broadcast.send");
   const isDistrictOperator = !isFullAdmin && can("broadcast.district_remind");
 
   const [audience, setAudience] = useState<BroadcastAudience>("groups");

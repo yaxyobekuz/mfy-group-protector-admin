@@ -772,6 +772,61 @@ export default function GroupsPage() {
       ) : null}
 
       <Dialog
+        open={Boolean(unbindTarget)}
+        onOpenChange={(open) => {
+          if (!open && !assignMahalla.isPending) setUnbindTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Guruhni MFYdan uzish</DialogTitle>
+            <DialogDescription>
+              «{unbindTarget?.title ?? ""}» guruhini «{unbindTarget?.mahalla?.name ?? ""}» MFYdan uzmoqchimisiz? Rasmiy guruh belgisi ham olib tashlanadi.
+            </DialogDescription>
+          </DialogHeader>
+
+          {unbindTarget ? (
+            <div className="space-y-1.5 rounded-lg border bg-muted/40 p-3 text-sm">
+              <div className="font-medium">{unbindTarget.title}</div>
+              <div className="font-mono text-xs text-muted-foreground">
+                Chat ID: {unbindTarget.chatId}
+              </div>
+              {unbindTarget.mahalla ? (
+                <div className="text-xs text-muted-foreground">
+                  MFY: {unbindTarget.mahalla.name} ({unbindTarget.mahalla.district.name})
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={assignMahalla.isPending}
+              onClick={() => setUnbindTarget(null)}
+            >
+              Bekor qilish
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={assignMahalla.isPending || !unbindTarget}
+              onClick={() => {
+                if (!unbindTarget) return;
+                assignMahalla.mutate(
+                  { chatId: unbindTarget.chatId, mahallaId: null },
+                  { onSuccess: () => setUnbindTarget(null) },
+                );
+              }}
+            >
+              {assignMahalla.isPending ? "Uzilmoqda..." : "Uzish"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
           if (!open && !deleteGroup.isPending) setDeleteTarget(null);
