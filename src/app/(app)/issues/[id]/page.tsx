@@ -40,8 +40,10 @@ import {
   useApproveIssueReject,
   useResolveIssue,
   useReturnIssueReject,
+  useUpdateIssueCategory,
   useUpdateIssueTerritory,
 } from "@/features/issues/api";
+import { useActiveCategories } from "@/features/issues/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
 import { useAllUsers } from "@/features/users/api";
 import { ApiError, fileUrl } from "@/shared/api/client";
@@ -100,6 +102,10 @@ export default function IssueDetailPage() {
   const reopen = useReopenIssue();
   const addComment = useAddComment();
   const updateTerritory = useUpdateIssueTerritory();
+  const updateCategory = useUpdateIssueCategory();
+  const categories = useActiveCategories();
+  const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const [autoAssignCategory, setAutoAssignCategory] = useState(true);
 
   const [resolution, setResolution] = useState("");
   const [commentBody, setCommentBody] = useState("");
@@ -1085,6 +1091,68 @@ export default function IssueDetailPage() {
                       ))}
                   </SelectContent>
                 </Select>
+
+                {user?.role !== "viewer" ? (
+                  <div className="space-y-2 border-t pt-3">
+                    <Label htmlFor="issue-category">Yo&apos;nalish</Label>
+                    <Select
+                      value={selectedCategoryId || data.category.id}
+                      onValueChange={setSelectedCategoryId}
+                      disabled={updateCategory.isPending}
+                    >
+                      <SelectTrigger id="issue-category">
+                        <SelectValue placeholder="Yo'nalish tanlang" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {data.category &&
+                        !(categories.data ?? []).some((c) => c.id === data.category.id) ? (
+                          <SelectItem value={data.category.id}>
+                            {data.category.name}
+                          </SelectItem>
+                        ) : null}
+                        {(categories.data ?? []).map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        className="size-3.5 rounded border"
+                        checked={autoAssignCategory}
+                        onChange={(e) => setAutoAssignCategory(e.target.checked)}
+                      />
+                      Ijrochini avtomatik almashtirish
+                    </label>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      disabled={
+                        updateCategory.isPending ||
+                        !selectedCategoryId ||
+                        selectedCategoryId === data.category.id
+                      }
+                      onClick={() =>
+                        updateCategory.mutate(
+                          {
+                            id: data.id,
+                            categoryId: selectedCategoryId,
+                            autoAssign: autoAssignCategory,
+                          },
+                          {
+                            onSuccess: () => setSelectedCategoryId(""),
+                          },
+                        )
+                      }
+                    >
+                      {updateCategory.isPending ? "Saqlanmoqda..." : "Yo'nalishni saqlash"}
+                    </Button>
+                  </div>
+                ) : null}
 
                 <div className="space-y-1.5">
                   <Label htmlFor="due">Muddat</Label>

@@ -116,7 +116,7 @@ export const OverviewTab = () => {
 
   const issueStats = useIssueStats();
   const signalCounts = useSignalCounts();
-  const groupStats = useGroupStats();
+  const groupStats = useGroupStats(can("groups.view"));
 
   const daily = useDailyReport(days);
   const compare = useDailyReport(COMPARE_DAYS);

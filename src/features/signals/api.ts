@@ -17,7 +17,7 @@ import type {
 } from "@/shared/api/types";
 
 export interface SignalFilters {
-  status?: SignalStatus;
+  status?: SignalStatus | "all";
   kind?: SignalKind;
   severity?: SignalSeverity;
   categoryId?: string;
@@ -130,6 +130,10 @@ export const useAttachSignal = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
     },
     onError: (error) => {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.signals.counts() });
+      }
       toast.error(
         error instanceof ApiError ? error.message : "Biriktirib bo'lmadi",
       );
@@ -155,6 +159,10 @@ export const useDismissSignal = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
     },
     onError: (error) => {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.signals.counts() });
+      }
       toast.error(error instanceof ApiError ? error.message : "Amal bajarilmadi");
     },
   });

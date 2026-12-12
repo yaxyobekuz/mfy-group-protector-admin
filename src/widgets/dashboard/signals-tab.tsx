@@ -61,7 +61,7 @@ export const SignalsTab = () => {
   const counts = useSignalCounts();
   const status = useSignalStatus();
   const runAnalysis = useRunAnalysis();
-  const groupStats = useGroupStats();
+  const groupStats = useGroupStats(can("groups.view"));
   const coverage = useCoverageReport(can("reports.view"));
 
   /**

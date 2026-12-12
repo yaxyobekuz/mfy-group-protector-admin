@@ -161,7 +161,7 @@ export default function RatingPage() {
     canReports && tab !== "citizens",
   );
 
-  const citizenRating = useRating(citizenFilters);
+  const citizenRating = useRating(citizenFilters, canCitizens);
   const districts = useDistricts();
 
   if (!canReports && !canCitizens) {

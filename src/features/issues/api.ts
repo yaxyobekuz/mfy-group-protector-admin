@@ -310,6 +310,30 @@ export const useApproveIssueReject = () => {
   });
 };
 
+export const useUpdateIssueCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { id: string; categoryId: string; autoAssign?: boolean }) =>
+      api.patch(`/issues/${input.id}/category`, {
+        categoryId: input.categoryId,
+        autoAssign: input.autoAssign ?? true,
+      }),
+    onSuccess: () => {
+      toast.success("Yo'nalish yangilandi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reports.all() });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Yo'nalishni o'zgartirib bo'lmadi",
+      );
+    },
+  });
+};
+
 export const useReturnIssueReject = () => {
   const queryClient = useQueryClient();
 

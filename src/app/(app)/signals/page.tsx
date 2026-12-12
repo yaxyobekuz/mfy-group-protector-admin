@@ -57,7 +57,7 @@ export default function SignalsPage() {
   const primaryAssignedCategoryId = assignedCategoryIds[0];
 
   const [filters, setFilters] = useState<SignalFilters>(() => ({
-    status: (searchParams.get("status") as SignalStatus | null) ?? "new",
+    status: (searchParams.get("status") as SignalStatus | "all" | null) ?? "new",
     severity: (searchParams.get("severity") as SignalSeverity | null) ?? undefined,
     districtId: searchParams.get("districtId") ?? undefined,
     categoryId: searchParams.get("categoryId") ?? undefined,
@@ -215,9 +215,9 @@ export default function SignalsPage() {
         />
 
         <Select
-          value={filters.status ?? ALL}
+          value={!filters.status || filters.status === "all" ? ALL : filters.status}
           onValueChange={(value) =>
-            patch({ status: value === ALL ? undefined : (value as SignalStatus) })
+            patch({ status: value === ALL ? "all" : (value as SignalStatus) })
           }
         >
           <SelectTrigger>
@@ -428,6 +428,11 @@ export default function SignalsPage() {
         onSubmit={(input) =>
           attach.mutate(input, {
             onSuccess: () => setAttachTarget(null),
+            onError: (err) => {
+              if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
+                setAttachTarget(null);
+              }
+            },
           })
         }
         isSubmitting={attach.isPending}
@@ -454,7 +459,14 @@ export default function SignalsPage() {
           if (!dismissTarget) return;
           dismiss.mutate(
             { id: dismissTarget.id, reason },
-            { onSuccess: () => setDismissTarget(null) },
+            {
+              onSuccess: () => setDismissTarget(null),
+              onError: (err) => {
+                if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
+                  setDismissTarget(null);
+                }
+              },
+            },
           );
         }}
       />

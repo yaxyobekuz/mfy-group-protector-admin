@@ -57,12 +57,13 @@ export interface RatingFilters {
  * panel ochiq turgan ekranni bir xil ro'yxat uchun qayta-qayta
  * so'rardi.
  */
-export const useRating = (filters: RatingFilters) =>
+export const useRating = (filters: RatingFilters, enabled = true) =>
   useQuery({
     queryKey: queryKeys.citizens.rating(filters),
     queryFn: () => api.get<RatingResponse>("/citizens/rating", { ...filters }),
     staleTime: 5 * 60_000,
     placeholderData: (previous) => previous,
+    enabled,
   });
 
 /**

@@ -66,10 +66,11 @@ export const useGroups = (filters: GroupFilters) =>
     placeholderData: (previous) => previous,
   });
 
-export const useGroupStats = () =>
+export const useGroupStats = (enabled = true) =>
   useQuery({
     queryKey: queryKeys.groups.stats(),
     queryFn: () => api.get<GroupStats>("/groups/stats"),
+    enabled,
   });
 
 /**
