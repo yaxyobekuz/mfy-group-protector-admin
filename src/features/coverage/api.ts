@@ -82,7 +82,7 @@ export const useExportCoverage = () =>
   useMutation({
     mutationFn: async (kind: "coverage" | "unassigned-groups") => {
       const { blob, filename } = await api.download(`/reports/export/${kind}`);
-      saveBlob(blob, filename);
+      saveBlob(blob, filename ?? `${kind}.xlsx`);
     },
     onSuccess: () => {
       toast.success("Hisobot yuklab olindi");

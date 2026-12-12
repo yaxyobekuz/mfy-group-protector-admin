@@ -20,7 +20,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Download,
+  Film,
   ExternalLink,
   Layers,
   FileText,
@@ -71,6 +75,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { ReasonDialog } from "@/shared/ui/reason-dialog";
+import { SearchableSelect, type SearchableOption } from "@/shared/ui/searchable-select";
 import {
   Select,
   SelectContent,
@@ -143,6 +148,8 @@ export default function IssueDetailPage() {
    */
   const [isDocument, setDocument] = useState(false);
   const [confirmGroupReply, setConfirmGroupReply] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
   const sendGroupReply = useSendGroupReply();
 
   if (issue.isLoading) return <CardSkeleton count={3} />;
@@ -493,38 +500,240 @@ export default function IssueDetailPage() {
           ) : null}
 
           {/* ── Ilovadan kelgan dalil (surat/video) ─────────── */}
-          {data.attachments.length > 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">Biriktirilgan fayllar</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {data.attachments.map((file) => {
-                    const url = fileUrl(file.path);
-                    if (!url) return null;
-                    return file.kind === "video" ? (
-                      <video
-                        key={file.id}
-                        src={url}
-                        controls
-                        className="aspect-square w-full rounded-lg object-cover"
-                      />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <a key={file.id} href={url} target="_blank" rel="noreferrer">
+          {data.attachments.length > 0 ? (() => {
+            const fmtSize = (bytes: number) =>
+              bytes >= 1024 * 1024
+                ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+                : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+            const photos = data.attachments.filter((f) => f.kind === "photo" && Boolean(fileUrl(f.path)));
+            const videos = data.attachments.filter((f) => f.kind === "video" && Boolean(fileUrl(f.path)));
+            const others = data.attachments.filter(
+              (f) => f.kind !== "photo" && f.kind !== "video" && Boolean(fileUrl(f.path)),
+            );
+            const activePhoto =
+              lightboxIndex !== null && lightboxIndex >= 0 && lightboxIndex < photos.length
+                ? photos[lightboxIndex]
+                : null;
+            const activePhotoUrl = activePhoto ? fileUrl(activePhoto.path) : null;
+
+            return (
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">
+                      Ilovalar ({data.attachments.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {photos.length > 0 ? (
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {photos.map((file, idx) => {
+                          const url = fileUrl(file.path);
+                          if (!url) return null;
+                          const isBroken = Boolean(brokenPhotos[file.id]);
+                          if (isBroken) {
+                            return (
+                              <div
+                                key={file.id}
+                                className="flex flex-col justify-between rounded-lg border bg-muted/30 p-3 text-xs"
+                              >
+                                <div className="space-y-1">
+                                  <FileText className="size-5 text-muted-foreground" />
+                                  <p className="truncate font-medium" title={file.originalName ?? "Surat"}>
+                                    {file.originalName ?? "Surat"}
+                                  </p>
+                                  <p className="text-muted-foreground">{fmtSize(file.size)}</p>
+                                </div>
+                                <a
+                                  href={url}
+                                  download={file.originalName ?? undefined}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="mt-2 inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                >
+                                  <Download className="size-3.5" />
+                                  Yuklab olish
+                                </a>
+                              </div>
+                            );
+                          }
+                          return (
+                            <button
+                              key={file.id}
+                              type="button"
+                              onClick={() => setLightboxIndex(idx)}
+                              className="group relative overflow-hidden rounded-lg border bg-muted/20 text-left focus:outline-none focus:ring-2 focus:ring-primary"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={url}
+                                alt={file.originalName ?? `Surat ${idx + 1}`}
+                                onError={() =>
+                                  setBrokenPhotos((prev) => ({ ...prev, [file.id]: true }))
+                                }
+                                className="aspect-square w-full object-cover transition group-hover:scale-[1.02]"
+                              />
+                              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-2 py-1 text-[11px] text-white opacity-0 transition group-hover:opacity-100">
+                                {fmtSize(file.size)}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
+                    {videos.length > 0 ? (
+                      <div className="space-y-3">
+                        {videos.map((file, idx) => {
+                          const url = fileUrl(file.path);
+                          if (!url) return null;
+                          return (
+                            <div key={file.id} className="overflow-hidden rounded-lg border bg-muted/20">
+                              <video
+                                src={url}
+                                controls
+                                playsInline
+                                preload="metadata"
+                                className="w-full max-h-80 rounded-t-md bg-black"
+                              />
+                              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                                  <Film className="size-3.5" />
+                                  <span className="truncate font-medium text-foreground">
+                                    {file.originalName ?? `Video ${idx + 1}`}
+                                  </span>
+                                  <span>· {fmtSize(file.size)}</span>
+                                </span>
+                                <a
+                                  href={url}
+                                  download={file.originalName ?? undefined}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                >
+                                  <Download className="size-3.5" />
+                                  Yuklab olish
+                                </a>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
+                    {others.length > 0 ? (
+                      <div className="space-y-2">
+                        {others.map((file) => {
+                          const url = fileUrl(file.path);
+                          if (!url) return null;
+                          return (
+                            <div
+                              key={file.id}
+                              className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs"
+                            >
+                              <span className="inline-flex min-w-0 items-center gap-2">
+                                <FileText className="size-4 shrink-0 text-muted-foreground" />
+                                <span className="truncate font-medium">
+                                  {file.originalName ?? "Biriktirilgan fayl"}
+                                </span>
+                                <span className="shrink-0 text-muted-foreground">
+                                  {fmtSize(file.size)}
+                                </span>
+                              </span>
+                              <a
+                                href={url}
+                                download={file.originalName ?? undefined}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                              >
+                                <Download className="size-3.5" />
+                                Yuklab olish
+                              </a>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+
+                <Dialog
+                  open={Boolean(activePhoto && activePhotoUrl)}
+                  onOpenChange={(open) => {
+                    if (!open) setLightboxIndex(null);
+                  }}
+                >
+                  <DialogContent className="sm:max-w-4xl">
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center justify-between gap-2 pr-6 text-sm">
+                        <span className="truncate">
+                          {activePhoto?.originalName ?? "Surat"}
+                        </span>
+                        {lightboxIndex !== null ? (
+                          <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                            {lightboxIndex + 1} / {photos.length}
+                          </span>
+                        ) : null}
+                      </DialogTitle>
+                    </DialogHeader>
+                    {activePhoto && activePhotoUrl ? (
+                      <div className="flex items-center justify-center rounded-lg bg-muted/30 p-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={url}
-                          alt=""
-                          className="aspect-square w-full rounded-lg object-cover"
+                          src={activePhotoUrl}
+                          alt={activePhoto.originalName ?? "Surat"}
+                          className="max-h-[75vh] w-auto max-w-full rounded object-contain"
                         />
-                      </a>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          ) : null}
+                      </div>
+                    ) : null}
+                    <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
+                      <div className="flex items-center gap-2">
+                        {photos.length > 1 && lightboxIndex !== null ? (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)
+                              }
+                            >
+                              <ChevronLeft className="size-4" />
+                              Oldingi
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setLightboxIndex((lightboxIndex + 1) % photos.length)
+                              }
+                            >
+                              Keyingi
+                              <ChevronRight className="size-4" />
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
+                      {activePhotoUrl ? (
+                        <a
+                          href={activePhotoUrl}
+                          download={activePhoto?.originalName ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                        >
+                          <Download className="size-3.5" />
+                          Yuklab olish
+                        </a>
+                      ) : null}
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </>
+            );
+          })() : null}
 
           {/*
             ── Joylashuv (xarita) ──────────────────────────────
@@ -1235,39 +1444,48 @@ export default function IssueDetailPage() {
                 <CardTitle className="text-sm">Ijrochi</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Select
-                  value={data.assignee?.id ?? NONE}
-                  onValueChange={(value) =>
-                    assign.mutate({
-                      id: data.id,
-                      assigneeId: value === NONE ? null : value,
-                    })
+                {(() => {
+                  const opts: SearchableOption[] = [];
+                  if (
+                    data.assignee &&
+                    !activeUsers.some((u) => u.id === data.assignee?.id)
+                  ) {
+                    opts.push({
+                      value: data.assignee.id,
+                      label: `${data.assignee.firstName} ${data.assignee.lastName}`,
+                    });
                   }
-                  disabled={assign.isPending}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Tanlanmagan" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>— Belgilanmagan —</SelectItem>
-                    {data.assignee &&
-                    !activeUsers.some(
-                      (user) => user.id === data.assignee?.id,
-                    ) ? (
-                      <SelectItem
-                        key={data.assignee.id}
-                        value={data.assignee.id}
-                      >
-                        {data.assignee.firstName} {data.assignee.lastName}
-                      </SelectItem>
-                    ) : null}
-                    {activeUsers.map((user) => (
-                        <SelectItem key={user.id} value={user.id}>
-                          {user.firstName} {user.lastName}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+                  for (const u of activeUsers) {
+                    const hint = [
+                      u.district?.name,
+                      u.username ? `@${u.username}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+                    opts.push({
+                      value: u.id,
+                      label: `${u.firstName} ${u.lastName}`,
+                      hint: hint || undefined,
+                    });
+                  }
+                  return (
+                    <SearchableSelect
+                      value={data.assignee?.id ?? null}
+                      onValueChange={(value) =>
+                        assign.mutate({
+                          id: data.id,
+                          assigneeId: value,
+                        })
+                      }
+                      options={opts}
+                      placeholder="Ijrochini tanlang..."
+                      clearLabel="— Tayinlanmagan —"
+                      searchPlaceholder="Ism, familiya yoki login bo'yicha qidirish..."
+                      emptyLabel="Xodim topilmadi"
+                      disabled={assign.isPending}
+                    />
+                  );
+                })()}
 
                 {user?.role !== "viewer" ? (
                   <div className="space-y-2 border-t pt-3">

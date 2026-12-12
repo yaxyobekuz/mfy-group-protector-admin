@@ -538,6 +538,14 @@ export interface Signal {
   dismissReviewedBy?: PersonRef | null;
   dismissReviewedAt?: string | null;
   dismissReviewNote?: string | null;
+  suggestedCategoryId?: string | null;
+  suggestedCategory?: {
+    id: string;
+    name?: string;
+    nameUz: string;
+    color?: string | null;
+    icon?: string | null;
+  } | null;
 }
 
 export interface SignalCounts {
@@ -660,6 +668,9 @@ export interface IssueListItem {
   rejectRequestedAt?: string | null;
   rejectRequestedBy?: PersonRef | null;
   body?: string;
+  attachmentCount?: number;
+  photoCount?: number;
+  videoCount?: number;
   occurredAt?: string | null;
   sourceMeta?: Record<string, unknown> | null;
   createdAt: string;
@@ -685,6 +696,7 @@ export interface IssueAttachment {
   path: string;
   mimeType: string;
   size: number;
+  originalName?: string | null;
 }
 
 export interface IssueDetail {

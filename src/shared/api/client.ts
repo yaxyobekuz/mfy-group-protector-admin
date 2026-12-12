@@ -356,7 +356,7 @@ export const api = {
     path: string,
     params?: RequestOptions["params"],
     retried = false,
-  ): Promise<{ blob: Blob; filename: string }> => {
+  ): Promise<{ blob: Blob; filename: string | null }> => {
     const token = tokens.access();
 
     const response = await fetch(buildUrl(path, params), {
@@ -380,11 +380,26 @@ export const api = {
     }
 
     const disposition = response.headers.get("Content-Disposition") ?? "";
-    const match = /filename="?([^";]+)"?/.exec(disposition);
+    let parsedFilename: string | null = null;
+    const utf8Match = /filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;]+)/i.exec(disposition);
+    if (utf8Match?.[1]) {
+      const raw = utf8Match[1].trim().replace(/^"|"$/g, "");
+      try {
+        parsedFilename = decodeURIComponent(raw);
+      } catch {
+        parsedFilename = raw;
+      }
+    }
+    if (!parsedFilename) {
+      const plainMatch = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
+      if (plainMatch?.[1]) {
+        parsedFilename = plainMatch[1].trim();
+      }
+    }
 
     return {
       blob: await response.blob(),
-      filename: match?.[1] ?? "hisobot.xlsx",
+      filename: parsedFilename,
     };
   },
 };

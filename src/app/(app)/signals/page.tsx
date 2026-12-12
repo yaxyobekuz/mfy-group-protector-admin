@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Clock, RefreshCw, Radio } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
@@ -31,7 +31,7 @@ import {
 } from "@/shared/config/labels";
 import { formatRelativeUz } from "@/shared/lib/date";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
+import { Input, Textarea } from "@/shared/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -55,9 +55,11 @@ import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
 const ALL = "__all__";
 
-export default function SignalsPage() {
+function SignalsPageInner() {
   const { user, can, isProvinceWide } = useSession();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const isViewer = user?.role === "viewer";
   const isOperatorOrHigher =
@@ -65,20 +67,46 @@ export default function SignalsPage() {
   const assignedCategoryIds = user?.assignedCategoryIds ?? [];
   const primaryAssignedCategoryId = assignedCategoryIds[0];
 
-  const [filters, setFilters] = useState<SignalFilters>(() => ({
-    status: (searchParams.get("status") as SignalStatus | "all" | null) ?? "new",
-    severity: (searchParams.get("severity") as SignalSeverity | null) ?? undefined,
-    districtId: searchParams.get("districtId") ?? undefined,
-    categoryId: searchParams.get("categoryId") ?? undefined,
-    page: 1,
-    limit: 25,
-  }));
+  const [filters, setFilters] = useState<SignalFilters>(() => {
+    const rawPage = Number(searchParams.get("page") ?? "1");
+    return {
+      status: (searchParams.get("status") as SignalStatus | "all" | null) ?? "new",
+      severity: (searchParams.get("severity") as SignalSeverity | null) ?? undefined,
+      kind: (searchParams.get("kind") as SignalKind | null) ?? undefined,
+      districtId: searchParams.get("districtId") ?? undefined,
+      mahallaId: searchParams.get("mahallaId") ?? undefined,
+      categoryId: searchParams.get("categoryId") ?? undefined,
+      search: searchParams.get("search") ?? undefined,
+      page: Number.isFinite(rawPage) && rawPage > 1 ? Math.floor(rawPage) : 1,
+      limit: 25,
+    };
+  });
+
+  useEffect(() => {
+    const sp = new URLSearchParams();
+    if (filters.status && filters.status !== "new") sp.set("status", filters.status);
+    if (filters.severity) sp.set("severity", filters.severity);
+    if (filters.kind) sp.set("kind", filters.kind);
+    if (filters.districtId) sp.set("districtId", filters.districtId);
+    if (filters.mahallaId) sp.set("mahallaId", filters.mahallaId);
+    if (filters.categoryId) sp.set("categoryId", filters.categoryId);
+    if (filters.search?.trim()) sp.set("search", filters.search.trim());
+    if ((filters.page ?? 1) > 1) sp.set("page", String(filters.page));
+    const nextQs = sp.toString();
+    const currentQs = searchParams.toString();
+    if (nextQs !== currentQs) {
+      router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, { scroll: false });
+    }
+  }, [filters, pathname, router, searchParams]);
 
   const [attachTarget, setAttachTarget] = useState<Signal | null>(null);
   const [dismissTarget, setDismissTarget] = useState<Signal | null>(null);
   const [returnTarget, setReturnTarget] = useState<Signal | null>(null);
   const [duplicateTarget, setDuplicateTarget] = useState<Signal | null>(null);
   const [duplicateCategoryId, setDuplicateCategoryId] = useState("");
+  const [rerouteTarget, setRerouteTarget] = useState<Signal | null>(null);
+  const [rerouteCategoryId, setRerouteCategoryId] = useState("");
+  const [rerouteReason, setRerouteReason] = useState("");
 
   const signals = useSignals(filters);
   const stats = useSignalStats(filters);
@@ -396,6 +424,12 @@ export default function SignalsPage() {
                   setDuplicateTarget(s);
                   setDuplicateCategoryId("");
                 }}
+                canReroute={isViewer}
+                onReroute={(s) => {
+                  setRerouteTarget(s);
+                  setRerouteCategoryId("");
+                  setRerouteReason("");
+                }}
                 isBusy={
                   attach.isPending ||
                   dismiss.isPending ||
@@ -598,6 +632,135 @@ export default function SignalsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={Boolean(rerouteTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRerouteTarget(null);
+            setRerouteCategoryId("");
+            setRerouteReason("");
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Boshqa yo&apos;nalishga qayta yo&apos;naltirish</DialogTitle>
+            <DialogDescription>
+              Agar ushbu signal sizning yo&apos;nalishingizga tegishli bo&apos;lmasa,
+              tegishli yo&apos;nalishni tanlab tuman operatoriga so&apos;rov yuboring.
+            </DialogDescription>
+          </DialogHeader>
+
+          {rerouteTarget ? (
+            <div className="space-y-3">
+              <div className="rounded-lg border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+                {rerouteTarget.category ? (
+                  <div className="mb-1 font-medium text-foreground">
+                    Joriy yo&apos;nalish: {rerouteTarget.category.name}
+                  </div>
+                ) : null}
+                {rerouteTarget.summary}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">
+                  Taklif qilingan yo&apos;nalish
+                </label>
+                <Select
+                  value={rerouteCategoryId || undefined}
+                  onValueChange={setRerouteCategoryId}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Yo'nalishni tanlang..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(categories.data ?? [])
+                      .filter((c) => c.id !== rerouteTarget.category?.id)
+                      .map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <label className="font-medium text-foreground">Sabab / izoh</label>
+                  <span className="text-muted-foreground">
+                    {rerouteReason.trim().length} / 10+ belgi
+                  </span>
+                </div>
+                <Textarea
+                  rows={3}
+                  value={rerouteReason}
+                  onChange={(e) => setRerouteReason(e.target.value)}
+                  placeholder="Nima uchun boshqa yo'nalishga tegishli ekanligini qisqacha yozing (kamida 10 ta belgi)..."
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setRerouteTarget(null);
+                setRerouteCategoryId("");
+                setRerouteReason("");
+              }}
+              disabled={dismiss.isPending}
+            >
+              Bekor qilish
+            </Button>
+            <Button
+              type="button"
+              disabled={
+                !rerouteTarget ||
+                !rerouteCategoryId ||
+                rerouteReason.trim().length < 10 ||
+                dismiss.isPending
+              }
+              onClick={() => {
+                if (!rerouteTarget || !rerouteCategoryId) return;
+                dismiss.mutate(
+                  {
+                    id: rerouteTarget.id,
+                    reason: rerouteReason.trim(),
+                    suggestedCategoryId: rerouteCategoryId,
+                  },
+                  {
+                    onSuccess: () => {
+                      setRerouteTarget(null);
+                      setRerouteCategoryId("");
+                      setRerouteReason("");
+                    },
+                  },
+                );
+              }}
+            >
+              {dismiss.isPending ? "Yuborilmoqda..." : "So'rov yuborish"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
+  );
+}
+
+export default function SignalsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-12 text-center text-sm text-muted-foreground">
+          Yuklanmoqda...
+        </div>
+      }
+    >
+      <SignalsPageInner />
+    </Suspense>
   );
 }

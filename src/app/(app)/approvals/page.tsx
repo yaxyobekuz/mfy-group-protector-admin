@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowRightLeft,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { useSession } from "@/entities/session/auth-provider";
 import {
+  useActiveCategories,
   useApproveIssueReject,
   useIssues,
   useIssueStats,
@@ -24,6 +26,7 @@ import {
 } from "@/features/issues/api";
 import {
   useApproveDismissSignal,
+  useApproveRerouteSignal,
   useReturnDismissSignal,
   useSignalCounts,
   useSignals,
@@ -101,7 +104,10 @@ export default function ApprovalsPage() {
     limit: 50,
   });
 
+  const categoriesQuery = useActiveCategories();
+  const [rerouteChoice, setRerouteChoice] = useState<Record<string, string>>({});
   const approveDismiss = useApproveDismissSignal();
+  const approveReroute = useApproveRerouteSignal();
   const returnDismiss = useReturnDismissSignal();
   const approveReject = useApproveIssueReject();
   const returnReject = useReturnIssueReject();
@@ -253,6 +259,20 @@ export default function ApprovalsPage() {
                       </div>
                     </div>
 
+                    {signal.suggestedCategory ? (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-indigo-300/80 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-100">
+                        <Badge className="bg-indigo-600 text-white hover:bg-indigo-600">
+                          <ArrowRightLeft className="mr-1 size-3" />
+                          Qayta yo&apos;naltirish so&apos;rovi
+                        </Badge>
+                        <span>
+                          <strong>Joriy:</strong> {signal.category?.name ?? "Aniqlanmagan"} →{" "}
+                          <strong>Taklif:</strong>{" "}
+                          {signal.suggestedCategory.nameUz ?? signal.suggestedCategory.name}
+                        </span>
+                      </div>
+                    ) : null}
+
                     <p className="text-sm font-medium text-foreground">{signal.summary}</p>
 
                     {signal.originalText && signal.originalText.trim().length > 0 ? (
@@ -285,27 +305,75 @@ export default function ApprovalsPage() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={approveDismiss.isPending || returnDismiss.isPending}
-                        onClick={() => setReturnSignalTarget(signal)}
-                      >
-                        <RotateCcw className="size-4" />
-                        Qaytarish (Yangi)
-                      </Button>
-                      <Button
-                        size="sm"
-                        disabled={approveDismiss.isPending || returnDismiss.isPending}
-                        onClick={() =>
-                          approveDismiss.mutate(signal.id, { onSuccess: invalidateAll })
-                        }
-                      >
-                        <CheckCircle2 className="size-4" />
-                        Tasdiqlash (Muammo emas)
-                      </Button>
-                    </div>
+                    {(() => {
+                      const targetCatId =
+                        rerouteChoice[signal.id] ?? signal.suggestedCategoryId ?? "";
+                      const busy =
+                        approveDismiss.isPending ||
+                        returnDismiss.isPending ||
+                        approveReroute.isPending;
+                      return (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Select
+                              value={targetCatId || undefined}
+                              onValueChange={(value) =>
+                                setRerouteChoice((prev) => ({ ...prev, [signal.id]: value }))
+                              }
+                            >
+                              <SelectTrigger className="h-8 w-[220px] text-xs">
+                                <SelectValue placeholder="Boshqa yo'nalish tanlang..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {(categoriesQuery.data ?? [])
+                                  .filter((c) => c.id !== signal.category?.id)
+                                  .map((c) => (
+                                    <SelectItem key={c.id} value={c.id}>
+                                      {c.name}
+                                    </SelectItem>
+                                  ))}
+                              </SelectContent>
+                            </Select>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={!targetCatId || busy}
+                              onClick={() =>
+                                approveReroute.mutate(
+                                  { id: signal.id, categoryId: targetCatId },
+                                  { onSuccess: invalidateAll },
+                                )
+                              }
+                            >
+                              <ArrowRightLeft className="size-4" />
+                              Yo&apos;nalishni o&apos;zgartirish
+                            </Button>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => setReturnSignalTarget(signal)}
+                            >
+                              <RotateCcw className="size-4" />
+                              Qaytarish (Yangi)
+                            </Button>
+                            <Button
+                              size="sm"
+                              disabled={busy}
+                              onClick={() =>
+                                approveDismiss.mutate(signal.id, { onSuccess: invalidateAll })
+                              }
+                            >
+                              <CheckCircle2 className="size-4" />
+                              Tasdiqlash (Muammo emas)
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </CardContent>
                 </Card>
               );

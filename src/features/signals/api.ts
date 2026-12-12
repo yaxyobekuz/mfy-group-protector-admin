@@ -145,18 +145,30 @@ export const useDismissSignal = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: { id: string; reason: string }) =>
+    mutationFn: (input: {
+      id: string;
+      reason: string;
+      suggestedCategoryId?: string;
+    }) =>
       api.patch<{ id: string; status?: SignalStatus }>(
         `/signals/${input.id}/dismiss`,
-        { reason: input.reason },
+        {
+          reason: input.reason,
+          ...(input.suggestedCategoryId
+            ? { suggestedCategoryId: input.suggestedCategoryId }
+            : {}),
+        },
       ),
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
       toast.success(
-        result.status === "dismiss_pending"
-          ? "So'rov tuman operatoriga tasdiqlash uchun yuborildi"
-          : "Signal e'tiborsiz qoldirildi",
+        variables.suggestedCategoryId
+          ? "Tuman operatoriga qayta yo'naltirish so'rovi yuborildi"
+          : result.status === "dismiss_pending"
+            ? "So'rov tuman operatoriga tasdiqlash uchun yuborildi"
+            : "Signal e'tiborsiz qoldirildi",
       );
       void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.counts() });
     },
     onError: (error) => {
       if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
@@ -164,6 +176,35 @@ export const useDismissSignal = () => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.signals.counts() });
       }
       toast.error(error instanceof ApiError ? error.message : "Amal bajarilmadi");
+    },
+  });
+};
+
+export const useApproveRerouteSignal = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { id: string; categoryId?: string }) =>
+      api.post<{
+        id: string;
+        status: SignalStatus;
+        categoryId: string;
+        categoryName: string;
+      }>(
+        `/signals/${input.id}/approve-reroute`,
+        input.categoryId ? { categoryId: input.categoryId } : {},
+      ),
+    onSuccess: (res) => {
+      toast.success(`Yo'nalish o'zgartirildi: ${res.categoryName}`);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.counts() });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Yo'nalishni o'zgartirib bo'lmadi",
+      );
     },
   });
 };

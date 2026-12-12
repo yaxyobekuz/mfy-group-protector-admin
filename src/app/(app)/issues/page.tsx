@@ -12,10 +12,10 @@
  * ko'rsatish AI'ning foydasini baholashning yagona yo'li.
  */
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Clock, Copy, MessageSquare, MessageSquareWarning, XCircle } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle, Camera, CheckCircle2, Clock, Copy, Film, MessageSquare, MessageSquareWarning, Paperclip, XCircle } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
@@ -58,47 +58,57 @@ import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
 const ALL = "__all__";
 
-export default function IssuesPage() {
+function IssuesPageInner() {
   const { user, can, isProvinceWide } = useSession();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  /**
-   * ⚠️ BOSHLANG'ICH FILTR URL'DAN O'QILADI: boshqaruv panelidagi
-   * plitkalar `/issues?overdue=true` kabi havola beradi va
-   * foydalanuvchi o'sha kesimni KO'RISHI kerak. O'qilmasa, havola
-   * shunchaki to'liq ro'yxatni ochardi.
-   */
-  const [filters, setFilters] = useState<IssueFilters>(() => ({
-    status: (searchParams.get("status") as IssueStatus | "active" | null) ?? "active",
-    overdue: searchParams.get("overdue") === "true" ? true : undefined,
-    /**
-     * ⚠️ URL DAN O'QILADI: boshqaruv panelidagi "Shubhali"
-     * sanog'i `/issues?suspicious=true` havolasini beradi va
-     * xodim o'sha ro'yxatni ko'rishi kerak (`overdue` bilan
-     * AYNI yo'l).
-     */
-    suspicious: searchParams.get("suspicious") === "true" ? true : undefined,
-    /**
-     * ⚠️ `duplicates` VA `source` HAM O'QILADI (`suspicious`
-     * bilan AYNI yo'l): boshqaruv panelining "Murojaatlar" tabida
-     * "Takroriy" va "Ilovadan kelganlar" sanoqlari shu
-     * havolalarni beradi. O'qilmasa, bosilgan raqam to'liq
-     * ro'yxatni ochardi — ya'ni plitka YOLG'ON va'da bo'lardi.
-     */
-    duplicates: searchParams.get("duplicates") === "true" ? true : undefined,
-    source: (searchParams.get("source") as IssueSource | null) ?? undefined,
-    // ⚠️ `categoryId` HAM O'QILADI: boshqaruv panelidagi
-    // "yo'nalishlar" diagrammasi shu havolani beradi va usiz
-    // bosilgan ustun to'liq ro'yxatni ochardi.
-    categoryId: searchParams.get("categoryId") ?? undefined,
-    // ⚠️ `districtId` HAM: tumanlar xaritasidan "shu tumandagi
-    // murojaatlar" havolasi shu parametr bilan keladi.
-    districtId: searchParams.get("districtId") ?? undefined,
-    rejectPending: searchParams.get("rejectPending") === "true" ? true : undefined,
-    assigneeId: searchParams.get("assigneeId") ?? undefined,
-    page: 1,
-    limit: 50,
-  }));
+  const [filters, setFilters] = useState<IssueFilters>(() => {
+    const rawStatus = searchParams.get("status");
+    const parsedStatus =
+      rawStatus === "all"
+        ? undefined
+        : ((rawStatus as IssueStatus | "active" | null) ?? "active");
+    const rawPage = Number(searchParams.get("page") ?? "1");
+    return {
+      status: parsedStatus,
+      overdue: searchParams.get("overdue") === "true" ? true : undefined,
+      suspicious: searchParams.get("suspicious") === "true" ? true : undefined,
+      duplicates: searchParams.get("duplicates") === "true" ? true : undefined,
+      source: (searchParams.get("source") as IssueSource | null) ?? undefined,
+      categoryId: searchParams.get("categoryId") ?? undefined,
+      districtId: searchParams.get("districtId") ?? undefined,
+      mahallaId: searchParams.get("mahallaId") ?? undefined,
+      rejectPending: searchParams.get("rejectPending") === "true" ? true : undefined,
+      assigneeId: searchParams.get("assigneeId") ?? undefined,
+      search: searchParams.get("search") ?? undefined,
+      page: Number.isFinite(rawPage) && rawPage > 1 ? Math.floor(rawPage) : 1,
+      limit: 50,
+    };
+  });
+
+  useEffect(() => {
+    const sp = new URLSearchParams();
+    if (filters.status === undefined) sp.set("status", "all");
+    else if (filters.status !== "active") sp.set("status", filters.status);
+    if (filters.overdue) sp.set("overdue", "true");
+    if (filters.suspicious) sp.set("suspicious", "true");
+    if (filters.duplicates) sp.set("duplicates", "true");
+    if (filters.source) sp.set("source", filters.source);
+    if (filters.categoryId) sp.set("categoryId", filters.categoryId);
+    if (filters.districtId) sp.set("districtId", filters.districtId);
+    if (filters.mahallaId) sp.set("mahallaId", filters.mahallaId);
+    if (filters.rejectPending) sp.set("rejectPending", "true");
+    if (filters.assigneeId) sp.set("assigneeId", filters.assigneeId);
+    if (filters.search?.trim()) sp.set("search", filters.search.trim());
+    if ((filters.page ?? 1) > 1) sp.set("page", String(filters.page));
+    const nextQs = sp.toString();
+    const currentQs = searchParams.toString();
+    if (nextQs !== currentQs) {
+      router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, { scroll: false });
+    }
+  }, [filters, pathname, router, searchParams]);
 
   const issues = useIssues(filters);
   const stats = useIssueStats(filters);
@@ -508,6 +518,42 @@ export default function IssuesPage() {
                               {issue.commentCount}
                             </span>
                           ) : null}
+                        {(issue.attachmentCount ?? 0) > 0 ? (() => {
+                          const photos = issue.photoCount ?? 0;
+                          const videos = issue.videoCount ?? 0;
+                          const others = Math.max(0, (issue.attachmentCount ?? 0) - photos - videos);
+                          return (
+                            <>
+                              {photos > 0 ? (
+                                <span
+                                  className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                  title={`${photos} ta surat`}
+                                >
+                                  <Camera className="size-3" />
+                                  {photos}
+                                </span>
+                              ) : null}
+                              {videos > 0 ? (
+                                <span
+                                  className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                  title={`${videos} ta video`}
+                                >
+                                  <Film className="size-3" />
+                                  {videos}
+                                </span>
+                              ) : null}
+                              {others > 0 ? (
+                                <span
+                                  className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                  title={`${others} ta fayl`}
+                                >
+                                  <Paperclip className="size-3" />
+                                  {others}
+                                </span>
+                              ) : null}
+                            </>
+                          );
+                        })() : null}
 
                           {/*
                             ⚠️ SHUBHA SABABI YORLIQDA KO'RSATILADI
@@ -671,5 +717,19 @@ export default function IssuesPage() {
         </div>
       ) : null}
     </>
+  );
+}
+
+export default function IssuesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-12 text-center text-sm text-muted-foreground">
+          Yuklanmoqda...
+        </div>
+      }
+    >
+      <IssuesPageInner />
+    </Suspense>
   );
 }

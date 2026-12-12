@@ -9,6 +9,7 @@ import {
   Lock,
   MessageSquare,
   Phone,
+  ArrowRightLeft,
   RotateCcw,
   XCircle,
 } from "lucide-react";
@@ -34,6 +35,8 @@ interface Props {
   onReturnDismiss?: (signal: Signal) => void;
   canDuplicate?: boolean;
   onDuplicate?: (signal: Signal) => void;
+  canReroute?: boolean;
+  onReroute?: (signal: Signal) => void;
   isBusy?: boolean;
 }
 
@@ -50,6 +53,8 @@ export const SignalCard = ({
   onReturnDismiss,
   canDuplicate = false,
   onDuplicate,
+  canReroute = false,
+  onReroute,
   isBusy,
 }: Props) => {
   const kind = SIGNAL_KIND[signal.kind];
@@ -300,6 +305,24 @@ export const SignalCard = ({
               >
                 <XCircle className="size-3.5" />
                 Muammo emas
+              </Button>
+            </span>
+          ) : null}
+
+          {isNew && canDismiss && canReroute && onReroute ? (
+            <span
+              className="inline-flex"
+              title={!canActOnCategory ? disabledActionReason : undefined}
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onReroute(signal)}
+                disabled={isBusy || !canActOnCategory}
+                title={!canActOnCategory ? disabledActionReason : undefined}
+              >
+                <ArrowRightLeft className="size-3.5" />
+                Boshqa yo&apos;nalish
               </Button>
             </span>
           ) : null}
