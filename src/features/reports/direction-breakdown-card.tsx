@@ -50,7 +50,7 @@ export const DirectionBreakdownCard = () => {
           <div>
             <CardTitle className="text-base font-semibold">{title}</CardTitle>
             <p className="text-xs text-muted-foreground">
-              14 ta ishchi guruh yo'nalishi kesimida murojaatlar va guruh signallari holati
+              {data?.rows?.length ?? 17} ta ishchi guruh yo&apos;nalishi kesimida murojaatlar va guruh signallari holati
             </p>
           </div>
         </div>

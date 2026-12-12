@@ -120,14 +120,25 @@ function MetricsCells({ row }: { row: RatingMetrics }) {
       <TableCell className="text-right text-sm">
         <RateBar rate={row.issues.resolveRate} />
       </TableCell>
-      <TableCell className="text-right text-xs tabular-nums text-muted-foreground">
-        <span className="text-foreground font-medium">{row.signals.newCount}</span>
-        {" / "}
-        <span className="text-emerald-700 dark:text-emerald-400">
-          {row.signals.attached}
-        </span>
-        {" / "}
-        <span>{row.signals.dismissed}</span>
+      <TableCell className="text-right text-sm tabular-nums">
+        {row.signals.newCount > 0 ? (
+          <span
+            className="font-semibold text-amber-600 dark:text-amber-400"
+            title={`Yangi: ${row.signals.newCount} · Aylangan: ${row.signals.attached} · Muammo emas: ${row.signals.dismissed}`}
+          >
+            {row.signals.newCount}
+          </span>
+        ) : (
+          <span
+            className="text-muted-foreground"
+            title={`Aylangan: ${row.signals.attached} · Muammo emas: ${row.signals.dismissed}`}
+          >
+            0
+          </span>
+        )}
+      </TableCell>
+      <TableCell className="text-right text-sm">
+        <RateBar rate={row.overallRate ?? row.issues.resolveRate} />
       </TableCell>
     </>
   );
@@ -177,13 +188,15 @@ export default function RatingPage() {
   const tabs: { key: RatingTab; label: string; icon: typeof Trophy; show: boolean }[] = [
     {
       key: "districts",
-      label: "Tumanlar reytingi (16)",
+      label: `Tumanlar reytingi (${ratingsQuery.data?.districts.length ?? 16})`,
       icon: MapPin,
       show: canReports,
     },
     {
       key: "directions",
-      label: "14 yo'nalish reytingi",
+      label: ratingsQuery.data?.directions.length
+        ? `${ratingsQuery.data.directions.length} yo'nalish reytingi`
+        : "Yo'nalishlar reytingi",
       icon: Building2,
       show: canReports,
     },
@@ -316,9 +329,8 @@ export default function RatingPage() {
                     <TableHead className="text-right">Rad etildi</TableHead>
                     <TableHead className="text-right">O&apos;rtacha (soat)</TableHead>
                     <TableHead className="text-right">Ijro %</TableHead>
-                    <TableHead className="text-right">
-                      Signallar (Y / A / M)
-                    </TableHead>
+                    <TableHead className="text-right">Javobsiz signallar</TableHead>
+                    <TableHead className="text-right">Umumiy ijro %</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -378,9 +390,8 @@ export default function RatingPage() {
                     <TableHead className="text-right">Rad etildi</TableHead>
                     <TableHead className="text-right">O&apos;rtacha (soat)</TableHead>
                     <TableHead className="text-right">Ijro %</TableHead>
-                    <TableHead className="text-right">
-                      Signallar (Y / A / M)
-                    </TableHead>
+                    <TableHead className="text-right">Javobsiz signallar</TableHead>
+                    <TableHead className="text-right">Umumiy ijro %</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

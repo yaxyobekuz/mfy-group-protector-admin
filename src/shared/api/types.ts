@@ -221,6 +221,7 @@ export interface TelegramGroup {
    * faqat shu maydon ko'rsatadi.
    */
   canDeleteMessages: boolean;
+  canPinMessages?: boolean;
   /**
    * CHAT KANALMI — SERVER HAL QILADI.
    *
@@ -461,7 +462,24 @@ export interface SecurityStats {
 //  SIGNALLAR
 // ═══════════════════════════════════════════════════════════════════
 
+export interface SignalSibling {
+  id: string;
+  status: SignalStatus;
+  isDuplicate: boolean;
+  categoryId: string | null;
+  categoryName: string | null;
+  issue: {
+    id: string;
+    publicNo: string;
+    status: IssueStatus;
+    groupReplySentAt: string | null;
+  } | null;
+}
+
 export interface Signal {
+  groupKey?: string | null;
+  isDuplicate?: boolean;
+  siblings?: SignalSibling[];
   id: string;
   kind: SignalKind;
   severity: SignalSeverity;
@@ -749,6 +767,22 @@ export interface IssueDetail {
   rejectReviewNote?: string | null;
   rejectRequestedUser?: PersonRef | null;
   rejectReviewedUser?: PersonRef | null;
+  signalGroupKey?: string | null;
+  groupReplySentAt?: string | null;
+  siblingIssues?: Array<{
+    id: string;
+    publicNo: string;
+    status: IssueStatus;
+    categoryName: string;
+    organizationName: string;
+    resolvedAt: string | null;
+    groupReplySentAt: string | null;
+  }>;
+  openSiblingSignals?: Array<{
+    id: string;
+    status: SignalStatus;
+    categoryName: string | null;
+  }>;
   createdAt: string;
 }
 
@@ -855,6 +889,7 @@ export interface CoverageRow {
    * bo'lardi.
    */
   channelOnly: number;
+  canPinCount?: number;
   /** ⚠️ MFY si yo'q tumanda `null`, `0` EMAS. */
   coverageRate: number | null;
 }
@@ -872,6 +907,7 @@ export interface CoverageChatDetail {
   title: string;
   status: string;
   canDeleteMessages: boolean;
+  canPinMessages?: boolean;
   guardEnabled: boolean;
   memberCount: number | null;
   isChannel: boolean;
@@ -932,6 +968,7 @@ export interface CoverageReport {
     notAdmin: number;
     adminNoDelete: number;
     channelOnly: number;
+    canPinCount?: number;
     coverageRate: number | null;
   };
 }
@@ -1298,6 +1335,11 @@ export interface Broadcast {
   disablePreview: boolean;
   silent: boolean;
   pinMessage: boolean;
+  categoryId?: string | null;
+  templateKey?: string | null;
+  mediaType?: "photo" | "video" | "document" | null;
+  mediaPath?: string | null;
+  mediaName?: string | null;
   buttons: BroadcastButton[] | null;
 
   scheduledAt: string | null;
@@ -1374,11 +1416,21 @@ export interface BroadcastRecipient {
   createdAt: string;
 }
 
+export interface AudienceGroupItem {
+  id: string;
+  chatId: string;
+  title: string;
+  mahallaName: string | null;
+  canPinMessages: boolean;
+}
+
 export interface AudienceSize {
   citizens: number;
   groups: number;
   channels: number;
   total: number;
+  canPinCount?: number;
+  groupList?: AudienceGroupItem[];
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -1445,8 +1497,10 @@ export interface RatingMetrics {
     resolveRate: number;
     avgResolveHours: number | null;
   };
+  overallRate?: number;
   signals: {
     newCount: number;
+    dismissPending?: number;
     attached: number;
     dismissed: number;
   };

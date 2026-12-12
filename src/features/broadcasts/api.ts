@@ -78,6 +78,11 @@ export interface BroadcastInput extends BroadcastTarget {
   disablePreview?: boolean;
   silent?: boolean;
   pinMessage?: boolean;
+  categoryId?: string;
+  templateKey?: string;
+  mediaType?: "photo" | "video" | "document";
+  mediaPath?: string;
+  mediaName?: string;
   buttons?: BroadcastButton[];
   scheduledAt?: string;
 }
@@ -129,6 +134,24 @@ export const useSendBroadcast = () => {
  * ⚠️ RO'YXAT YANGILANMAYDI: sinov tarqatma emas va tarixga
  * tushmaydi (serverda ham yozuv yaratilmaydi).
  */
+export interface UploadedBroadcastMedia {
+  mediaType: "photo" | "video" | "document";
+  mediaPath: string;
+  mediaName: string;
+  size: number;
+}
+
+export const useUploadBroadcastMedia = () =>
+  useMutation({
+    mutationFn: (form: FormData) =>
+      api.upload<UploadedBroadcastMedia>("/broadcasts/upload", form),
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiError ? error.message : "Faylni yuklab bo'lmadi",
+      );
+    },
+  });
+
 export const useTestBroadcast = () =>
   useMutation({
     mutationFn: (input: BroadcastInput) => api.post<{ ok: true }>("/broadcasts/test", input),

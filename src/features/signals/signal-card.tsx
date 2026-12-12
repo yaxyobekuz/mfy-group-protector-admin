@@ -2,6 +2,8 @@
 
 import {
   CheckCircle2,
+  CopyPlus,
+  Layers,
   Clock,
   ExternalLink,
   Lock,
@@ -30,6 +32,8 @@ interface Props {
   onDismiss: (signal: Signal) => void;
   onApproveDismiss?: (signal: Signal) => void;
   onReturnDismiss?: (signal: Signal) => void;
+  canDuplicate?: boolean;
+  onDuplicate?: (signal: Signal) => void;
   isBusy?: boolean;
 }
 
@@ -44,6 +48,8 @@ export const SignalCard = ({
   onDismiss,
   onApproveDismiss,
   onReturnDismiss,
+  canDuplicate = false,
+  onDuplicate,
   isBusy,
 }: Props) => {
   const kind = SIGNAL_KIND[signal.kind];
@@ -220,6 +226,39 @@ export const SignalCard = ({
           ) : null}
         </div>
 
+        {signal.siblings && signal.siblings.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/70 bg-secondary/40 px-2.5 py-1.5 text-xs">
+            <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
+              <Layers className="size-3.5" />
+              Birgalikda:
+            </span>
+            {signal.category?.name ? (
+              <Badge className="border border-border bg-background text-[11px] font-medium text-foreground">
+                {signal.category.name}
+              </Badge>
+            ) : null}
+            {signal.siblings.map((sib) =>
+              sib.issue ? (
+                <a
+                  key={sib.id}
+                  href={`/issues/${sib.issue.id}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium hover:border-primary/50 hover:text-primary"
+                >
+                  <span>{sib.categoryName ?? "Yo'nalish"}</span>
+                  <span className="text-muted-foreground">· {sib.issue.publicNo}</span>
+                </a>
+              ) : (
+                <Badge
+                  key={sib.id}
+                  className="bg-secondary text-[11px] font-normal text-foreground"
+                >
+                  {sib.categoryName ?? "Yo'nalish aniqlanmagan"}
+                </Badge>
+              ),
+            )}
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {signal.messageLink ? (
             <Button variant="outline" size="sm" asChild>
@@ -263,6 +302,20 @@ export const SignalCard = ({
                 Muammo emas
               </Button>
             </span>
+          ) : null}
+
+          {canDuplicate &&
+          onDuplicate &&
+          (signal.status === "new" || signal.status === "attached") ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onDuplicate(signal)}
+              disabled={isBusy}
+            >
+              <CopyPlus className="size-3.5" />
+              2-yo&apos;nalishga nusxalash
+            </Button>
           ) : null}
 
           {signal.issue ? (

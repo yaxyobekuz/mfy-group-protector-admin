@@ -134,9 +134,9 @@ export const NAV_ITEMS: NavItem[] = [
    */
   {
     href: "/broadcasts",
-    label: "Tarqatma",
+    label: "Eslatmalar",
     icon: Send,
-    permission: "broadcast.send",
+    anyOf: ["broadcast.send", "broadcast.district_remind"],
   },
   { href: "/territory", label: "Hudud", icon: MapPin, permission: "territory.view" },
   { href: "/map", label: "Xarita", icon: MapIcon, permission: "reports.view" },

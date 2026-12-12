@@ -33,6 +33,7 @@ import {
   Zap,
   type LucideIcon,
   Users,
+  Wifi,
   Landmark,
   Megaphone,
 } from "lucide-react";
@@ -67,6 +68,8 @@ const ICONS: Record<string, LucideIcon> = {
   health: Stethoscope,
   work: Briefcase,
   users: Users,
+  wifi: Wifi,
+  route: Route,
   flame: Flame,
   landmark: Landmark,
   megaphone: Megaphone,

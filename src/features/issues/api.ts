@@ -19,7 +19,7 @@ import type {
 } from "@/shared/api/types";
 
 export interface IssueFilters {
-  status?: IssueStatus;
+  status?: IssueStatus | "active";
   priority?: IssuePriority;
   source?: IssueSource;
   categoryId?: string;
@@ -346,6 +346,27 @@ export const useReturnIssueReject = () => {
     },
     onError: (error) => {
       toast.error(error instanceof ApiError ? error.message : "Qaytarib bo'lmadi");
+    },
+  });
+};
+
+export const useSendGroupReply = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.post<{ sent: boolean; message?: string }>(`/issues/${id}/send-group-reply`, {}),
+    onSuccess: () => {
+      toast.success("Guruhga umumiy javob yuborildi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : "Guruhga javob yuborib bo'lmadi",
+      );
     },
   });
 };

@@ -36,7 +36,7 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MapPinOff, Megaphone, Radio, Trash2, Users } from "lucide-react";
+import { MapPinOff, Megaphone, Pin, Radio, Trash2, Unlink, Users } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
@@ -98,6 +98,7 @@ export default function GroupsPage() {
     user?.role === "admin" ||
     user?.username === "x_user";
   const [deleteTarget, setDeleteTarget] = useState<TelegramGroup | null>(null);
+  const [unbindTarget, setUnbindTarget] = useState<TelegramGroup | null>(null);
 
   /**
    * ⚠️ BOSHLANG'ICH FILTR URL'DAN O'QILADI (`issues` va `signals`
@@ -507,6 +508,16 @@ export default function GroupsPage() {
                         narsa ko'rsatmasa, operator "nega signal
                         yo'q" deb hayron bo'lardi.
                       */}
+                      {!group.isChannel && group.isPresent && group.canPinMessages ? (
+                        <Badge
+                          className="gap-1 border border-border bg-background text-[11px] font-normal text-muted-foreground"
+                          title="Bot bu guruhda xabarni qaday (Pin) oladi"
+                        >
+                          <Pin className="size-3" />
+                          Pin
+                        </Badge>
+                      ) : null}
+
                       {!group.isPresent ? (
                         <Badge className="bg-destructive/10 text-destructive">
                           {/*
@@ -524,22 +535,42 @@ export default function GroupsPage() {
                   {/* ── MFY biriktirish ─────────────────────── */}
                   <TableCell>
                     {can("groups.assign") ? (
-                      <SearchableSelect
-                        value={group.mahalla?.id ?? null}
-                        onValueChange={(value) =>
-                          assignMahalla.mutate({
-                            chatId: group.chatId,
-                            mahallaId: value,
-                          })
-                        }
-                        options={mahallaOptions}
-                        placeholder="— Biriktirilmagan —"
-                        clearLabel="— Biriktirilmagan —"
-                        searchPlaceholder="MFY yoki tuman nomi..."
-                        emptyLabel="MFY topilmadi"
-                        disabled={assignMahalla.isPending}
-                        className="w-60"
-                      />
+                        <div className="flex items-center gap-1.5">
+                          <SearchableSelect
+                            value={group.mahalla?.id ?? null}
+                            onValueChange={(value) => {
+                              if (value === null && group.mahalla) {
+                                setUnbindTarget(group);
+                                return;
+                              }
+                              assignMahalla.mutate({
+                                chatId: group.chatId,
+                                mahallaId: value,
+                              });
+                            }}
+                            options={mahallaOptions}
+                            placeholder="— Biriktirilmagan —"
+                            clearLabel="— Biriktirilmagan —"
+                            searchPlaceholder="MFY yoki tuman nomi..."
+                            emptyLabel="MFY topilmadi"
+                            disabled={assignMahalla.isPending}
+                            className="w-56"
+                          />
+                          {group.mahalla ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="shrink-0 gap-1 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                              disabled={assignMahalla.isPending}
+                              onClick={() => setUnbindTarget(group)}
+                              title="Guruhni MFYdan uzish"
+                            >
+                              <Unlink className="size-3.5" />
+                              Uzish
+                            </Button>
+                          ) : null}
+                        </div>
                     ) : group.mahalla ? (
                       <div className="text-sm">
                         <p>{group.mahalla.name}</p>

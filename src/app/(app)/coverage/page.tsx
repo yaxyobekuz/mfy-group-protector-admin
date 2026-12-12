@@ -106,6 +106,7 @@ function renderChatBadges(chat: {
   type?: string;
   status: string;
   canDeleteMessages: boolean;
+  canPinMessages?: boolean;
 }) {
   const isChan = chat.isChannel ?? chat.type === "channel";
   if (isChan) {
@@ -124,6 +125,11 @@ function renderChatBadges(chat: {
         {!chat.canDeleteMessages ? (
           <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
             O&apos;chirish yo&apos;q
+          </Badge>
+        ) : null}
+        {chat.canPinMessages ? (
+          <Badge className="bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
+            Pin huquqi
           </Badge>
         ) : null}
       </>
@@ -354,7 +360,11 @@ export default function CoveragePage() {
                 label="O'chirish huquqi yo'q"
                 value={data?.totals.adminNoDelete ?? "—"}
                 tone={data?.totals.adminNoDelete ? "warning" : "default"}
-                hint="Admin, lekin qalqon ishlamaydi"
+                hint={
+                data?.totals.canPinCount !== undefined
+                  ? `Admin (o'chirish yo'q) · Pin huquqi: ${data.totals.canPinCount} ta`
+                  : "Admin, lekin qalqon ishlamaydi"
+              }
               />
             </button>
 

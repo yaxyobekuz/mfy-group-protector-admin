@@ -202,3 +202,24 @@ export const useReturnDismissSignal = () => {
     },
   });
 };
+
+export const useDuplicateSignal = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { id: string; categoryId: string }) =>
+      api.post<Signal>(`/signals/${input.id}/duplicate`, {
+        categoryId: input.categoryId,
+      }),
+    onSuccess: () => {
+      toast.success("Signal 2-yo'nalishga nusxalandi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiError ? error.message : "Nusxalab bo'lmadi",
+      );
+    },
+  });
+};

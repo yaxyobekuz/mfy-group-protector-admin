@@ -123,6 +123,16 @@ const BroadcastRow = ({
                   <VolumeX className="size-3.5 text-muted-foreground" />
                 </span>
               ) : null}
+              {item.mediaType ? (
+                <Badge className="bg-sky-100 text-[10px] text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
+                  {item.mediaType === "photo"
+                    ? "Rasm"
+                    : item.mediaType === "video"
+                      ? "Video"
+                      : "Hujjat"}
+                </Badge>
+              ) : null}
+
               {item.pinMessage ? (
                 <span title="Qadalgan">
                   <Pin className="size-3.5 text-muted-foreground" />

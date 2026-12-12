@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileSpreadsheet } from "lucide-react";
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 import { useSession } from "@/entities/session/auth-provider";
@@ -19,11 +19,10 @@ import { Input } from "@/shared/ui/input";
 import { Spinner } from "@/shared/ui/states";
 
 type PresetKey = "all" | "today" | "week" | "month" | "custom";
+type ExportKind = "xlsx" | "docx";
 
 const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
-
 const pad2 = (n: number): string => String(n).padStart(2, "0");
-
 const fmtUtcDate = (d: Date): string =>
   `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
 
@@ -34,8 +33,8 @@ const getPresetRange = (preset: Exclude<PresetKey, "custom">): { from: string; t
   if (preset === "today") return { from: today, to: today };
   if (preset === "week") {
     const daysSinceMonday = (nowTash.getUTCDay() + 6) % 7;
-    const mon = new Date(nowTash.getTime() - daysSinceMonday * 86_400_000);
-    return { from: fmtUtcDate(mon), to: today };
+    const monday = new Date(nowTash.getTime() - daysSinceMonday * 86_400_000);
+    return { from: fmtUtcDate(monday), to: today };
   }
   const monthStart = `${nowTash.getUTCFullYear()}-${pad2(nowTash.getUTCMonth() + 1)}-01`;
   return { from: monthStart, to: today };
@@ -52,15 +51,24 @@ const PRESETS: Array<{ key: PresetKey; label: string }> = [
 export const SvodDownloadButton = () => {
   const { user } = useSession();
   const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<ExportKind>("xlsx");
   const [preset, setPreset] = useState<PresetKey>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const isAllowed = user?.role === "owner" || user?.username === "x_user";
-  if (!isAllowed) return null;
+  const isFullSvod = user?.role === "owner" || user?.username === "x_user";
+  const isDistrictOp =
+    user?.role === "operator" && user?.scopeKind === "district";
+  const canExcel = isFullSvod || isDistrictOp;
+  if (!canExcel) return null;
 
   const invalidRange = Boolean(from && to && from > to);
+
+  const openModal = (targetKind: ExportKind) => {
+    setKind(targetKind);
+    setOpen(true);
+  };
 
   const selectPreset = (next: PresetKey) => {
     setPreset(next);
@@ -75,18 +83,29 @@ export const SvodDownloadButton = () => {
     if (invalidRange) return;
     setLoading(true);
     try {
-      const { blob, filename } = await api.download("/reports/svod.xlsx", {
+      const endpoint =
+        kind === "docx" ? "/reports/axborot.docx" : "/reports/svod.xlsx";
+      const { blob, filename } = await api.download(endpoint, {
         from: from || undefined,
         to: to || undefined,
       });
-      saveBlob(blob, filename);
-      toast.success("Svod hisoboti yuklab olindi");
+      const today = fmtUtcDate(new Date(Date.now() + TASHKENT_OFFSET_MS));
+      const fallbackName =
+        kind === "docx"
+          ? `E-Murojaat_Axborot_${today}.docx`
+          : `E-Murojaat_Svod_${today}.xlsx`;
+      saveBlob(blob, filename || fallbackName);
+      toast.success(
+        kind === "docx"
+          ? "Axborot (Word) hisoboti yuklab olindi"
+          : "Svod (Excel) hisoboti yuklab olindi",
+      );
       setOpen(false);
     } catch (error) {
       toast.error(
         error instanceof ApiError
           ? error.message
-          : "Svod hisobotini yuklab olishda xato yuz berdi",
+          : "Hisobotni yuklab olishda xato yuz berdi",
       );
     } finally {
       setLoading(false);
@@ -95,39 +114,53 @@ export const SvodDownloadButton = () => {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <FileSpreadsheet className="size-4" />
-        Svodni yuklab olish (.xlsx)
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={() => openModal("xlsx")}>
+          <FileSpreadsheet className="size-4" />
+          {isFullSvod ? "Svod (Excel)" : "Tuman svodi (Excel)"}
+        </Button>
+
+        {isFullSvod ? (
+          <Button variant="outline" onClick={() => openModal("docx")}>
+            <FileText className="size-4" />
+            Axborot (Word)
+          </Button>
+        ) : null}
+      </div>
 
       <Dialog open={open} onOpenChange={(next) => !loading && setOpen(next)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Svod hisobotini yuklab olish (.xlsx)</DialogTitle>
+            <DialogTitle>
+              {kind === "docx"
+                ? "Axborot hisobotini yuklab olish (.docx)"
+                : isFullSvod
+                  ? "Svod hisobotini yuklab olish (.xlsx)"
+                  : "Tuman svodini yuklab olish (.xlsx)"}
+            </DialogTitle>
             <DialogDescription>
-              16 hudud, 14 yo&apos;nalish, 16×14 matritsa va muddati o&apos;tgan murojaatlar
-              reyestri bitta korporativ Excel faylida shakllantiriladi.
+              {kind === "docx"
+                ? "Rasmiy rahbariyat uchun Word (.docx) «Ахборот» hisoboti — hududlar, yo'nalishlar va muammoli nuqtalar kesimida."
+                : isFullSvod
+                  ? "16 hudud, barcha faol yo'nalishlar, hudud × yo'nalish matritsasi va muddati o'tgan murojaatlar."
+                  : "Tuman kesimida barcha faol yo'nalishlar, MFYlar va muddati o'tgan murojaatlar."}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-1">
-            <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">
-                Davrni tanlang
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {PRESETS.map((item) => (
-                  <Button
-                    key={item.key}
-                    type="button"
-                    size="sm"
-                    variant={preset === item.key ? "default" : "outline"}
-                    onClick={() => selectPreset(item.key)}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
-              </div>
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-1.5">
+              {PRESETS.map((item) => (
+                <Button
+                  key={item.key}
+                  type="button"
+                  size="sm"
+                  variant={preset === item.key ? "default" : "outline"}
+                  onClick={() => selectPreset(item.key)}
+                  disabled={loading}
+                >
+                  {item.label}
+                </Button>
+              ))}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -142,6 +175,7 @@ export const SvodDownloadButton = () => {
                     setPreset("custom");
                     setFrom(e.target.value);
                   }}
+                  disabled={loading}
                 />
               </div>
               <div className="space-y-1">
@@ -155,6 +189,7 @@ export const SvodDownloadButton = () => {
                     setPreset("custom");
                     setTo(e.target.value);
                   }}
+                  disabled={loading}
                 />
               </div>
             </div>
@@ -181,7 +216,7 @@ export const SvodDownloadButton = () => {
               disabled={loading || invalidRange}
             >
               {loading ? <Spinner /> : <Download className="size-4" />}
-              Yuklab olish (.xlsx)
+              {kind === "docx" ? "Yuklab olish (.docx)" : "Yuklab olish (.xlsx)"}
             </Button>
           </DialogFooter>
         </DialogContent>

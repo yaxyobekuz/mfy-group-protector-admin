@@ -108,6 +108,33 @@ export const tokens = {
 
 /** Hozir ishlayotgan refresh (bo'lmasa `null`) — yuqoridagi izoh. */
 let refreshPromise: Promise<boolean> | null = null;
+const AUTH_CHANNEL_NAME = "emurojaat.auth";
+const authChannel: BroadcastChannel | null =
+  typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
+    ? (() => {
+        try {
+          return new BroadcastChannel(AUTH_CHANNEL_NAME);
+        } catch {
+          return null;
+        }
+      })()
+    : null;
+
+if (authChannel) {
+  authChannel.onmessage = (event) => {
+    const msg = event.data as
+      | { type: "refreshed"; accessToken: string; refreshToken: string }
+      | { type: "logout" }
+      | null;
+    if (!msg) return;
+    if (msg.type === "refreshed" && msg.accessToken && msg.refreshToken) {
+      tokens.save(msg.accessToken, msg.refreshToken);
+    } else if (msg.type === "logout") {
+      tokens.clear();
+      onSessionEnd?.();
+    }
+  };
+}
 
 /**
  * Sessiya tugaganda chaqiriladi — `AuthProvider` o'rnatadi.
@@ -122,37 +149,76 @@ export const setSessionEndHandler = (handler: (() => void) | null): void => {
   onSessionEnd = handler;
 };
 
-const doRefresh = async (): Promise<boolean> => {
-  const refreshToken = tokens.refresh();
-  if (!refreshToken) return false;
+const doRefresh = async (failedAccessToken: string | null): Promise<boolean> => {
+  const execute = async (): Promise<boolean> => {
+    const latestAccess = tokens.access();
+    if (failedAccessToken && latestAccess && latestAccess !== failedAccessToken) {
+      return true;
+    }
 
-  try {
-    const response = await fetch(`${API_URL}/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
-    });
+    const refreshToken = tokens.refresh();
+    if (!refreshToken) return false;
 
-    if (!response.ok) return false;
+    try {
+      const response = await fetch(`${API_URL}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
 
-    const data = (await response.json()) as {
-      accessToken: string;
-      refreshToken: string;
-    };
+      if (!response.ok) {
+        const afterAccess = tokens.access();
+        if (failedAccessToken && afterAccess && afterAccess !== failedAccessToken) {
+          return true;
+        }
+        return false;
+      }
 
-    tokens.save(data.accessToken, data.refreshToken);
-    return true;
-  } catch {
-    return false;
+      const data = (await response.json()) as {
+        accessToken: string;
+        refreshToken: string;
+      };
+
+      tokens.save(data.accessToken, data.refreshToken);
+      try {
+        authChannel?.postMessage({
+          type: "refreshed",
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+        });
+      } catch {
+        // ignore
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  if (
+    typeof navigator !== "undefined" &&
+    "locks" in navigator &&
+    typeof navigator.locks?.request === "function"
+  ) {
+    try {
+      return await navigator.locks.request("emurojaat.auth.refresh", execute);
+    } catch {
+      return execute();
+    }
   }
+  return execute();
 };
 
-const refreshOnce = (): Promise<boolean> => {
-  // ⚠️ BITTA REFRESH — fayl boshidagi izoh.
-  refreshPromise ??= doRefresh().finally(() => {
-    refreshPromise = null;
-  });
-
+const refreshOnce = (failedAccessToken: string | null): Promise<boolean> => {
+  const currentAccess = tokens.access();
+  if (failedAccessToken && currentAccess && currentAccess !== failedAccessToken) {
+    return Promise.resolve(true);
+  }
+  if (!refreshPromise) {
+    refreshPromise = doRefresh(failedAccessToken).finally(() => {
+      refreshPromise = null;
+    });
+  }
   return refreshPromise;
 };
 
@@ -202,20 +268,21 @@ async function send<T>(path: string, options: RequestOptions, retried: boolean):
     ? {}
     : { "Content-Type": "application/json" };
 
-  if (!options.skipAuth) {
-    const token = tokens.access();
-    if (token) headers.Authorization = `Bearer ${token}`;
+  const sentToken = !options.skipAuth ? tokens.access() : null;
+  if (sentToken) {
+    headers.Authorization = `Bearer ${sentToken}`;
   }
 
   const response = await fetch(buildUrl(path, options.params), {
     method: options.method ?? "GET",
     headers,
-    body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
+    body:
+      options.form ??
+      (options.body === undefined ? undefined : JSON.stringify(options.body)),
   });
 
-  // ── 401: tokenni yangilab, BIR MARTA qayta urinish ──────────────
   if (response.status === 401 && !options.skipAuth && !retried) {
-    const refreshed = await refreshOnce();
+    const refreshed = await refreshOnce(sentToken);
 
     if (refreshed) return send<T>(path, options, true);
 
@@ -288,6 +355,7 @@ export const api = {
   download: async (
     path: string,
     params?: RequestOptions["params"],
+    retried = false,
   ): Promise<{ blob: Blob; filename: string }> => {
     const token = tokens.access();
 
@@ -295,8 +363,8 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
 
-    if (response.status === 401) {
-      const refreshed = await refreshOnce();
+    if (response.status === 401 && !retried) {
+      const refreshed = await refreshOnce(token);
 
       if (!refreshed) {
         tokens.clear();
@@ -304,7 +372,7 @@ export const api = {
         throw new ApiError(401, "Sessiya tugadi — qaytadan kiring");
       }
 
-      return api.download(path, params);
+      return api.download(path, params, true);
     }
 
     if (!response.ok) {

@@ -69,7 +69,7 @@ export default function IssuesPage() {
    * shunchaki to'liq ro'yxatni ochardi.
    */
   const [filters, setFilters] = useState<IssueFilters>(() => ({
-    status: (searchParams.get("status") as IssueStatus | null) ?? undefined,
+    status: (searchParams.get("status") as IssueStatus | "active" | null) ?? "active",
     overdue: searchParams.get("overdue") === "true" ? true : undefined,
     /**
      * ⚠️ URL DAN O'QILADI: boshqaruv panelidagi "Shubhali"
@@ -222,11 +222,67 @@ export default function IssuesPage() {
         chiqqach, pastdagi qator TEKIS bo'linishi kerak — aks holda
         bitta tanlov yolg'iz qolib, yonida bo'sh joy turardi.
       */}
+      {/* ── Holat tablari ────────────────────────────────────── */}
+      <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-3">
+        {(
+          [
+            {
+              value: "active" as const,
+              label: "Aktiv",
+              count: stats.data?.open ?? 0,
+              activeCls: "border-red-500/40 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300",
+              badgeCls: "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-200",
+            },
+            {
+              value: "resolved" as const,
+              label: "Hal etilgan",
+              count: stats.data?.resolved ?? 0,
+              activeCls: "border-emerald-500/40 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+              badgeCls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200",
+            },
+            {
+              value: "rejected" as const,
+              label: "Rad etilgan",
+              count: stats.data?.rejected ?? 0,
+              activeCls: "border-stone-400/50 bg-stone-100 text-stone-800 dark:bg-zinc-800 dark:text-zinc-200",
+              badgeCls: "bg-stone-200 text-stone-700 dark:bg-zinc-700 dark:text-zinc-200",
+            },
+          ] as const
+        ).map((tab) => {
+          const isActive =
+            tab.value === "active"
+              ? !filters.status ||
+                filters.status === "active" ||
+                filters.status === "new" ||
+                filters.status === "in_progress"
+              : filters.status === tab.value;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => patch({ status: tab.value })}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
+                isActive
+                  ? tab.activeCls
+                  : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums ${tab.badgeCls}`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div
         className={
           isProvinceWide
-            ? "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
-            : "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+            ? "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+            : "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
         }
       >
         <Input
@@ -235,25 +291,6 @@ export default function IssuesPage() {
           value={filters.search ?? ""}
           onChange={(event) => patch({ search: event.target.value || undefined })}
         />
-
-        <Select
-          value={filters.status ?? ALL}
-          onValueChange={(value) =>
-            patch({ status: value === ALL ? undefined : (value as IssueStatus) })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Holat" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha holatlar</SelectItem>
-            {Object.entries(ISSUE_STATUS).map(([value, def]) => (
-              <SelectItem key={value} value={value}>
-                {def.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
 
         <Select
           value={filters.source ?? ALL}

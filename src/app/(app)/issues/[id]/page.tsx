@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Layers,
   FileText,
   Lock,
   Pencil,
@@ -43,7 +44,7 @@ import {
   useUpdateIssueCategory,
   useUpdateIssueTerritory,
 } from "@/features/issues/api";
-import { useActiveCategories } from "@/features/issues/api";
+import { useActiveCategories, useSendGroupReply } from "@/features/issues/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
 import { useAllUsers } from "@/features/users/api";
 import { ApiError, fileUrl } from "@/shared/api/client";
@@ -61,6 +62,14 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Input, Label, Textarea } from "@/shared/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 import { ReasonDialog } from "@/shared/ui/reason-dialog";
 import {
   Select,
@@ -133,6 +142,8 @@ export default function IssueDetailPage() {
    * yo'qligini tushunmasdi.
    */
   const [isDocument, setDocument] = useState(false);
+  const [confirmGroupReply, setConfirmGroupReply] = useState(false);
+  const sendGroupReply = useSendGroupReply();
 
   if (issue.isLoading) return <CardSkeleton count={3} />;
 
@@ -682,6 +693,172 @@ export default function IssueDetailPage() {
                 ) : null}
               </CardContent>
             </Card>
+          ) : null}
+
+          {/* ── Birgalikdagi mas'ul tashkilotlar ──────────── */}
+          {data.source === "signal" &&
+          ((data.siblingIssues?.length ?? 0) > 1 ||
+            (data.openSiblingSignals?.length ?? 0) > 0) ? (
+            (() => {
+              const sibIssues = data.siblingIssues ?? [];
+              const openSigs = data.openSiblingSignals ?? [];
+              const replySentAt =
+                data.groupReplySentAt ??
+                sibIssues.find((s) => s.groupReplySentAt)?.groupReplySentAt ??
+                null;
+              const hasResolved =
+                data.status === "resolved" ||
+                sibIssues.some((s) => s.status === "resolved");
+              const canForceSend =
+                !replySentAt &&
+                hasResolved &&
+                user?.role !== "viewer" &&
+                can("issues.resolve");
+
+              return (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-sm">
+                        <Layers className="size-4 text-primary" />
+                        Birgalikdagi mas&apos;ul tashkilotlar
+                      </CardTitle>
+                      {replySentAt ? (
+                        <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                          Guruhga umumiy javob yuborilgan · {formatDateTimeUz(replySentAt)}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="space-y-2">
+                      {sibIssues.map((sib) => {
+                        const isCurrent = sib.id === data.id;
+                        const statusBadge =
+                          sib.status === "resolved"
+                            ? {
+                                label: "Hal qilindi",
+                                cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200",
+                              }
+                            : sib.status === "rejected"
+                              ? {
+                                  label: "Rad etildi",
+                                  cls: "bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300",
+                                }
+                              : {
+                                  label: "Aktiv",
+                                  cls: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200",
+                                };
+                        return (
+                          <div
+                            key={sib.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-secondary/30 px-3 py-2 text-sm"
+                          >
+                            <div className="min-w-0">
+                              <Link
+                                href={`/issues/${sib.id}`}
+                                className="font-medium text-foreground hover:text-primary hover:underline"
+                              >
+                                {sib.organizationName || sib.categoryName}
+                              </Link>
+                              <p className="text-xs text-muted-foreground">
+                                {sib.categoryName} · {sib.publicNo}
+                                {isCurrent ? " (joriy)" : ""}
+                              </p>
+                            </div>
+                            <Badge className={statusBadge.cls}>
+                              {statusBadge.label}
+                            </Badge>
+                          </div>
+                        );
+                      })}
+
+                      {openSigs.map((sig) => (
+                        <div
+                          key={sig.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-amber-400/60 bg-amber-50/40 px-3 py-2 text-sm dark:bg-amber-950/20"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-medium">
+                              {sig.categoryName ?? "Yo'nalish aniqlanmagan"}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Hali murojaatga aylantirilmagan signal
+                            </p>
+                          </div>
+                          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+                            Signal ochiq
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+
+                    {!replySentAt && hasResolved ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+                        <p className="leading-relaxed">
+                          Javob saqlandi — boshqa mas&apos;ul tashkilot(lar) javobi
+                          kutilmoqda. Barchasi yopilgach guruhga yagona umumiy javob
+                          yuboriladi.
+                        </p>
+                        {canForceSend ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="shrink-0"
+                            disabled={sendGroupReply.isPending}
+                            onClick={() => setConfirmGroupReply(true)}
+                          >
+                            Hozir yuborish
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    <Dialog
+                      open={confirmGroupReply}
+                      onOpenChange={(open) => {
+                        if (!open && !sendGroupReply.isPending) {
+                          setConfirmGroupReply(false);
+                        }
+                      }}
+                    >
+                      <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Guruhga umumiy javobni hozir yuborish</DialogTitle>
+                          <DialogDescription>
+                            Boshqa mas&apos;ul tashkilotlar hali yakunlamagan bo&apos;lsa ham,
+                            tayyor javoblar asosida Telegram guruhiga umumiy javob
+                            yuborilsinmi?
+                          </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={sendGroupReply.isPending}
+                            onClick={() => setConfirmGroupReply(false)}
+                          >
+                            Bekor qilish
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={sendGroupReply.isPending}
+                            onClick={() => {
+                              sendGroupReply.mutate(data.id, {
+                                onSuccess: () => setConfirmGroupReply(false),
+                              });
+                            }}
+                          >
+                            {sendGroupReply.isPending ? "Yuborilmoqda..." : "Hozir yuborish"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </CardContent>
+                </Card>
+              );
+            })()
           ) : null}
 
           {/* ── Yopilgan javob ─────────────────────────────── */}
