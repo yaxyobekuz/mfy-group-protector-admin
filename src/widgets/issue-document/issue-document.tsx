@@ -42,8 +42,8 @@ import { Printer, X } from "lucide-react";
 import type { IssueDetail } from "@/shared/api/types";
 import {
   ISSUE_PRIORITY,
-  ISSUE_SOURCE,
   ISSUE_STATUS,
+  getIssueChannelDef,
   SIGNAL_KIND,
   SIGNAL_SEVERITY,
 } from "@/shared/config/labels";
@@ -90,7 +90,7 @@ export const IssueDocument = ({
 }) => {
   const status = ISSUE_STATUS[data.status];
   const priority = ISSUE_PRIORITY[data.priority];
-  const source = ISSUE_SOURCE[data.source];
+  const source = getIssueChannelDef(data.source, data.channel);
 
   const meta = data.sourceMeta ?? {};
   const groupTitle = typeof meta.groupTitle === "string" ? meta.groupTitle : null;

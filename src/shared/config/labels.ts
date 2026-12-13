@@ -11,8 +11,10 @@
  */
 
 import type {
+  IssueChannel,
   IssuePriority,
   IssueSource,
+  IssueSourceFilter,
   IssueStatus,
   ScopeKind,
   SignalKind,
@@ -150,7 +152,7 @@ export const ISSUE_SOURCE: Record<IssueSource, LabelDef> = {
     className: "bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300",
   },
   bot: {
-    label: "Botdan",
+    label: "Telegram bot",
     className: "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
   },
   manual: {
@@ -158,9 +160,41 @@ export const ISSUE_SOURCE: Record<IssueSource, LabelDef> = {
     className: "bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300",
   },
   mobile: {
-    label: "Ilovadan",
+    label: "Mobil ilova",
     className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
   },
+};
+
+export const ISSUE_CHANNEL: Record<IssueChannel, LabelDef> = {
+  signal: ISSUE_SOURCE.signal,
+  bot: ISSUE_SOURCE.bot,
+  "mini-app": {
+    label: "Mini-App",
+    className: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300",
+  },
+  mobile: ISSUE_SOURCE.mobile,
+  manual: ISSUE_SOURCE.manual,
+};
+
+export const ISSUE_SOURCE_FILTERS: ReadonlyArray<{
+  value: IssueSourceFilter;
+  label: string;
+}> = [
+  { value: "signal", label: "AI signali" },
+  { value: "bot", label: "Telegram bot" },
+  { value: "mini-app", label: "Mini-App" },
+  { value: "mobile_app", label: "Mobil ilova" },
+  { value: "manual", label: "Qo'lda" },
+];
+
+export const getIssueChannelDef = (
+  source: IssueSource,
+  channel?: IssueChannel | null,
+): LabelDef => {
+  if (channel && channel in ISSUE_CHANNEL) {
+    return ISSUE_CHANNEL[channel];
+  }
+  return ISSUE_CHANNEL[source] ?? ISSUE_SOURCE[source];
 };
 
 export const USER_ROLE: Record<UserRole, string> = {

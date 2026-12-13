@@ -26,11 +26,12 @@ import {
 } from "@/features/issues/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
 import { ApiError } from "@/shared/api/client";
-import type { IssuePriority, IssueSource, IssueStatus } from "@/shared/api/types";
+import type { IssuePriority, IssueSourceFilter, IssueStatus } from "@/shared/api/types";
 import {
   ISSUE_PRIORITY,
-  ISSUE_SOURCE,
+  ISSUE_SOURCE_FILTERS,
   ISSUE_STATUS,
+  getIssueChannelDef,
 } from "@/shared/config/labels";
 import { formatDateTimeUz, formatDateUz, formatRelativeUz } from "@/shared/lib/date";
 import { Badge } from "@/shared/ui/badge";
@@ -76,7 +77,7 @@ function IssuesPageInner() {
       overdue: searchParams.get("overdue") === "true" ? true : undefined,
       suspicious: searchParams.get("suspicious") === "true" ? true : undefined,
       duplicates: searchParams.get("duplicates") === "true" ? true : undefined,
-      source: (searchParams.get("source") as IssueSource | null) ?? undefined,
+      source: (searchParams.get("source") as IssueSourceFilter | null) ?? undefined,
       categoryId: searchParams.get("categoryId") ?? undefined,
       districtId: searchParams.get("districtId") ?? undefined,
       mahallaId: searchParams.get("mahallaId") ?? undefined,
@@ -395,7 +396,9 @@ function IssuesPageInner() {
         <Select
           value={filters.source ?? ALL}
           onValueChange={(value) =>
-            patch({ source: value === ALL ? undefined : (value as IssueSource) })
+            patch({
+              source: value === ALL ? undefined : (value as IssueSourceFilter),
+            })
           }
         >
           <SelectTrigger>
@@ -403,9 +406,9 @@ function IssuesPageInner() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>Barcha manbalar</SelectItem>
-            {Object.entries(ISSUE_SOURCE).map(([value, def]) => (
-              <SelectItem key={value} value={value}>
-                {def.label}
+            {ISSUE_SOURCE_FILTERS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -585,7 +588,7 @@ function IssuesPageInner() {
             <TableBody>
               {issues.data?.items.map((issue) => {
                 const status = ISSUE_STATUS[issue.status];
-                const source = ISSUE_SOURCE[issue.source];
+                const source = getIssueChannelDef(issue.source, issue.channel);
                 const priority = ISSUE_PRIORITY[issue.priority];
 
                 return (

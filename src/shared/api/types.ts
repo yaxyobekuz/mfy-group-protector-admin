@@ -23,6 +23,8 @@ export type SignalSeverity = "low" | "normal" | "high";
 export type SignalStatus = "new" | "attached" | "dismissed" | "dismiss_pending";
 
 export type IssueSource = "signal" | "bot" | "manual" | "mobile";
+export type IssueChannel = "signal" | "bot" | "mini-app" | "mobile" | "manual";
+export type IssueSourceFilter = IssueSource | "mini-app" | "mobile_app";
 export type IssueStatus = "new" | "in_progress" | "resolved" | "rejected";
 export type IssuePriority = "low" | "normal" | "high" | "urgent";
 
@@ -633,6 +635,7 @@ export interface IssueListItem {
   status: IssueStatus;
   priority: IssuePriority;
   source: IssueSource;
+  channel?: IssueChannel;
   category: { id: string; name: string; color: string | null };
   mahalla: MahallaWithDistrict | null;
   assignee: PersonRef | null;
@@ -709,6 +712,7 @@ export interface IssueDetail {
   status: IssueStatus;
   priority: IssuePriority;
   source: IssueSource;
+  channel?: IssueChannel;
   category: { id: string; name: string; color: string | null; icon: string | null };
   mahalla:
     | (MahallaWithDistrict & { chairmanName: string | null; chairmanPhone: string | null })

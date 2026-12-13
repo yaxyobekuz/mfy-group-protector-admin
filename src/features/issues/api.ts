@@ -12,7 +12,7 @@ import type {
   IssueDetail,
   IssueListItem,
   IssuePriority,
-  IssueSource,
+  IssueSourceFilter,
   IssueStats,
   IssueStatus,
   Paginated,
@@ -21,7 +21,7 @@ import type {
 export interface IssueFilters {
   status?: IssueStatus | "active";
   priority?: IssuePriority;
-  source?: IssueSource;
+  source?: IssueSourceFilter;
   categoryId?: string;
   districtId?: string;
   mahallaId?: string;

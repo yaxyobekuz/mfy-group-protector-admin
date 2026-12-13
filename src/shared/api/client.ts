@@ -137,6 +137,33 @@ if (authChannel) {
 }
 
 /**
+ * Fallback cross-tab sync for backgrounded/sleeping tabs that may miss
+ * BroadcastChannel frames while suspended: adopt newly rotated tokens from
+ * localStorage immediately and end session if another tab cleared them.
+ */
+if (isBrowser()) {
+  window.addEventListener("storage", (event) => {
+    if (event.storageArea && event.storageArea !== window.localStorage) return;
+    if (event.key === null) {
+      if (!tokens.access() && !tokens.refresh()) {
+        onSessionEnd?.();
+      }
+      return;
+    }
+    if (event.key !== ACCESS_KEY && event.key !== REFRESH_KEY) return;
+    if (event.newValue) {
+      // Another tab rotated tokens; ensure localStorage holds the latest pair
+      // (already visible via tokens.access()/tokens.refresh()) and reset any
+      // idle assumption on next request.
+      return;
+    }
+    if (event.oldValue && !tokens.access() && !tokens.refresh()) {
+      onSessionEnd?.();
+    }
+  });
+}
+
+/**
  * Sessiya tugaganda chaqiriladi — `AuthProvider` o'rnatadi.
  *
  * ⚠️ `router.push` BU YERDA ISHLATILMAYDI: bu modul React

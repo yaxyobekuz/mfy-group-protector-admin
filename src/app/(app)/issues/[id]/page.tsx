@@ -55,8 +55,8 @@ import { ApiError, fileUrl } from "@/shared/api/client";
 import {
   DUE_SOURCE_LABELS,
   ISSUE_PRIORITY,
-  ISSUE_SOURCE,
   ISSUE_STATUS,
+  getIssueChannelDef,
   SIGNAL_KIND,
   SIGNAL_SEVERITY,
   URGENCY_LABELS,
@@ -178,7 +178,7 @@ export default function IssueDetailPage() {
 
   const status = ISSUE_STATUS[data.status];
   const priority = ISSUE_PRIORITY[data.priority];
-  const source = ISSUE_SOURCE[data.source];
+  const source = getIssueChannelDef(data.source, data.channel);
   const isClosed = CLOSED.includes(data.status);
 
   /** Signaldan kelgan murojaatning manba ma'lumoti. */

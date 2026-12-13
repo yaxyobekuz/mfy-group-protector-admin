@@ -15,7 +15,6 @@ import {
   Map as MapIcon,
   MapPin,
   MessageSquareWarning,
-  Megaphone,
   ClipboardCheck,
   Network,
   Send,
@@ -121,12 +120,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: UserCog,
     permission: "issues.assign",
   },
+  /* Yangiliklar (/announcements) sahifasi hali faol ishlatilmagani uchun yon menyudan yashirildi; URL to'g'ridan-to'g'ri ochiladi.
   {
     href: "/announcements",
     label: "Yangiliklar",
     icon: Megaphone,
     permission: "announcements.manage",
   },
+  */
   /**
    * ⚠️ TARQATMA — ALOHIDA SAHIFA, "Fuqarolar" ichidagi oyna EMAS.
    * Sabab: u endi guruhlarga ham boradi va tarixi bor (kim, qachon,
