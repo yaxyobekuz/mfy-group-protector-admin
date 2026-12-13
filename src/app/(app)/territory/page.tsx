@@ -36,11 +36,15 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Search,
+  Trash2,
+  X,
 } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
   useArchiveTerritory,
+  useDeleteMahalla,
   useDistricts,
   useMahallas,
   useSaveDistrict,
@@ -79,11 +83,20 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { PageHeader } from "@/widgets/page-header/page-header";
 
+const normalizeTerritorySearch = (value: string): string =>
+  value
+    .toLocaleLowerCase("uz")
+    .replace(/[‘’ʻʼ`']/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 export default function TerritoryPage() {
-  const { can, isProvinceWide } = useSession();
+  const { can, isProvinceWide, user } = useSession();
 
   const [districtForm, setDistrictForm] = useState<Partial<District> | null>(null);
   const [mahallaForm, setMahallaForm] = useState<Partial<Mahalla> | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Mahalla | null>(null);
+  const [search, setSearch] = useState("");
 
   /**
    * ⚠️ `Set`, BITTA `openId` EMAS: xodim ikki tumanni yonma-yon
@@ -95,8 +108,11 @@ export default function TerritoryPage() {
   const districts = useDistricts(true);
   const mahallas = useMahallas({ includeArchived: true });
   const archive = useArchiveTerritory();
+  const deleteMahalla = useDeleteMahalla();
 
   const canManage = can("territory.manage");
+  const canPermanentDelete =
+    canManage && (user?.role === "owner" || user?.role === "admin");
 
   /**
    * MFY LAR TUMAN BO'YICHA GURUHLANADI — MIJOZDA.
@@ -117,6 +133,62 @@ export default function TerritoryPage() {
     return map;
   }, [mahallas.data]);
 
+  const searchNeedle = normalizeTerritorySearch(search);
+  const isSearching = searchNeedle.length > 0;
+
+  const filteredMahallas = useMemo(() => {
+    const all = mahallas.data ?? [];
+    if (!isSearching) return all;
+    return all.filter(
+      (m) =>
+        normalizeTerritorySearch(m.name).includes(searchNeedle) ||
+        normalizeTerritorySearch(m.district.name).includes(searchNeedle) ||
+        normalizeTerritorySearch(m.code).includes(searchNeedle) ||
+        (m.chairmanName
+          ? normalizeTerritorySearch(m.chairmanName).includes(searchNeedle)
+          : false),
+    );
+  }, [mahallas.data, isSearching, searchNeedle]);
+
+  const { filteredDistricts, filteredByDistrict } = useMemo(() => {
+    const allDistricts = districts.data ?? [];
+    if (!isSearching) {
+      return { filteredDistricts: allDistricts, filteredByDistrict: byDistrict };
+    }
+    const matchedDistricts: District[] = [];
+    const matchedMap = new Map<string, Mahalla[]>();
+
+    for (const district of allDistricts) {
+      const children = byDistrict.get(district.id) ?? [];
+      const districtMatches =
+        normalizeTerritorySearch(district.name).includes(searchNeedle) ||
+        normalizeTerritorySearch(district.code).includes(searchNeedle);
+
+      if (districtMatches) {
+        matchedDistricts.push(district);
+        matchedMap.set(district.id, children);
+      } else {
+        const matchedChildren = children.filter(
+          (m) =>
+            normalizeTerritorySearch(m.name).includes(searchNeedle) ||
+            normalizeTerritorySearch(m.code).includes(searchNeedle) ||
+            (m.chairmanName
+              ? normalizeTerritorySearch(m.chairmanName).includes(searchNeedle)
+              : false),
+        );
+        if (matchedChildren.length > 0) {
+          matchedDistricts.push(district);
+          matchedMap.set(district.id, matchedChildren);
+        }
+      }
+    }
+
+    return {
+      filteredDistricts: matchedDistricts,
+      filteredByDistrict: matchedMap,
+    };
+  }, [districts.data, byDistrict, isSearching, searchNeedle]);
+
   const toggleDistrict = (id: string) => {
     setOpenDistricts((previous) => {
       const next = new Set(previous);
@@ -133,10 +205,39 @@ export default function TerritoryPage() {
       />
 
       <Tabs defaultValue="mahallas">
-        <TabsList>
-          <TabsTrigger value="mahallas">MFY</TabsTrigger>
-          <TabsTrigger value="districts">Tumanlar</TabsTrigger>
-        </TabsList>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <TabsList>
+            <TabsTrigger value="mahallas">MFY</TabsTrigger>
+            <TabsTrigger value="districts">Tumanlar</TabsTrigger>
+          </TabsList>
+
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:max-w-md">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="MFY yoki tuman nomi bo'yicha qidirish..."
+                className="pl-8 pr-8"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Qidiruvni tozalash"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              ) : null}
+            </div>
+            {isSearching ? (
+              <Badge className="shrink-0 bg-muted text-muted-foreground tabular-nums">
+                {filteredMahallas.length} MFY · {filteredDistricts.length} tuman
+              </Badge>
+            ) : null}
+          </div>
+        </div>
 
         {/* ══ MFY ══════════════════════════════════════════════ */}
         <TabsContent value="mahallas">
@@ -165,6 +266,12 @@ export default function TerritoryPage() {
                 title="MFY kiritilmagan"
                 hint="Avval tuman qo'shing, so'ng unga MFY larni kiriting. Telegram guruhlari shundan keyin biriktiriladi."
               />
+            ) : filteredMahallas.length === 0 ? (
+              <EmptyState
+                icon={Search}
+                title="Mos MFY topilmadi"
+                hint={`"${search.trim()}" so'rovi bo'yicha birorta MFY yoki tuman topilmadi.`}
+              />
             ) : (
               <Table>
                 <TableHeader>
@@ -179,7 +286,7 @@ export default function TerritoryPage() {
                 </TableHeader>
 
                 <TableBody>
-                  {mahallas.data?.map((mahalla) => (
+                  {filteredMahallas.map((mahalla) => (
                     <TableRow key={mahalla.id}>
                       <TableCell>
                         <div className="space-y-0.5">
@@ -263,6 +370,19 @@ export default function TerritoryPage() {
                                 <Archive className="size-3.5" />
                               )}
                             </Button>
+                            {canPermanentDelete ? (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setDeleteTarget(mahalla)}
+                                disabled={deleteMahalla.isPending}
+                                aria-label="O'chirish"
+                                title="MFYni butunlay o'chirish"
+                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            ) : null}
                           </div>
                         </TableCell>
                       ) : null}
@@ -300,6 +420,12 @@ export default function TerritoryPage() {
                 title="Tuman kiritilmagan"
                 hint="Tizimni ishlatishni tumanlar ro'yxatidan boshlang."
               />
+            ) : filteredDistricts.length === 0 ? (
+              <EmptyState
+                icon={Search}
+                title="Mos tuman yoki MFY topilmadi"
+                hint={`"${search.trim()}" so'rovi bo'yicha natija chiqmadi.`}
+              />
             ) : (
               <Table>
                 <TableHeader>
@@ -312,9 +438,9 @@ export default function TerritoryPage() {
                 </TableHeader>
 
                 <TableBody>
-                  {districts.data?.map((district) => {
-                    const isOpen = openDistricts.has(district.id);
-                    const children = byDistrict.get(district.id) ?? [];
+                  {filteredDistricts.map((district) => {
+                    const isOpen = isSearching ? true : openDistricts.has(district.id);
+                    const children = filteredByDistrict.get(district.id) ?? [];
 
                     return (
                       <Fragment key={district.id}>
@@ -467,14 +593,29 @@ export default function TerritoryPage() {
 
                                 {canManage && isProvinceWide ? (
                                   <TableCell className="py-2 text-right">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => setMahallaForm(mahalla)}
-                                      aria-label="Tahrirlash"
-                                    >
-                                      <Pencil className="size-3.5" />
-                                    </Button>
+                                    <div className="flex justify-end gap-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => setMahallaForm(mahalla)}
+                                        aria-label="Tahrirlash"
+                                      >
+                                        <Pencil className="size-3.5" />
+                                      </Button>
+                                      {canPermanentDelete ? (
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() => setDeleteTarget(mahalla)}
+                                          disabled={deleteMahalla.isPending}
+                                          aria-label="O'chirish"
+                                          title="MFYni butunlay o'chirish"
+                                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                        >
+                                          <Trash2 className="size-3.5" />
+                                        </Button>
+                                      ) : null}
+                                    </div>
                                   </TableCell>
                                 ) : null}
                               </TableRow>
@@ -517,6 +658,78 @@ export default function TerritoryPage() {
       {mahallaForm ? (
         <MahallaDialog initial={mahallaForm} onClose={() => setMahallaForm(null)} />
       ) : null}
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deleteMahalla.isPending) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>MFYni butunlay o&apos;chirish</DialogTitle>
+            <DialogDescription>
+              {deleteTarget ? (
+                <>
+                  <span className="font-medium text-foreground">
+                    {deleteTarget.name}
+                  </span>{" "}
+                  ({deleteTarget.district.name}) MFYni bazadan butunlay
+                  o&apos;chirmoqchimisiz?
+                </>
+              ) : null}
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteTarget ? (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg border bg-muted/40 px-3 py-2.5 text-xs text-foreground tabular-nums">
+                Bog&apos;langan guruhlar:{" "}
+                <span className="font-semibold">
+                  {deleteTarget.groupCount ?? deleteTarget._count?.groups ?? 0}
+                </span>{" "}
+                · Murojaatlar:{" "}
+                <span className="font-semibold">
+                  {deleteTarget.issueCount ?? deleteTarget._count?.issues ?? 0}
+                </span>{" "}
+                · Fuqarolar:{" "}
+                <span className="font-semibold">
+                  {deleteTarget.citizenCount ?? deleteTarget._count?.citizens ?? 0}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                MFY bazadan butunlay o&apos;chiriladi. Bog&apos;langan guruhlar,
+                murojaatlar va fuqarolar saqlanib qoladi — faqat ularning MFY
+                maydoni bo&apos;shatiladi.
+              </p>
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteMahalla.isPending}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Bekor qilish
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteMahalla.isPending || !deleteTarget}
+              onClick={() => {
+                if (!deleteTarget) return;
+                deleteMahalla.mutate(deleteTarget.id, {
+                  onSuccess: () => setDeleteTarget(null),
+                });
+              }}
+            >
+              {deleteMahalla.isPending ? "O'chirilmoqda..." : "Butunlay o'chirish"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

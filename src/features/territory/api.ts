@@ -156,3 +156,29 @@ export const useArchiveTerritory = () => {
     },
   });
 };
+
+/**
+ * MFYNI BUTUNLAY O'CHIRISH (faqat owner / admin).
+ * Bog'langan guruhlar, murojaatlar va fuqarolar saqlanib qoladi (mahallaId -> null).
+ */
+export const useDeleteMahalla = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.delete<{
+        deleted: boolean;
+        id: string;
+        name: string;
+        districtName?: string;
+        unlinked?: { groups: number; issues: number; citizens: number };
+      }>(`/territory/mahallas/${id}`),
+    onSuccess: () => {
+      toast.success("MFY butunlay o'chirildi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.territory.all() });
+    },
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : "MFY o'chirilmadi");
+    },
+  });
+};

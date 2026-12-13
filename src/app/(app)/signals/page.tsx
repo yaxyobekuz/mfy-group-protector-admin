@@ -9,7 +9,6 @@ import {
   useApproveDismissSignal,
   useAttachSignal,
   useDismissSignal,
-  useDuplicateSignal,
   useReturnDismissSignal,
   useRunAnalysis,
   useSignalStats,
@@ -102,8 +101,6 @@ function SignalsPageInner() {
   const [attachTarget, setAttachTarget] = useState<Signal | null>(null);
   const [dismissTarget, setDismissTarget] = useState<Signal | null>(null);
   const [returnTarget, setReturnTarget] = useState<Signal | null>(null);
-  const [duplicateTarget, setDuplicateTarget] = useState<Signal | null>(null);
-  const [duplicateCategoryId, setDuplicateCategoryId] = useState("");
   const [rerouteTarget, setRerouteTarget] = useState<Signal | null>(null);
   const [rerouteCategoryId, setRerouteCategoryId] = useState("");
   const [rerouteReason, setRerouteReason] = useState("");
@@ -120,7 +117,6 @@ function SignalsPageInner() {
   const dismiss = useDismissSignal();
   const approveDismiss = useApproveDismissSignal();
   const returnDismiss = useReturnDismissSignal();
-  const duplicateSignal = useDuplicateSignal();
 
   const patch = (next: Partial<SignalFilters>) =>
     setFilters((prev) => ({ ...prev, ...next, page: 1 }));
@@ -419,11 +415,6 @@ function SignalsPageInner() {
                 onDismiss={setDismissTarget}
                 onApproveDismiss={(s) => approveDismiss.mutate(s.id)}
                 onReturnDismiss={setReturnTarget}
-                canDuplicate={can("signals.attach") && !isViewer}
-                onDuplicate={(s) => {
-                  setDuplicateTarget(s);
-                  setDuplicateCategoryId("");
-                }}
                 canReroute={isViewer}
                 onReroute={(s) => {
                   setRerouteTarget(s);
@@ -434,8 +425,7 @@ function SignalsPageInner() {
                   attach.isPending ||
                   dismiss.isPending ||
                   approveDismiss.isPending ||
-                  returnDismiss.isPending ||
-                  duplicateSignal.isPending
+                  returnDismiss.isPending
                 }
               />
             );
@@ -543,95 +533,6 @@ function SignalsPageInner() {
         }}
       />
 
-      <Dialog
-        open={Boolean(duplicateTarget)}
-        onOpenChange={(open) => {
-          if (!open && !duplicateSignal.isPending) {
-            setDuplicateTarget(null);
-            setDuplicateCategoryId("");
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Signalni 2-yo&apos;nalishga nusxalash</DialogTitle>
-            <DialogDescription>
-              Ushbu xabarni yana bir mas&apos;ul tashkilot yo&apos;nalishiga nusxalang.
-              Barcha bog&apos;langan tashkilotlar javob bergach, guruhga yagona umumiy javob yuboriladi.
-            </DialogDescription>
-          </DialogHeader>
-
-          {duplicateTarget ? (
-            <div className="space-y-3">
-              <div className="rounded-lg border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-                {duplicateTarget.summary}
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Qo&apos;shimcha yo&apos;nalishni tanlang
-                </label>
-                <Select
-                  value={duplicateCategoryId || undefined}
-                  onValueChange={setDuplicateCategoryId}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Yo'nalishni tanlang..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(categories.data ?? [])
-                      .filter((c) => {
-                        const used = new Set<string>();
-                        if (duplicateTarget.category?.id) used.add(duplicateTarget.category.id);
-                        for (const sib of duplicateTarget.siblings ?? []) {
-                          if (sib.categoryId) used.add(sib.categoryId);
-                        }
-                        return !used.has(c.id);
-                      })
-                      .map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          ) : null}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={duplicateSignal.isPending}
-              onClick={() => {
-                setDuplicateTarget(null);
-                setDuplicateCategoryId("");
-              }}
-            >
-              Bekor qilish
-            </Button>
-            <Button
-              type="button"
-              disabled={duplicateSignal.isPending || !duplicateTarget || !duplicateCategoryId}
-              onClick={() => {
-                if (!duplicateTarget || !duplicateCategoryId) return;
-                duplicateSignal.mutate(
-                  { id: duplicateTarget.id, categoryId: duplicateCategoryId },
-                  {
-                    onSuccess: () => {
-                      setDuplicateTarget(null);
-                      setDuplicateCategoryId("");
-                    },
-                  },
-                );
-              }}
-            >
-              {duplicateSignal.isPending ? "Nusxalanmoqda..." : "Nusxalash"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog
         open={Boolean(rerouteTarget)}

@@ -2,7 +2,6 @@
 
 import {
   CheckCircle2,
-  CopyPlus,
   Layers,
   Clock,
   ExternalLink,
@@ -33,8 +32,6 @@ interface Props {
   onDismiss: (signal: Signal) => void;
   onApproveDismiss?: (signal: Signal) => void;
   onReturnDismiss?: (signal: Signal) => void;
-  canDuplicate?: boolean;
-  onDuplicate?: (signal: Signal) => void;
   canReroute?: boolean;
   onReroute?: (signal: Signal) => void;
   isBusy?: boolean;
@@ -51,8 +48,6 @@ export const SignalCard = ({
   onDismiss,
   onApproveDismiss,
   onReturnDismiss,
-  canDuplicate = false,
-  onDuplicate,
   canReroute = false,
   onReroute,
   isBusy,
@@ -327,19 +322,6 @@ export const SignalCard = ({
             </span>
           ) : null}
 
-          {canDuplicate &&
-          onDuplicate &&
-          (signal.status === "new" || signal.status === "attached") ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onDuplicate(signal)}
-              disabled={isBusy}
-            >
-              <CopyPlus className="size-3.5" />
-              2-yo&apos;nalishga nusxalash
-            </Button>
-          ) : null}
 
           {signal.issue ? (
             <span className="text-xs text-muted-foreground">

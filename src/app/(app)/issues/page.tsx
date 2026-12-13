@@ -15,7 +15,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Camera, CheckCircle2, Clock, Copy, Film, MessageSquare, MessageSquareWarning, Paperclip, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Camera, Clock, Copy, Film, MessageSquare, MessageSquareWarning, Paperclip } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
@@ -54,7 +54,7 @@ import {
 } from "@/shared/ui/table";
 import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { PageHeader } from "@/widgets/page-header/page-header";
-import { StatTile } from "@/widgets/stat-tile/stat-tile";
+import { cn } from "@/shared/lib/cn";
 
 const ALL = "__all__";
 
@@ -126,77 +126,167 @@ function IssuesPageInner() {
         actions={<SvodDownloadButton />}
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile
-          label="Jami"
-          value={stats.data?.total ?? "—"}
-          icon={MessageSquareWarning}
-        />
-        <StatTile
-          label="Ochiq"
-          value={stats.data?.open ?? "—"}
-        />
-        <StatTile
-          label="Muddati o'tgan"
-          value={stats.data?.overdue ?? "—"}
-          icon={AlertTriangle}
-          tone={stats.data?.overdue ? "danger" : "default"}
-        />
-        <StatTile
-          label="Hal qilindi"
-          value={stats.data?.resolved ?? "—"}
-          icon={CheckCircle2}
-          tone="success"
-          hint={
-            stats.data?.resolveRate !== undefined
-              ? `Ijro: ${stats.data.resolveRate}% (Hal / (Jami − Rad))`
-              : undefined
-          }
-        />
-        <StatTile
-          label="Ijro %"
-          value={
-            stats.data?.resolveRate !== undefined
-              ? `${stats.data.resolveRate}%`
-              : "—"
-          }
-          tone="success"
-          hint="Hal / (Jami − Rad)"
-        />
-        <StatTile
-          label="Rad etildi"
-          value={stats.data?.rejected ?? "—"}
-          icon={XCircle}
-        />
-        {user?.role !== "viewer" ? (
-          <Link
-            href="/approvals?tab=issues"
-            className="block rounded-xl transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      {(() => {
+        const s = stats.data;
+        const totalCount = s?.total ?? null;
+        const openCount = s?.open ?? 0;
+        const resolvedCount = s?.resolved ?? 0;
+        const rejectedCount = s?.rejected ?? 0;
+        const overdueCount = s?.overdue ?? 0;
+        const resolveRate = s?.resolveRate ?? null;
+        const effectiveTotal =
+          totalCount !== null ? Math.max(0, totalCount - rejectedCount) : null;
+        const unmappedCount = s?.unmapped ?? s?.unassignedMahalla ?? null;
+        const rejectPendingCount = s?.rejectPending ?? null;
+        const rateColor =
+          resolveRate === null
+            ? "text-foreground"
+            : resolveRate >= 80
+              ? "text-emerald-600 dark:text-emerald-400"
+              : resolveRate >= 50
+                ? "text-amber-600 dark:text-amber-400"
+                : "text-red-600 dark:text-red-400";
+        const barColor =
+          resolveRate === null
+            ? "bg-muted-foreground/30"
+            : resolveRate >= 80
+              ? "bg-emerald-500"
+              : resolveRate >= 50
+                ? "bg-amber-500"
+                : "bg-red-500";
+
+        return (
+          <div
+            className={cn(
+              "mb-4 grid gap-2.5",
+              user?.role === "viewer"
+                ? "grid-cols-2 lg:grid-cols-4"
+                : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
+            )}
           >
-            <StatTile
-              label="Tasdiqlash kutilmoqda"
-              value={stats.data?.rejectPending ?? "—"}
-              icon={Clock}
-              tone={stats.data?.rejectPending ? "warning" : "default"}
-              hint="Rad etish so'rovlari"
-            />
-          </Link>
-        ) : (
-          <StatTile
-            label="Tasdiqlash kutilmoqda"
-            value={stats.data?.rejectPending ?? "—"}
-            icon={Clock}
-            tone={stats.data?.rejectPending ? "warning" : "default"}
-            hint="Rad etish so'rovlari"
-          />
-        )}
-        <StatTile
-          label="Hududi belgilanmagan"
-          value={stats.data?.unmapped ?? stats.data?.unassignedMahalla ?? "—"}
-          tone={(stats.data?.unmapped ?? stats.data?.unassignedMahalla) ? "warning" : "default"}
-          hint="Hisobotga tushmaydi"
-        />
-      </div>
+            <div className="flex flex-col justify-between rounded-xl border bg-card px-4 py-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                Jami murojaatlar
+              </span>
+              <span className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">
+                {totalCount ?? "—"}
+              </span>
+              <span className="mt-1.5 text-[11px] tabular-nums text-muted-foreground">
+                {totalCount !== null
+                  ? `${openCount} ochiq · ${resolvedCount} hal · ${rejectedCount} rad`
+                  : "—"}
+              </span>
+            </div>
+
+            <div
+              className={cn(
+                "flex flex-col justify-between rounded-xl border bg-card px-4 py-3",
+                overdueCount > 0 && "border-red-500/30 bg-red-500/[0.03]",
+              )}
+            >
+              <span className="text-xs font-medium text-muted-foreground">
+                Muddati o&apos;tgan
+              </span>
+              <span
+                className={cn(
+                  "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+                  overdueCount > 0 && "text-red-600 dark:text-red-400",
+                )}
+              >
+                {s ? overdueCount : "—"}
+              </span>
+              <span className="mt-1.5 text-[11px] text-muted-foreground">
+                {s
+                  ? overdueCount > 0
+                    ? "Muddatdan oshgan"
+                    : "Hammasi o'z vaqtida"
+                  : "—"}
+              </span>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-xl border bg-card px-4 py-3">
+              <span className="text-xs font-medium text-muted-foreground">
+                Ijro ko&apos;rsatkichi
+              </span>
+              <span
+                className={cn(
+                  "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+                  rateColor,
+                )}
+              >
+                {resolveRate !== null ? `${resolveRate}%` : "—"}
+              </span>
+              <div className="mt-1.5 space-y-1">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cn("h-full rounded-full transition-all", barColor)}
+                    style={{
+                      width: `${Math.min(100, Math.max(0, resolveRate ?? 0))}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-[11px] tabular-nums text-muted-foreground">
+                  {effectiveTotal !== null
+                    ? `${resolvedCount} / ${effectiveTotal}`
+                    : "—"}
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                "flex flex-col justify-between rounded-xl border bg-card px-4 py-3",
+                (unmappedCount ?? 0) > 0 && "border-amber-500/30 bg-amber-500/[0.03]",
+              )}
+            >
+              <span className="text-xs font-medium text-muted-foreground">
+                Hududi belgilanmagan
+              </span>
+              <span
+                className={cn(
+                  "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+                  (unmappedCount ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
+                )}
+              >
+                {unmappedCount ?? "—"}
+              </span>
+              <span className="mt-1.5 text-[11px] text-muted-foreground">
+                Hisobotga tushmaydi
+              </span>
+            </div>
+
+            {user?.role !== "viewer" ? (
+              <Link
+                href="/approvals?tab=issues"
+                className={cn(
+                  "group flex flex-col justify-between rounded-xl border bg-card px-4 py-3 transition hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  (rejectPendingCount ?? 0) > 0 &&
+                    "border-amber-500/40 bg-amber-500/[0.04]",
+                )}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Tasdiqlash kutilmoqda
+                  </span>
+                  <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+                </div>
+                <span
+                  className={cn(
+                    "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+                    (rejectPendingCount ?? 0) > 0 &&
+                      "text-amber-600 dark:text-amber-400",
+                  )}
+                >
+                  {rejectPendingCount ?? "—"}
+                </span>
+                <span className="mt-1.5 text-[11px] text-muted-foreground">
+                  Rad etish so&apos;rovlari
+                </span>
+              </Link>
+            ) : null}
+          </div>
+        );
+      })()}
 
       {user?.role === "viewer" ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">

@@ -179,6 +179,8 @@ export interface Mahalla {
   isArchived: boolean;
   groupCount: number;
   issueCount: number;
+  citizenCount?: number;
+  _count?: { groups?: number; issues?: number; citizens?: number };
 }
 
 // ═══════════════════════════════════════════════════════════════════

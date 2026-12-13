@@ -3,27 +3,14 @@
 /**
  * QIDIRUVLI TANLOV — uzun ro'yxatlar uchun.
  *
- * ⚠️ NIMA UCHUN KERAK: viloyatda YUZLAB MFY bor va oddiy `Select`
- * ularni bitta uzun ro'yxat qilib beradi. Operator kerakli MFY ni
- * topish uchun o'nlab marta aylantirishi kerak bo'lardi — ya'ni
- * guruhni biriktirish amalda ishlatib bo'lmaydigan ish edi.
- *
- * ⚠️ RADIX `Select` USTIGA QURILMAGAN va bu ataylab: Radix o'z
- * "typeahead" mexanizmiga ega — bosilgan harf ro'yxatda sakrash
- * uchun ishlatiladi va qidiruv maydoniga YETIB BORMAYDI. Ustiga
- * input qo'yilsa, har harfda fokus ro'yxatga o'g'irlanardi.
- *
- * ⚠️ `cmdk` KABI YANGI PAKET QO'SHILMADI: butun xatti-harakat
- * 150 qatorga sig'adi va yangi bog'liqlik butun panelning
- * build hajmiga qo'shilardi.
- *
- * ⚠️ `z-[1200]` — `select.tsx` BILAN AYNI: Leaflet boshqaruvlari
- * `z-index: 1000` oladi va pastroq qiymat xarita sahifasida
- * ro'yxatni ko'rinmas qilardi.
+ * ⚠️ PORTAL (`createPortal` + `position: fixed`): jadval yoki karta
+ * `overflow-hidden` / `overflow-x-auto` ichida bo'lsa ham, ro'yxat hech qachon
+ * qirqilib qolmaydi va ekran chegarasiga qarab pastga yoki tepaga ochiladi.
  */
 
 import { Check, ChevronDown, Search } from "lucide-react";
 import * as React from "react";
+import { createPortal } from "react-dom";
 
 import { cn } from "@/shared/lib/cn";
 
@@ -47,18 +34,20 @@ interface SearchableSelectProps {
   className?: string;
 }
 
-/**
- * Qidiruv uchun matnni soddalashtiradi.
- *
- * ⚠️ APOSTROF TURLARI TENGLASHTIRILADI: MFY nomlarida `o'`, `g'`
- * bor va ular bazaga turlicha kiritilgan bo'lishi mumkin (`'`,
- * `'`, `‘`). Tenglashtirilmasa, "Qo'yliq" deb yozgan odam
- * "Qo‘yliq" ni TOPMASDI va MFY yo'qdek ko'rinardi.
- */
-const normalize = (text: string): string =>
-  text
+interface MenuPosition {
+  top?: number;
+  bottom?: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
+/** Apostrof variantlari va katta-kichik harflarni tenglashtirish. */
+const normalize = (value: string): string =>
+  value
     .toLocaleLowerCase("uz")
-    .replace(/[‘’ʻʼ`']/g, "'")
+    .replace(/[‘’ʻʼ`']/g, "")
+    .replace(/\s+/g, " ")
     .trim();
 
 export const SearchableSelect = ({
@@ -74,8 +63,11 @@ export const SearchableSelect = ({
 }: SearchableSelectProps) => {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
+  const [menuPos, setMenuPos] = React.useState<MenuPosition | null>(null);
 
   const rootRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   const selected = options.find((option) => option.value === value) ?? null;
@@ -91,24 +83,84 @@ export const SearchableSelect = ({
     );
   }, [options, query]);
 
-  // ⚠️ TASHQARIGA BOSILGANDA YOPILADI: usiz ro'yxat ochiq qolib,
-  // jadvaldagi keyingi qatorni bosib bo'lmasdi.
+  const updatePosition = React.useCallback(() => {
+    const anchor = triggerRef.current ?? rootRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const width = Math.min(Math.max(rect.width, 240), window.innerWidth - 16);
+    const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+
+    if (spaceBelow < 240 && spaceAbove > spaceBelow) {
+      setMenuPos({
+        bottom: window.innerHeight - rect.top + 4,
+        left,
+        width,
+        maxHeight: Math.min(280, Math.max(120, spaceAbove - 56)),
+      });
+    } else {
+      setMenuPos({
+        top: rect.bottom + 4,
+        left,
+        width,
+        maxHeight: Math.min(280, Math.max(120, spaceBelow - 56)),
+      });
+    }
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (!open) {
+      setMenuPos(null);
+      return;
+    }
+
+    updatePosition();
+
+    const onScroll = () => updatePosition();
+    const onResize = () => updatePosition();
+
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", onResize);
+    };
+  }, [open, updatePosition]);
+
+  // Tashqariga bosilganda yopiladi — portaled menyuni ham hisobga oladi.
   React.useEffect(() => {
     if (!open) return;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      if (menuRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
     };
 
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
-  // ⚠️ OCHILGANDA FOKUS QIDIRUVGA: butun komponentning ma'nosi
-  // shu — ochib, darhol yozib ketish.
   React.useEffect(() => {
-    if (open) inputRef.current?.focus();
-    else setQuery("");
+    if (open) {
+      const raf = requestAnimationFrame(() => {
+        inputRef.current?.focus({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(raf);
+    } else {
+      setQuery("");
+    }
   }, [open]);
 
   const choose = (next: string | null) => {
@@ -116,36 +168,85 @@ export const SearchableSelect = ({
     setOpen(false);
   };
 
+  const menuNode =
+    open && menuPos ? (
+      <div
+        ref={menuRef}
+        style={{
+          position: "fixed",
+          left: menuPos.left,
+          width: menuPos.width,
+          ...(menuPos.top !== undefined
+            ? { top: menuPos.top }
+            : { bottom: menuPos.bottom }),
+        }}
+        className="z-[9999] overflow-hidden rounded-md border bg-card text-card-foreground shadow-lg"
+      >
+        <div className="flex items-center gap-2 border-b px-2.5">
+          <Search className="size-3.5 shrink-0 opacity-50" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setOpen(false);
+              if (event.key === "Enter") {
+                const first = filtered[0];
+                if (!first) return;
+                event.preventDefault();
+                choose(first.value);
+              }
+            }}
+            placeholder={searchPlaceholder}
+            className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </div>
+
+        <div
+          className="overflow-y-auto p-1"
+          style={{ maxHeight: menuPos.maxHeight }}
+        >
+          {clearLabel !== null && !query ? (
+            <Row
+              label={clearLabel}
+              selected={value === null}
+              onSelect={() => choose(null)}
+            />
+          ) : null}
+
+          {filtered.length === 0 ? (
+            <p className="px-2 py-3 text-center text-xs text-muted-foreground">
+              {emptyLabel}
+            </p>
+          ) : (
+            filtered.map((option) => (
+              <Row
+                key={option.value}
+                label={option.label}
+                hint={option.hint}
+                selected={option.value === value}
+                onSelect={() => choose(option.value)}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    ) : null;
+
   return (
     <div ref={rootRef} className={cn("relative", className)}>
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          // ⚠️ `bg-card` — `Select` BILAN AYNI TOKEN: ikkisi
-          // bitta filtr qatorida yonma-yon turadi (Guruhlar
-          // sahifasi) va boshqa-boshqa fon bo'lsa, bittasi
-          // "o'chirilgan" bo'lib ko'rinardi. `select.tsx`
-          // izohida sabab to'liq yozilgan.
           "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2 text-left text-sm shadow-sm",
           "focus:outline-none focus:ring-2 focus:ring-ring",
           "disabled:cursor-not-allowed disabled:opacity-50",
           !selected && "text-muted-foreground",
         )}
       >
-        {/*
-          ⚠️ TANLANGANDA IZOH HAM KO'RSATILADI va bu TUZATILGAN XATO:
-          avval tugmada faqat `label` turardi. Viloyatda BIR XIL
-          NOMLI MFY lar bor (har tumanda "Turon", "Birlik") va
-          Telegram guruhlari ro'yxatida ular bir-biridan farq
-          qilmasdi — operator qaysi tumanning MFY sini biriktirganini
-          BILMASDI. Izoh ro'yxatda ko'rinib, tanlangandan keyin
-          YO'QOLARDI.
-
-          ⚠️ `truncate` IKKALASIDA HAM: tor ustunda uzun tuman nomi
-          tugmani cho'zib, jadval ustunlarini surib yuborardi.
-        */}
         <span className="min-w-0 flex-1 truncate">
           {selected ? (
             <>
@@ -161,60 +262,9 @@ export const SearchableSelect = ({
         <ChevronDown className="size-4 shrink-0 opacity-50" />
       </button>
 
-      {open ? (
-        <div className="absolute left-0 top-full z-[1200] mt-1 w-full min-w-[14rem] overflow-hidden rounded-md border bg-card text-card-foreground shadow-md">
-          <div className="flex items-center gap-2 border-b px-2.5">
-            <Search className="size-3.5 shrink-0 opacity-50" />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setOpen(false);
-                // ⚠️ ENTER — BIRINCHI NATIJANI TANLAYDI: operator
-                // yozib, qo'lini sichqonchaga olmasdan davom
-                // etadi. Aynan shu tezlik uchun qidiruv qo'yildi.
-                if (event.key === "Enter") {
-                  const first = filtered[0];
-                  if (!first) return;
-                  event.preventDefault();
-                  choose(first.value);
-                }
-              }}
-              placeholder={searchPlaceholder}
-              className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-            />
-          </div>
-
-          {/* ⚠️ BALANDLIK CHEKLANGAN: 400 ta MFY ekrandan chiqib
-              ketib, pastki qatorlarga yetib bo'lmasdi. */}
-          <div className="max-h-64 overflow-y-auto p-1">
-            {clearLabel !== null && !query ? (
-              <Row
-                label={clearLabel}
-                selected={value === null}
-                onSelect={() => choose(null)}
-              />
-            ) : null}
-
-            {filtered.length === 0 ? (
-              <p className="px-2 py-3 text-center text-xs text-muted-foreground">
-                {emptyLabel}
-              </p>
-            ) : (
-              filtered.map((option) => (
-                <Row
-                  key={option.value}
-                  label={option.label}
-                  hint={option.hint}
-                  selected={option.value === value}
-                  onSelect={() => choose(option.value)}
-                />
-              ))
-            )}
-          </div>
-        </div>
-      ) : null}
+      {menuNode && typeof document !== "undefined"
+        ? createPortal(menuNode, document.body)
+        : null}
     </div>
   );
 };
@@ -236,15 +286,17 @@ const Row = ({
     className={cn(
       "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm",
       "hover:bg-accent hover:text-accent-foreground",
-      selected && "bg-accent/60",
+      selected && "bg-accent/60 font-medium",
     )}
   >
-    <span className="min-w-0">
+    <span className="min-w-0 flex-1">
       <span className="block truncate">{label}</span>
       {hint ? (
-        <span className="block truncate text-xs text-muted-foreground">{hint}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {hint}
+        </span>
       ) : null}
     </span>
-    {selected ? <Check className="size-4 shrink-0" /> : null}
+    {selected ? <Check className="size-3.5 shrink-0" /> : null}
   </button>
 );
