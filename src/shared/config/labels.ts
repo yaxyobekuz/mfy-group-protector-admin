@@ -251,7 +251,7 @@ export const formatPeople = (value: number): string =>
  */
 export const THREAT_KIND: Record<ThreatKind, LabelDef> = {
   apk_file: {
-    label: "O'rnatma fayl",
+    label: "O‘rnatma fayl (APK / EXE va boshqalar)",
     className: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200",
   },
   unknown_file: {

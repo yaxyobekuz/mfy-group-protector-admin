@@ -98,7 +98,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     issues: issueStats?.open ?? 0,
     approvals:
       (signalCounts?.dismissPending ?? signalCounts?.dismiss_pending ?? 0) +
-      (issueStats?.rejectPending ?? 0),
+      (issueStats?.rejectPending ?? 0) + (issueStats?.replyPending ?? 0),
   };
 
   /**
@@ -108,6 +108,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
    * tahlilini ko'ra oladigan har kimga kerak).
    */
   const items = NAV_ITEMS.filter((item) => {
+    if (user.role === "viewer" && user.scopeKind === "province" && user.assignedCategoryIds?.length && item.href === "/coverage") return false;
     if (item.excludeRoles && item.excludeRoles.includes(user.role)) return false;
     if (item.permission && !can(item.permission)) return false;
     if (item.anyOf && !item.anyOf.some((permission) => can(permission))) return false;

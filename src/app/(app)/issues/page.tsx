@@ -289,7 +289,7 @@ function IssuesPageInner() {
         );
       })()}
 
-      {user?.role === "viewer" ? (
+      {user?.role === "viewer" && !isProvinceWide ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl border bg-muted/40 p-1">
             <Button

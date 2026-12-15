@@ -253,7 +253,7 @@ export const useDuplicateSignal = () => {
         categoryId: input.categoryId,
       }),
     onSuccess: () => {
-      toast.success("Signal 2-yo'nalishga nusxalandi");
+      toast.success("Signal qo‘shimcha yo‘nalishga yuborildi");
       void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
     },

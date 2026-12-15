@@ -44,6 +44,7 @@ import {
   useReopenIssue,
   useApproveIssueReject,
   useResolveIssue,
+  useReturnReply, useDistributeIssue,
   useReturnIssueReject,
   useUpdateIssueCategory,
   useUpdateIssueTerritory,
@@ -109,6 +110,11 @@ export default function IssueDetailPage() {
   const resolve = useResolveIssue();
   const approveReject = useApproveIssueReject();
   const returnReject = useReturnIssueReject();
+  const returnReply = useReturnReply();
+  const distribute = useDistributeIssue();
+  const [targets,setTargets] = useState<string[]>([]);
+  const [returnDraft, setReturnDraft] = useState(false);
+  const [editedDraft,setEditedDraft] = useState<string | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const isViewer = user?.role === "viewer";
@@ -319,6 +325,25 @@ export default function IssueDetailPage() {
         </p>
       </div>
 
+      {data.replyDraft && !isClosed && (
+        <Card className="mb-4 border-amber-400">
+          <CardHeader><CardTitle>Guruhga javob · tasdiqlash kutilmoqda</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm">{data.replyReviewReason}</p>
+            {isOperatorOrHigher && can("issues.resolve") ? <>
+              <Textarea maxLength={4000} value={editedDraft ?? data.replyDraft} onChange={e=>setEditedDraft(e.target.value)} />
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={resolve.isPending || returnReply.isPending || !(editedDraft ?? data.replyDraft).trim()}
+                  onClick={()=>resolve.mutate({id:data.id,resolution:(editedDraft ?? data.replyDraft ?? "").trim(),approveDraft:data.replyDraft!},{onSuccess:()=>setEditedDraft(null)})}>
+                  Tasdiqlash va yuborish
+                </Button>
+                <Button variant="outline" disabled={resolve.isPending || returnReply.isPending} onClick={()=>setReturnDraft(true)}>Tuzatishga qaytarish</Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Bir nechta tashkilotga yuborilgan bo‘lsa, javoblar jamlanib guruhga yuboriladi.</p>
+            </> : <p className="whitespace-pre-wrap">{data.replyDraft}</p>}
+          </CardContent>
+        </Card>
+      )}
       {data.rejectPending && !isClosed ? (
         <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50/90 p-4 dark:border-amber-800 dark:bg-amber-950/30">
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
@@ -1438,6 +1463,21 @@ export default function IssueDetailPage() {
           </Card>
 
           {/* ── Ijrochi ──────────────────────────────────────── */}
+          {canAssign && isOperatorOrHigher && !isClosed && data.mahalla && !data.replyDraft && !data.rejectPending && (
+            <Card><CardContent className="pt-4">
+              <details>
+                <summary className="cursor-pointer text-sm font-semibold">Qo‘shimcha yo‘nalishlarga yuborish</summary>
+                <p className="my-2 text-xs text-muted-foreground">Faqat shu tuman yoki shahar mas’ullariga yuboriladi. Asl murojaat saqlanadi.</p>
+                <div className="max-h-64 overflow-y-auto">
+                  {categories.data?.filter(c=>!c.parentId && c.id!==data.category.id && !data.siblingIssues?.some(s=>s.categoryName===c.name) && !data.openSiblingSignals?.some(s=>s.categoryName===c.name)).map(c=>
+                    <label key={c.id} className="flex gap-2 py-1.5 text-sm"><input type="checkbox" checked={targets.includes(c.id)}
+                      onChange={e=>setTargets(e.target.checked ? [...targets,c.id] : targets.filter(t=>t!==c.id))}/>{c.name}</label>
+                  )}
+                </div>
+                <Button className="mt-3" disabled={distribute.isPending || !targets.length} onClick={()=>distribute.mutate({id:data.id,categoryIds:targets},{onSuccess:()=>setTargets([])})}>Yuborish ({targets.length})</Button>
+              </details>
+            </CardContent></Card>
+          )}
           {can("issues.assign") && !isClosed ? (
             <Card>
               <CardHeader>
@@ -1635,7 +1675,7 @@ export default function IssueDetailPage() {
           ) : null}
 
           {/* ── Yopish ───────────────────────────────────────── */}
-          {can("issues.resolve") ? (
+          {can("issues.resolve") && !data.replyDraft && (!isViewer || user?.assignedCategoryIds?.includes(data.category.id) || data.assignee?.id === user?.id) ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm">
@@ -1679,13 +1719,13 @@ export default function IssueDetailPage() {
                     : data.source === "signal"
                       ? "«Hal qilindi» bosilganda javob guruhdagi muallif xabariga reply qilib yuboriladi («Rad etish» va oddiy izohlar guruhga yuborilmaydi)."
                       : "Bu matn tizimda saqlanadi."}{" "}
-                  Kamida 10 belgi.
+                  {data.source === "signal" ? "Qisqa yoki shubhali javob avval tuman operatoriga yuboriladi." : "Kamida 10 belgi."}
                 </p>
 
                     <div className="grid gap-2">
                       <Button
                         className="w-full"
-                        disabled={resolution.trim().length < 10 || resolve.isPending}
+                        disabled={resolution.trim().length < (data.source === "signal" ? 1 : 10) || resolve.isPending}
                         onClick={() =>
                           resolve.mutate(
                             { id: data.id, resolution: resolution.trim() },
@@ -1753,6 +1793,11 @@ export default function IssueDetailPage() {
         }
       />
 
+      <ReasonDialog open={returnDraft} onClose={()=>setReturnDraft(false)}
+        title="Javobni tuzatishga qaytarish" description="Izoh ijrochiga yuboriladi."
+        label="Izoh" placeholder="Nimani tuzatish kerak?" minLength={5} submitLabel="Qaytarish"
+        isSubmitting={returnReply.isPending}
+        onSubmit={note=>returnReply.mutate({id:data.id,note},{onSuccess:()=>{setReturnDraft(false);setEditedDraft(null);}})} />
       <ReasonDialog
         open={returnModalOpen}
         onClose={() => setReturnModalOpen(false)}

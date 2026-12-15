@@ -98,6 +98,8 @@ export default function ApprovalsPage() {
     districtId: effectiveDistrictId,
     limit: 50,
   });
+  const [replyPage,setReplyPage] = useState(1);
+  const replies = useIssues({replyPending:true,districtId:effectiveDistrictId,limit:20,page:replyPage});
   const issuesQuery = useIssues({
     rejectPending: true,
     districtId: effectiveDistrictId,
@@ -129,7 +131,7 @@ export default function ApprovalsPage() {
     signalsQuery.data?.total ??
     0;
   const pendingIssues = issueStats.data?.rejectPending ?? issuesQuery.data?.total ?? 0;
-  const totalPending = pendingSignals + pendingIssues;
+  const totalPending = pendingSignals + pendingIssues + (replies.data?.total ?? 0);
 
   const invalidateAll = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
@@ -143,7 +145,7 @@ export default function ApprovalsPage() {
         title="Tasdiqlash kutilmoqda"
         actions={
           isProvinceWide ? (
-            <Select value={districtId} onValueChange={setDistrictId}>
+            <Select value={districtId} onValueChange={d=>{setDistrictId(d);setReplyPage(1);}}>
               <SelectTrigger className="w-[220px]">
                 <SelectValue placeholder="Barcha tumanlar" />
               </SelectTrigger>
@@ -160,6 +162,20 @@ export default function ApprovalsPage() {
         }
       />
 
+      {Boolean(replies.data?.total) && <Card>
+        <CardContent className="space-y-3 p-4">
+          <h2 className="font-semibold">Guruhga javoblar · tasdiqlash kutilmoqda ({replies.data?.total})</h2>
+          {replies.data?.items.map(issue => <Link key={issue.id} href={"/issues/"+issue.id} className="block rounded-md border p-3 text-sm hover:bg-muted">
+            <strong>{issue.publicNo} · {issue.title}</strong>
+            <p className="line-clamp-2">{issue.replyDraft}</p>
+            <p className="text-amber-700 dark:text-amber-300">{issue.replyReviewReason} · Ko‘rib chiqish →</p>
+          </Link>)}
+          <div className="flex gap-3">
+            {replyPage>1 && <Button variant="outline" onClick={()=>setReplyPage(replyPage-1)}>Oldingi</Button>}
+            {replies.data?.hasMore && <Button variant="outline" onClick={()=>setReplyPage(replyPage+1)}>Keyingi</Button>}
+          </div>
+        </CardContent>
+      </Card>}
       <div className="grid gap-3 sm:grid-cols-3">
         <Card>
           <CardContent className="flex items-center justify-between p-4">

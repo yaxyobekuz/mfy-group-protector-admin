@@ -668,6 +668,8 @@ export interface IssueListItem {
    */
   isSuspicious: boolean;
   suspicionReason: string | null;
+  replyDraft?: string | null;
+  replyReviewReason?: string | null;
   rejectPending?: boolean;
   rejectRequestReason?: string | null;
   rejectRequestedAt?: string | null;
@@ -776,6 +778,8 @@ export interface IssueDetail {
   duplicateOf: { id: string; publicNo: string; title: string } | null;
   isSuspicious: boolean;
   suspicionReason: string | null;
+  replyDraft?: string | null;
+  replyReviewReason?: string | null;
   rejectPending?: boolean;
   rejectRequestReason?: string | null;
   rejectRequestedBy?: string | null;
@@ -805,6 +809,8 @@ export interface IssueDetail {
 }
 
 export interface IssueStats {
+  dueSoon?: number;
+  replyPending?: number;
   new: number;
   in_progress: number;
   resolved: number;

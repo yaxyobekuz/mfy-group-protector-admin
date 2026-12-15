@@ -40,6 +40,7 @@ export interface IssueFilters {
    * bilan to'lib ketardi. `true` — faqat takroriylar.
    */
   duplicates?: boolean;
+  replyPending?: boolean;
   rejectPending?: boolean;
   from?: string;
   to?: string;
@@ -133,13 +134,14 @@ export const useResolveIssue = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: { id: string; resolution: string; rejected?: boolean }) =>
-      api.patch<{ id: string; rejectPending?: boolean }>(`/issues/${input.id}/resolve`, {
+    mutationFn: (input: { id: string; resolution: string; approveDraft?: string; rejected?: boolean }) =>
+      api.patch<{ id: string; rejectPending?: boolean; replyPending?: boolean }>(`/issues/${input.id}/resolve`, {
         resolution: input.resolution,
+        approveDraft: input.approveDraft,
         rejected: input.rejected,
       }),
     onSuccess: (result, input) => {
-      toast.success(result?.rejectPending ? "Rad etish so'rovi tuman operatoriga tasdiqlash uchun yuborildi" : input.rejected ? "Murojaat rad etildi" : "Murojaat hal qilindi");
+      toast.success(result?.replyPending ? "Javob tuman operatoriga tasdiqlash uchun yuborildi" : result?.rejectPending ? "Rad etish so'rovi tuman operatoriga tasdiqlash uchun yuborildi" : input.rejected ? "Murojaat rad etildi" : "Murojaat hal qilindi");
 
       void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
       // ⚠️ SIGNALLAR HAM: biriktirilgan signal kartasida
@@ -368,5 +370,30 @@ export const useSendGroupReply = () => {
           : "Guruhga javob yuborib bo'lmadi",
       );
     },
+  });
+};
+
+export const useReturnReply = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({id,note}:{id:string;note:string}) => api.post("/issues/"+id+"/reply/return",{note}),
+    onSuccess: () => {
+      toast.success("Javob tuzatish uchun qaytarildi");
+      void client.invalidateQueries({queryKey:queryKeys.issues.all()});
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Qaytarib bo‘lmadi"),
+  });
+};
+
+export const useDistributeIssue = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({id,categoryIds}:{id:string;categoryIds:string[]}) => api.post("/issues/"+id+"/distribute",{categoryIds}),
+    onSuccess: () => {
+      toast.success("Murojaat tuman mas’ullariga yuborildi");
+      void client.invalidateQueries({queryKey:queryKeys.issues.all()});
+      void client.invalidateQueries({queryKey:queryKeys.signals.all()});
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Yuborib bo‘lmadi"),
   });
 };

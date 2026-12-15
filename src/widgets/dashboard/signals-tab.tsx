@@ -56,13 +56,13 @@ import { MiniStat, NoData, StatRow } from "@/widgets/dashboard/parts";
 import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
 export const SignalsTab = () => {
-  const { can } = useSession();
+  const { can, user, isProvinceWide } = useSession();
 
   const counts = useSignalCounts();
   const status = useSignalStatus();
   const runAnalysis = useRunAnalysis();
   const groupStats = useGroupStats(can("groups.view"));
-  const coverage = useCoverageReport(can("reports.view"));
+  const coverage = useCoverageReport(can("reports.view") && !(user?.role === "viewer" && isProvinceWide && user.assignedCategoryIds?.length));
 
   /**
    * ⚠️ FAQAT KO'RILMAGANLARI VA FAQAT OLTITASI: bu tab ro'yxat

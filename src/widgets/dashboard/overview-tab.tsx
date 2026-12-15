@@ -100,7 +100,8 @@ const COUNT_ONLY = { limit: 1 } as const;
 const COMPARE_DAYS = 60;
 
 export const OverviewTab = () => {
-  const { can } = useSession();
+  const { can, isProvinceWide, user } = useSession();
+  const singleDirection = user?.role === "viewer" && isProvinceWide && !!user.assignedCategoryIds?.length;
   const { resolvedTheme } = useTheme();
   const palette = chartColors(resolvedTheme === "dark");
 
@@ -123,7 +124,7 @@ export const OverviewTab = () => {
   const mobile = useMobileReport({});
   const categories = useCategoryReport({});
   const districts = useDistrictMap({});
-  const coverage = useCoverageReport(can("reports.view"));
+  const coverage = useCoverageReport(can("reports.view") && !singleDirection);
   const security = useSecurityStats(can("security.view"));
 
   const suspicious = useIssues({ ...COUNT_ONLY, suspicious: true });
@@ -292,14 +293,14 @@ export const OverviewTab = () => {
 
       {can("reports.view") ? (
         <ChartFrame
-          title="Viloyat bo'yicha murojaatlar"
+          title={isProvinceWide ? "Viloyat bo‘yicha murojaatlar" : "Yo‘nalishlar bo‘yicha murojaatlar"}
           icon={ListOrdered}
           tone="sky"
           href="/map"
           hrefLabel="Barchasi"
           className="sm:col-span-2 lg:col-span-4"
         >
-          <RankTable rows={districtRows} limit={7} />
+          <RankTable rows={isProvinceWide ? districtRows : (categories.data ?? []).map(row => ({id:row.categoryId, name:row.name, value:row.count}))} nameHeader={isProvinceWide ? "Tuman / Shahar" : "Yo‘nalish"} limit={7} />
         </ChartFrame>
       ) : null}
 
@@ -323,12 +324,27 @@ export const OverviewTab = () => {
         </ChartFrame>
       ) : null}
 
-      {can("reports.view") ? (
+      {!isProvinceWide ? (
+        <ChartFrame title="Ijro muddatlari" icon={ListOrdered} tone="blue" href="/issues" hrefLabel="Barchasi" className="sm:col-span-1 lg:col-span-3">
+          <dl className="divide-y divide-border text-sm">
+            {[
+              ["Muddati o‘tgan", issueStats.data?.overdue],
+              ["24 soat ichida muddati tugaydi", issueStats.data?.dueSoon],
+              ["Javob tasdiqlanishi kerak", issueStats.data?.replyPending],
+              ["Jami ochiq", issueStats.data?.open],
+            ].map(([label, count]) => (
+              <div key={label} className="flex items-center justify-between gap-3 py-3">
+                <dt>{label}</dt><dd className="text-lg font-semibold tabular-nums">{count ?? "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        </ChartFrame>
+      ) : can("reports.view") ? (
         <ChartFrame
           title="Tumanlar kesimida"
           icon={MapPin}
           tone="blue"
-          href="/coverage"
+          href={singleDirection ? "/map" : "/coverage"}
           hrefLabel={null}
           className="sm:col-span-1 lg:col-span-3"
         >
@@ -455,7 +471,7 @@ export const OverviewTab = () => {
           AI, qamrov va xavfsizlik qismlarini ko'rsatadigan
           yagona joy.
           ══════════════════════════════════════════════════════ */}
-      {can("reports.view") || can("groups.view") ? (
+      {!singleDirection && (can("reports.view") || can("groups.view")) ? (
         <ChartFrame
           title="Qamrov va kuzatuv"
           icon={Network}
@@ -677,10 +693,10 @@ export const OverviewTab = () => {
             />
             <MiniStat
               icon={Network}
-              label="MFY qamrovi"
-              value={coverageRate != null ? `${coverageRate}%` : "—"}
+              label={singleDirection ? "24 soat ichida muddat" : "MFY qamrovi"}
+              value={singleDirection ? issueStats.data?.dueSoon ?? "—" : coverageRate != null ? `${coverageRate}%` : "—"}
               tone={(coverageRate ?? 100) < 80 ? "warning" : "default"}
-              href="/coverage"
+              href={singleDirection ? "/issues" : "/coverage"}
             />
             <MiniStat
               icon={CheckCircle2}
