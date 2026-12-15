@@ -36,6 +36,7 @@ import { LogOut, Menu, Moon, Sun, UserCog, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
 
+import { useReminders } from "@/features/broadcasts/reminders";
 import { useSession } from "@/entities/session/auth-provider";
 import { useSettings } from "@/features/reports/api";
 import { api, tokens } from "@/shared/api/client";
@@ -85,6 +86,10 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   });
 
   // ── Yuklanish / kirish ────────────────────────────────────────
+  const inboxEnabled=user?.scopeKind==="district" && (user.role==="operator" || user.role==="viewer") && can("issues.view");
+  const unread=useQuery({queryKey:["feedback",user?.id,"count"],enabled:inboxEnabled,
+    queryFn:()=>api.get<{unread:number}>("/issues/citizen-replies",{limit:1}),refetchInterval:30000});
+  const reminders=useReminders(user?.role==="operator" && user.scopeKind==="district" && can("broadcast.district_remind"));
   if (isLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -94,11 +99,12 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   }
 
   const badges = {
+    feedback:unread.data?.unread??0,
     signals: signalCounts?.new ?? 0,
     issues: issueStats?.open ?? 0,
     approvals:
       (signalCounts?.dismissPending ?? signalCounts?.dismiss_pending ?? 0) +
-      (issueStats?.rejectPending ?? 0) + (issueStats?.replyPending ?? 0),
+      (issueStats?.rejectPending ?? 0) + (issueStats?.replyPending ?? 0) + (reminders.data?.items.length??0),
   };
 
   /**
@@ -109,6 +115,8 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
    */
   const items = NAV_ITEMS.filter((item) => {
     if (user.role === "viewer" && user.scopeKind === "province" && user.assignedCategoryIds?.length && item.href === "/coverage") return false;
+    if (item.href==="/feedback") return inboxEnabled;
+    if (item.href==="/broadcasts" && user.role==="viewer") return user.scopeKind==="district" && !!user.assignedCategoryIds?.length;
     if (item.excludeRoles && item.excludeRoles.includes(user.role)) return false;
     if (item.permission && !can(item.permission)) return false;
     if (item.anyOf && !item.anyOf.some((permission) => can(permission))) return false;

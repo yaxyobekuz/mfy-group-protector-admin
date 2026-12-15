@@ -6,7 +6,6 @@ import { Clock, RefreshCw, Radio } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
-  useDuplicateSignal,
   useApproveDismissSignal,
   useAttachSignal,
   useDismissSignal,
@@ -106,9 +105,6 @@ function SignalsPageInner() {
   const [rerouteCategoryId, setRerouteCategoryId] = useState("");
   const [rerouteReason, setRerouteReason] = useState("");
 
-  const duplicate = useDuplicateSignal();
-  const [copyTarget, setCopyTarget] = useState<Signal | null>(null);
-  const [copyIds, setCopyIds] = useState<string[]>([]);
   const signals = useSignals(filters);
   const stats = useSignalStats(filters);
   const status = useSignalStatus();
@@ -432,12 +428,6 @@ function SignalsPageInner() {
                   returnDismiss.isPending
                 }
               />
-              {isOperatorOrHigher && can("signals.attach") && signal.group.mahalla && signal.status !== "dismissed" && (
-                <div className="flex flex-wrap items-center justify-end gap-2 py-1">
-                  {signal.siblings?.map(s => <span key={s.id} className="text-xs text-muted-foreground">{s.categoryName}</span>)}
-                  <Button variant="outline" size="sm" onClick={() => {setCopyTarget(signal);setCopyIds([]);}}>Boshqa yo‘nalishlarga ham yuborish</Button>
-                </div>
-              )}
               </div>
             );
           })}
@@ -475,34 +465,6 @@ function SignalsPageInner() {
         </div>
       )}
 
-      <Dialog open={!!copyTarget} onOpenChange={open => {if (!open && !duplicate.isPending) setCopyTarget(null);}}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Qo‘shimcha yo‘nalishlar</DialogTitle>
-            <DialogDescription>{copyTarget?.group.mahalla?.district.name} · Asl signal saqlanadi. Har bir tanlangan yo‘nalishga alohida nusxa yuboriladi.</DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[50vh] space-y-2 overflow-y-auto">
-            {categories.data?.filter(c => !c.parentId && c.id !== copyTarget?.category?.id && !copyTarget?.siblings?.some(s => s.categoryId === c.id)).map(c =>
-              <label key={c.id} className="flex items-center gap-3 py-1 text-sm">
-                <input type="checkbox" disabled={duplicate.isPending} checked={copyIds.includes(c.id)} onChange={e => setCopyIds(e.target.checked ? [...copyIds,c.id] : copyIds.filter(x=>x!==c.id))}/>
-                {c.name}
-              </label>
-            )}
-          </div>
-          <DialogFooter>
-            <Button disabled={!copyIds.length || duplicate.isPending} onClick={async () => {
-              if (!copyTarget) return;
-              for (const categoryId of copyIds) {
-                try { await duplicate.mutateAsync({id:copyTarget.id,categoryId}); }
-                catch { return; }
-                setCopyIds(prev => prev.filter(x=>x!==categoryId));
-                setCopyTarget(prev => prev && ({...prev,siblings:[...(prev.siblings??[]),{id:categoryId,categoryId,categoryName:null,status:"new",isDuplicate:true,issue:null}]}));
-              }
-              setCopyTarget(null);
-            }}>Yuborish ({copyIds.length})</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       <AttachSignalDialog
         signal={attachTarget}
         onClose={() => setAttachTarget(null)}

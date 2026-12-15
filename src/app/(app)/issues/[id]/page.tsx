@@ -44,7 +44,7 @@ import {
   useReopenIssue,
   useApproveIssueReject,
   useResolveIssue,
-  useReturnReply, useDistributeIssue,
+  useReturnReply,
   useReturnIssueReject,
   useUpdateIssueCategory,
   useUpdateIssueTerritory,
@@ -111,8 +111,6 @@ export default function IssueDetailPage() {
   const approveReject = useApproveIssueReject();
   const returnReject = useReturnIssueReject();
   const returnReply = useReturnReply();
-  const distribute = useDistributeIssue();
-  const [targets,setTargets] = useState<string[]>([]);
   const [returnDraft, setReturnDraft] = useState(false);
   const [editedDraft,setEditedDraft] = useState<string | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
@@ -326,7 +324,7 @@ export default function IssueDetailPage() {
       </div>
 
       {data.replyDraft && !isClosed && (
-        <Card className="mb-4 border-amber-400">
+        <Card id="reply-review" className="mb-4 scroll-mt-20 border-amber-400">
           <CardHeader><CardTitle>Guruhga javob · tasdiqlash kutilmoqda</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm">{data.replyReviewReason}</p>
@@ -1130,11 +1128,11 @@ export default function IssueDetailPage() {
               ) : (
                 <div className="space-y-3">
                   {data.comments.map((comment) => (
-                    <div key={comment.id} className="space-y-1 border-l-2 pl-3">
+                    <div id={"comment-"+comment.id} key={comment.id} className="scroll-mt-20 space-y-1 border-l-2 pl-3 target:border-primary target:bg-primary/10">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className="font-medium text-foreground">
                           {/* ⚠️ FUQARO QO'SHIMCHASI bo'lsa `user` null. */}
-                          {comment.citizen
+                          {comment.replyToId ? "Murojaatchi" : comment.citizen
                             ? `${comment.citizen.firstName} ${comment.citizen.lastName ?? ""} (fuqaro)`.trim()
                             : comment.user
                               ? `${comment.user.firstName} ${comment.user.lastName}`
@@ -1147,9 +1145,10 @@ export default function IssueDetailPage() {
                           botdagi muallifga KETGAN va bu
                           qaytarilmaydi (izoh append-only).
                         */}
-                        {comment.isPublic ? (
+                        {comment.replyToId ? <Badge>{comment.delivery==="privateReply"?"Bot orqali javob":"Guruhdagi javob"}</Badge> :
+                        comment.isPublic ? (
                           <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
-                            Muallifga yuborilgan
+                            {comment.delivery==="failed"?"Telegramga yetkazilmadi":comment.delivery==="group"?"Guruhga yuborildi":comment.delivery==="bot"?"Botga yuborildi":"Ochiq izoh"}
                           </Badge>
                         ) : (
                           <Badge className="gap-1 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -1159,7 +1158,8 @@ export default function IssueDetailPage() {
                         )}
                       </div>
 
-                      <p className="whitespace-pre-wrap text-sm">{comment.body}</p>
+                      {comment.replyToId && <blockquote className="line-clamp-3 whitespace-pre-wrap rounded-md bg-muted p-2 text-xs">{data.comments.find(c=>c.id===comment.replyToId)?.body}</blockquote>}
+                      <p className="whitespace-pre-wrap break-words text-sm">{comment.body}</p>
                     </div>
                   ))}
                 </div>
@@ -1168,7 +1168,7 @@ export default function IssueDetailPage() {
               {can("issues.comment") ? (
                 <div className="space-y-2 border-t pt-4">
                   <Textarea
-                    placeholder="Izoh yozing..."
+                    placeholder={isPublicComment?"Aniqlashtiruvchi savol yozing. Yakuniy javob uchun alohida shakldan foydalaning.":"Ichki izoh yozing…"}
                     value={commentBody}
                     onChange={(event) => setCommentBody(event.target.value)}
                     maxLength={4000}
@@ -1183,32 +1183,20 @@ export default function IssueDetailPage() {
                     <label className="flex items-center gap-2 text-sm">
                       <input
                         type="checkbox"
+                        disabled={data.source==="signal" && !!(data.replyDraft || data.rejectPending)}
                         checked={isPublicComment}
                         onChange={(event) => setPublicComment(event.target.checked)}
-                        className="size-4 rounded border-input"
-                        // ⚠️ MUALLIF CHATI YO'Q BO'LSA O'CHIRILGAN:
-                        // signaldan kelgan murojaatda javob MFY
-                        // guruhiga ketmasligi kerak (bot u yerda
-                        // kuzatuvchi) va server `authorChatId` ni
-                        // ataylab bo'sh qoldirgan.
-                        disabled={data.source === "signal"}
+                            className="size-4 rounded border-input"
                       />
-                      <span
-                        className={
-                          data.source === "signal" ? "text-muted-foreground" : undefined
-                        }
-                      >
-                        Muallifga ham yuborish
-                        {data.source === "signal"
-                          ? " (guruhdan kelgan murojaatda mumkin emas)"
-                          : ""}
-                      </span>
+                      <span>{data.source==="signal"?"Guruhga ochiq izoh yuborish":"Murojaatchiga ham yuborish"}</span>
                     </label>
+                    {isPublicComment && <span className="text-xs text-muted-foreground">{commentBody.length} / 3500</span>}
 
                     <Button
                       size="sm"
-                      disabled={commentBody.trim().length < 2 || addComment.isPending}
+                      disabled={commentBody.trim().length < 2 || addComment.isPending || (isPublicComment && commentBody.length>3500)}
                       onClick={() =>
+                        (!isPublicComment || data.source!=="signal" || window.confirm("Bu izoh guruhdagi barcha a’zolarga ko‘rinadi. Yuborilsinmi?")) &&
                         addComment.mutate(
                           {
                             id: data.id,
@@ -1225,7 +1213,7 @@ export default function IssueDetailPage() {
                       }
                     >
                       {addComment.isPending ? <Spinner /> : <Send className="size-3.5" />}
-                      Qo&apos;shish
+                      {isPublicComment ? "Izohni yuborish" : "Ichki izoh qo‘shish"}
                     </Button>
                   </div>
                 </div>
@@ -1463,21 +1451,6 @@ export default function IssueDetailPage() {
           </Card>
 
           {/* ── Ijrochi ──────────────────────────────────────── */}
-          {canAssign && isOperatorOrHigher && !isClosed && data.mahalla && !data.replyDraft && !data.rejectPending && (
-            <Card><CardContent className="pt-4">
-              <details>
-                <summary className="cursor-pointer text-sm font-semibold">Qo‘shimcha yo‘nalishlarga yuborish</summary>
-                <p className="my-2 text-xs text-muted-foreground">Faqat shu tuman yoki shahar mas’ullariga yuboriladi. Asl murojaat saqlanadi.</p>
-                <div className="max-h-64 overflow-y-auto">
-                  {categories.data?.filter(c=>!c.parentId && c.id!==data.category.id && !data.siblingIssues?.some(s=>s.categoryName===c.name) && !data.openSiblingSignals?.some(s=>s.categoryName===c.name)).map(c=>
-                    <label key={c.id} className="flex gap-2 py-1.5 text-sm"><input type="checkbox" checked={targets.includes(c.id)}
-                      onChange={e=>setTargets(e.target.checked ? [...targets,c.id] : targets.filter(t=>t!==c.id))}/>{c.name}</label>
-                  )}
-                </div>
-                <Button className="mt-3" disabled={distribute.isPending || !targets.length} onClick={()=>distribute.mutate({id:data.id,categoryIds:targets},{onSuccess:()=>setTargets([])})}>Yuborish ({targets.length})</Button>
-              </details>
-            </CardContent></Card>
-          )}
           {can("issues.assign") && !isClosed ? (
             <Card>
               <CardHeader>

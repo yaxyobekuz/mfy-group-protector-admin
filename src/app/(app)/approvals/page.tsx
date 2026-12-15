@@ -1,5 +1,6 @@
 "use client";
 
+import { ReminderReviews, useReminders } from "@/features/broadcasts/reminders";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,13 +39,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { ReasonDialog } from "@/shared/ui/reason-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { EmptyState, Spinner } from "@/shared/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { PageHeader } from "@/widgets/page-header/page-header";
@@ -68,42 +63,50 @@ function fmtDateTime(iso: string | null | undefined): string {
 }
 
 export default function ApprovalsPage() {
-  const { user, isProvinceWide } = useSession();
+  const { user, can, isProvinceWide } = useSession();
+  const canReview =
+    user?.role === "operator" && user.scopeKind === "district" && can("broadcast.district_remind");
+  const reminders = useReminders(canReview);
+  const reminderCount = reminders.data?.items.length ?? 0;
+  const [signalPage, setSignalPage] = useState(1);
+  const [issuePage, setIssuePage] = useState(1);
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<string>("signals");
+  const [chosenTab, setActiveTab] = useState<string>("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab === "issues" || tab === "signals") {
+    if (tab === "issues" || tab === "signals" || tab === "replies" || (tab === "reminders" && canReview)) {
       setActiveTab(tab);
     }
-  }, []);
+  }, [canReview]);
   const [districtId, setDistrictId] = useState<string>(ALL_DISTRICTS);
   const [returnSignalTarget, setReturnSignalTarget] = useState<Signal | null>(null);
   const [returnIssueTarget, setReturnIssueTarget] = useState<IssueListItem | null>(null);
 
   const districtsQuery = useDistricts(false);
-  const effectiveDistrictId =
-    isProvinceWide && districtId !== ALL_DISTRICTS ? districtId : undefined;
+  const effectiveDistrictId = isProvinceWide && districtId !== ALL_DISTRICTS ? districtId : undefined;
 
-  const signalCounts = useSignalCounts(
-    effectiveDistrictId ? { districtId: effectiveDistrictId } : undefined,
-  );
-  const issueStats = useIssueStats(
-    effectiveDistrictId ? { districtId: effectiveDistrictId } : undefined,
-  );
+  const signalCounts = useSignalCounts(effectiveDistrictId ? { districtId: effectiveDistrictId } : undefined);
+  const issueStats = useIssueStats(effectiveDistrictId ? { districtId: effectiveDistrictId } : undefined);
   const signalsQuery = useSignals({
     status: "dismiss_pending",
     districtId: effectiveDistrictId,
-    limit: 50,
+    limit: 20,
+    page: signalPage,
   });
-  const [replyPage,setReplyPage] = useState(1);
-  const replies = useIssues({replyPending:true,districtId:effectiveDistrictId,limit:20,page:replyPage});
+  const [replyPage, setReplyPage] = useState(1);
+  const replies = useIssues({
+    replyPending: true,
+    districtId: effectiveDistrictId,
+    limit: 20,
+    page: replyPage,
+  });
   const issuesQuery = useIssues({
     rejectPending: true,
     districtId: effectiveDistrictId,
-    limit: 50,
+    limit: 20,
+    page: issuePage,
   });
 
   const categoriesQuery = useActiveCategories();
@@ -126,14 +129,23 @@ export default function ApprovalsPage() {
   }
 
   const pendingSignals =
-    signalCounts.data?.dismissPending ??
-    signalCounts.data?.dismiss_pending ??
-    signalsQuery.data?.total ??
-    0;
+    signalCounts.data?.dismissPending ?? signalCounts.data?.dismiss_pending ?? signalsQuery.data?.total ?? 0;
   const pendingIssues = issueStats.data?.rejectPending ?? issuesQuery.data?.total ?? 0;
-  const totalPending = pendingSignals + pendingIssues + (replies.data?.total ?? 0);
+  const activeTab =
+    chosenTab ||
+    (pendingSignals
+      ? "signals"
+      : replies.data?.total
+        ? "replies"
+        : pendingIssues
+          ? "issues"
+          : reminderCount
+            ? "reminders"
+            : "signals");
+  const totalPending = reminderCount + pendingSignals + pendingIssues + (replies.data?.total ?? 0);
 
   const invalidateAll = () => {
+    void queryClient.invalidateQueries({ queryKey: ["reminders"] });
     void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reports.all() });
@@ -145,7 +157,15 @@ export default function ApprovalsPage() {
         title="Tasdiqlash kutilmoqda"
         actions={
           isProvinceWide ? (
-            <Select value={districtId} onValueChange={d=>{setDistrictId(d);setReplyPage(1);}}>
+            <Select
+              value={districtId}
+              onValueChange={(d) => {
+                setDistrictId(d);
+                setReplyPage(1);
+                setSignalPage(1);
+                setIssuePage(1);
+              }}
+            >
               <SelectTrigger className="w-[220px]">
                 <SelectValue placeholder="Barcha tumanlar" />
               </SelectTrigger>
@@ -162,74 +182,101 @@ export default function ApprovalsPage() {
         }
       />
 
-      {Boolean(replies.data?.total) && <Card>
-        <CardContent className="space-y-3 p-4">
-          <h2 className="font-semibold">Guruhga javoblar · tasdiqlash kutilmoqda ({replies.data?.total})</h2>
-          {replies.data?.items.map(issue => <Link key={issue.id} href={"/issues/"+issue.id} className="block rounded-md border p-3 text-sm hover:bg-muted">
-            <strong>{issue.publicNo} · {issue.title}</strong>
-            <p className="line-clamp-2">{issue.replyDraft}</p>
-            <p className="text-amber-700 dark:text-amber-300">{issue.replyReviewReason} · Ko‘rib chiqish →</p>
-          </Link>)}
-          <div className="flex gap-3">
-            {replyPage>1 && <Button variant="outline" onClick={()=>setReplyPage(replyPage-1)}>Oldingi</Button>}
-            {replies.data?.hasMore && <Button variant="outline" onClick={()=>setReplyPage(replyPage+1)}>Keyingi</Button>}
-          </div>
-        </CardContent>
-      </Card>}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent className="flex items-center justify-between p-4">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Jami kutilmoqda</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{totalPending}</p>
-            </div>
-            <span className="grid size-10 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-              <ClipboardCheck className="size-5" />
-            </span>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center justify-between p-4">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Signallar — Muammo emas</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{pendingSignals}</p>
-            </div>
-            <span className="grid size-10 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
-              <Radio className="size-5" />
-            </span>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center justify-between p-4">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Murojaatlar — Rad etish</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{pendingIssues}</p>
-            </div>
-            <span className="grid size-10 place-items-center rounded-xl bg-red-500/15 text-red-600 dark:text-red-400">
-              <MessageSquareWarning className="size-5" />
-            </span>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-4">
-          <TabsTrigger value="signals" className="gap-2">
-            <span>Signallar (Muammo emas)</span>
-            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-              {pendingSignals}
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value="issues" className="gap-2">
-            <span>Murojaatlar (Rad etish)</span>
-            <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-xs font-semibold tabular-nums text-red-700 dark:text-red-300">
-              {pendingIssues}
-            </span>
-          </TabsTrigger>
+      <Tabs
+        value={activeTab}
+        onValueChange={(tab) => {
+          setActiveTab(tab);
+          const url = new URL(window.location.href);
+          url.searchParams.set("tab", tab);
+          window.history.replaceState(null, "", url);
+        }}
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-medium">Qaror kutilmoqda · {totalPending}</span>
+          <Button variant="outline" size="sm" onClick={invalidateAll}>
+            Yangilash
+          </Button>
+        </div>
+        <TabsList
+          aria-label="So‘rov turi"
+          className="mb-4 grid h-auto w-full grid-cols-2 gap-1 border-none bg-muted p-1 sm:flex"
+        >
+          {[
+            { id: "signals", label: "Signallar", count: pendingSignals },
+            { id: "replies", label: "Javoblar", count: replies.data?.total ?? 0 },
+            { id: "issues", label: "Rad etish", count: pendingIssues },
+            ...(canReview ? [{ id: "reminders", label: "Eslatmalar", count: reminderCount }] : []),
+          ].map((t) => (
+            <TabsTrigger value={t.id} key={t.id} className="min-h-12 min-w-0 flex-1 gap-2 px-2">
+              {t.label}
+              <span className="rounded-full bg-background/20 px-2 py-0.5 text-xs font-bold tabular-nums">
+                {t.count}
+              </span>
+            </TabsTrigger>
+          ))}
         </TabsList>
+        <div className="mb-4 rounded-lg border bg-card px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+          {activeTab === "signals"
+            ? "Asl xabarni so‘rov sababi bilan solishtiring. To‘g‘ri yo‘nalishga o‘tkazing, qaytaring yoki signalni yoping."
+            : activeTab === "issues"
+              ? "Rad etish sababini tekshiring. Asos yetarli bo‘lmasa, murojaatni izoh bilan ijrochiga qaytaring."
+              : activeTab === "reminders"
+                ? "Matn, vaqt va guruhlar ro‘yxatini tekshiring. Tasdiqlangan xabar tanlangan guruhlarga yuboriladi."
+                : "Murojaatni javob bilan solishtiring. Kartani ochib, javobni tahrirlang, tasdiqlang yoki mas’ulga qaytaring."}
+        </div>
+        {canReview && (
+          <TabsContent value="reminders">
+            <ReminderReviews />
+          </TabsContent>
+        )}
+        <TabsContent value="replies" className="space-y-4">
+          {replies.isLoading ? (
+            <Spinner />
+          ) : replies.isError ? (
+            <EmptyState title="Javoblar yuklanmadi" />
+          ) : !replies.data?.items.length ? (
+            <EmptyState title="Tekshiriladigan javob yo‘q" />
+          ) : (
+            replies.data.items.map((issue) => (
+              <Card key={issue.id}>
+                <CardContent className="space-y-4 p-4">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <Link href={"/issues/" + issue.id} className="font-mono font-semibold text-primary">
+                      {issue.publicNo}
+                    </Link>
+                    <Badge>{issue.category.name}</Badge>
+                    {issue.mahalla?.district.name} · {issue.mahalla?.name}
+                    <span className="ml-auto">{fmtDateTime(issue.createdAt)}</span>
+                  </div>
+                  <div className="grid gap-3 text-sm leading-relaxed md:grid-cols-2">
+                    <div className="rounded-lg bg-muted/50 p-4">
+                      <h3 className="mb-2 font-semibold">Fuqaro murojaati</h3>
+                      <p className="whitespace-pre-wrap break-words">
+                        {String(issue.sourceMeta?.originalText || issue.body || issue.title)}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+                      <h3 className="mb-2 font-semibold">Taklif qilingan javob</h3>
+                      <p className="whitespace-pre-wrap break-words">{issue.replyDraft}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-amber-700 dark:text-amber-300">{issue.replyReviewReason}</p>
+                    <Button asChild size="sm">
+                      <Link href={"/issues/" + issue.id + "#reply-review"}>Javobni tekshirish →</Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
+          <Pager page={replyPage} next={!!replies.data?.hasMore} change={setReplyPage} />
+        </TabsContent>
 
         <TabsContent value="signals" className="space-y-3">
-          {signalsQuery.isLoading ? (
+          {signalsQuery.isError ? (
+            <EmptyState title="So‘rovlar yuklanmadi" />
+          ) : signalsQuery.isLoading ? (
             <div className="flex justify-center py-12">
               <Spinner className="size-6 text-muted-foreground" />
             </div>
@@ -248,9 +295,7 @@ export default function ApprovalsPage() {
                   <CardContent className="space-y-3 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        {signal.category ? (
-                          <Badge>{signal.category.name}</Badge>
-                        ) : null}
+                        {signal.category ? <Badge>{signal.category.name}</Badge> : null}
                         <Badge>{signal.group.title}</Badge>
                         {districtName || mahallaName ? (
                           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -302,7 +347,8 @@ export default function ApprovalsPage() {
                       </div>
                     ) : (
                       <p className="text-xs italic text-muted-foreground">
-                        Asl xabar avvalgi 24 soatlik tozalashda arxivlangan (faqat AI qisqacha matni saqlangan)
+                        Asl xabar avvalgi 24 soatlik tozalashda arxivlangan (faqat AI qisqacha matni
+                        saqlangan)
                       </p>
                     )}
 
@@ -316,18 +362,13 @@ export default function ApprovalsPage() {
                             : "—"}
                         </span>
                       </div>
-                      <p className="text-xs leading-relaxed text-amber-950 dark:text-amber-100">
-                        {reason}
-                      </p>
+                      <p className="text-xs leading-relaxed text-amber-950 dark:text-amber-100">{reason}</p>
                     </div>
 
                     {(() => {
-                      const targetCatId =
-                        rerouteChoice[signal.id] ?? signal.suggestedCategoryId ?? "";
+                      const targetCatId = rerouteChoice[signal.id] ?? signal.suggestedCategoryId ?? "";
                       const busy =
-                        approveDismiss.isPending ||
-                        returnDismiss.isPending ||
-                        approveReroute.isPending;
+                        approveDismiss.isPending || returnDismiss.isPending || approveReroute.isPending;
                       return (
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
                           <div className="flex flex-wrap items-center gap-2">
@@ -379,9 +420,7 @@ export default function ApprovalsPage() {
                             <Button
                               size="sm"
                               disabled={busy}
-                              onClick={() =>
-                                approveDismiss.mutate(signal.id, { onSuccess: invalidateAll })
-                              }
+                              onClick={() => approveDismiss.mutate(signal.id, { onSuccess: invalidateAll })}
                             >
                               <CheckCircle2 className="size-4" />
                               Tasdiqlash (Muammo emas)
@@ -395,10 +434,13 @@ export default function ApprovalsPage() {
               );
             })
           )}
+          <Pager page={signalPage} next={signalPage * 20 < pendingSignals} change={setSignalPage} />
         </TabsContent>
 
         <TabsContent value="issues" className="space-y-3">
-          {issuesQuery.isLoading ? (
+          {issuesQuery.isError ? (
+            <EmptyState title="So‘rovlar yuklanmadi" />
+          ) : issuesQuery.isLoading ? (
             <div className="flex justify-center py-12">
               <Spinner className="size-6 text-muted-foreground" />
             </div>
@@ -511,9 +553,7 @@ export default function ApprovalsPage() {
                         size="sm"
                         variant="destructive"
                         disabled={approveReject.isPending || returnReject.isPending}
-                        onClick={() =>
-                          approveReject.mutate(issue.id, { onSuccess: invalidateAll })
-                        }
+                        onClick={() => approveReject.mutate(issue.id, { onSuccess: invalidateAll })}
                       >
                         <CheckCircle2 className="size-4" />
                         Rad etishni tasdiqlash
@@ -524,6 +564,7 @@ export default function ApprovalsPage() {
               );
             })
           )}
+          <Pager page={issuePage} next={issuePage * 20 < pendingIssues} change={setIssuePage} />
         </TabsContent>
       </Tabs>
 
@@ -557,7 +598,9 @@ export default function ApprovalsPage() {
         onClose={() => setReturnIssueTarget(null)}
         title="Murojaatni ishga qaytarish"
         description="Rad etish so'rovi bekor qilinadi va ichki izoh sifatida saqlanadi."
-        previewText={returnIssueTarget ? `#${returnIssueTarget.publicNo} — ${returnIssueTarget.title}` : undefined}
+        previewText={
+          returnIssueTarget ? `#${returnIssueTarget.publicNo} — ${returnIssueTarget.title}` : undefined
+        }
         label="Qaytarish izohi"
         placeholder="Ijrochiga qaytarish sababini yozing..."
         minLength={5}
@@ -576,6 +619,21 @@ export default function ApprovalsPage() {
           );
         }}
       />
+    </div>
+  );
+}
+
+function Pager({ page, next, change }: { page: number; next: boolean; change: (n: number) => void }) {
+  if (page === 1 && !next) return null;
+  return (
+    <div className="flex items-center justify-center gap-4">
+      <Button disabled={page === 1} variant="outline" onClick={() => change(page - 1)}>
+        Oldingi
+      </Button>
+      <span>{page}</span>
+      <Button disabled={!next} variant="outline" onClick={() => change(page + 1)}>
+        Keyingi
+      </Button>
     </div>
   );
 }

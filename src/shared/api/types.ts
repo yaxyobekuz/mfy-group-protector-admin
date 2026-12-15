@@ -685,6 +685,8 @@ export interface IssueListItem {
 }
 
 export interface IssueComment {
+  delivery?:string|null;
+  replyToId?:string|null;
   id: string;
   body: string;
   /** ⚠️ `true` bo'lsa izoh botdagi/fuqarodagi MUALLIFGA ham ketgan. */

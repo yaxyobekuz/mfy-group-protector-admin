@@ -15,7 +15,7 @@ import {
   Map as MapIcon,
   MapPin,
   MessageSquareWarning,
-  ClipboardCheck,
+  ClipboardCheck, Inbox,
   Network,
   Send,
   UserCog,
@@ -48,7 +48,7 @@ export interface NavItem {
   anyOf?: string[];
   /** Yonidagi raqam qaysi sanoqdan olinadi. */
   excludeRoles?: UserRole[];
-  badge?: "signals" | "issues" | "approvals";
+  badge?: "signals" | "issues" | "approvals" | "feedback";
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -67,6 +67,7 @@ export const NAV_ITEMS: NavItem[] = [
     permission: "issues.view",
     badge: "issues",
   },
+  { href:"/feedback",label:"Fuqaro javoblari",icon:Inbox,permission:"issues.view",badge:"feedback" },
   {
     href: "/approvals",
     label: "Tasdiqlash kutilmoqda",

@@ -15,24 +15,13 @@ import {
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { Input, Label } from "@/shared/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Spinner } from "@/shared/ui/states";
 
 interface Props {
   signal: Signal | null;
   onClose: () => void;
-  onSubmit: (input: {
-    id: string;
-    categoryId: string;
-    title?: string;
-    priority?: IssuePriority;
-  }) => void;
+  onSubmit: (input: { id: string; categoryIds: string[]; title?: string; priority?: IssuePriority }) => void;
   isSubmitting: boolean;
 }
 
@@ -42,48 +31,31 @@ const SUGGESTED_PRIORITY: Record<Signal["severity"], IssuePriority> = {
   high: "high",
 };
 
-export const AttachSignalDialog = ({
-  signal,
-  onClose,
-  onSubmit,
-  isSubmitting,
-}: Props) => {
+export const AttachSignalDialog = ({ signal, onClose, onSubmit, isSubmitting }: Props) => {
   const { user } = useSession();
   const isViewer = user?.role === "viewer";
   const { data: categories, isLoading } = useActiveCategories();
 
-  const [categoryId, setCategoryId] = useState("");
+  const [ids, setIds] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<IssuePriority>("normal");
 
   useEffect(() => {
     if (!signal) return;
-    setCategoryId(isViewer ? (signal.category?.id ?? "") : "");
+    setIds(signal.category ? [signal.category.id] : []);
     setTitle("");
     setPriority(SUGGESTED_PRIORITY[signal.severity]);
   }, [signal, isViewer]);
 
-  useEffect(() => {
-    const suggested = signal?.category?.id;
-    if (!suggested || !categories) return;
-    const exists = categories.some((category) => category.id === suggested);
-    if (!exists) return;
-    if (isViewer) {
-      setCategoryId(suggested);
-    } else {
-      setCategoryId((current) => current || suggested);
-    }
-  }, [signal, categories, isViewer]);
-
   if (!signal) return null;
-
-  const lockedCategoryId = isViewer ? (signal.category?.id ?? categoryId) : categoryId;
-
+  const selected = ids.filter((id) =>
+    isViewer ? id === signal.category?.id : categories?.some((c) => c.id === id),
+  );
   const handleSubmit = () => {
-    if (!lockedCategoryId) return;
+    if (!selected.length) return;
     onSubmit({
       id: signal.id,
-      categoryId: lockedCategoryId,
+      categoryIds: selected,
       title: title.trim() || undefined,
       priority,
     });
@@ -91,11 +63,13 @@ export const AttachSignalDialog = ({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Murojaatga aylantirish</DialogTitle>
           <DialogDescription>
-            Signal rasmiy murojaat navbatiga tushadi.
+            {isViewer
+              ? "Signal sizning yo‘nalishingizga biriktiriladi."
+              : "Bir yoki bir nechta yo‘nalishni tanlang. Har biriga shu hududda alohida murojaat yaratiladi."}
           </DialogDescription>
         </DialogHeader>
 
@@ -118,31 +92,48 @@ export const AttachSignalDialog = ({
                 Faol yo&apos;nalish yo&apos;q. Sozlamalarda qo&apos;shing.
               </p>
             ) : (
-              <Select
-                value={lockedCategoryId}
-                onValueChange={(val) => {
-                  if (!isViewer) setCategoryId(val);
-                }}
-                disabled={isViewer}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Tanlang" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories?.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="max-h-[30dvh] overflow-y-auto rounded-lg border divide-y">
+                {categories
+                  ?.filter((c) =>
+                    isViewer ? c.id === signal.category?.id : !c.parentId || c.id === signal.category?.id,
+                  )
+                  .map((c) => {
+                    const sibling = signal.siblings?.find((s) => s.categoryId === c.id);
+                    const blocked = sibling && sibling.status !== "new";
+                    return (
+                      <label
+                        key={c.id}
+                        className="flex items-center gap-3 px-3 py-2 text-sm has-[:checked]:bg-primary/10 hover:bg-muted"
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={ids.includes(c.id)}
+                          disabled={isViewer || blocked || isSubmitting}
+                          onChange={(e) =>
+                            setIds(e.target.checked ? [...ids, c.id] : ids.filter((id) => id !== c.id))
+                          }
+                        />
+                        {c.name}
+                        <span className="ml-auto text-xs text-muted-foreground">
+                          {blocked
+                            ? "Ko‘rib chiqilgan"
+                            : c.id === signal.category?.id
+                              ? "AI tavsiyasi"
+                              : sibling
+                                ? "Mavjud signal"
+                                : ""}
+                        </span>
+                      </label>
+                    );
+                  })}
+              </div>
             )}
-
             {isViewer ? (
               <p className="text-xs text-muted-foreground">
                 Yo&apos;nalishni faqat tuman operatori o&apos;zgartira oladi
               </p>
-            ) : signal.category && categoryId === signal.category.id ? (
+            ) : signal.category && selected.includes(signal.category.id) ? (
               <p className="text-xs text-muted-foreground">
                 Yo&apos;nalishni AI tanladi — tekshirib, kerak bo&apos;lsa o&apos;zgartiring.
               </p>
@@ -162,10 +153,7 @@ export const AttachSignalDialog = ({
 
           <div className="space-y-1.5">
             <Label>Muhimligi</Label>
-            <Select
-              value={priority}
-              onValueChange={(value) => setPriority(value as IssuePriority)}
-            >
+            <Select value={priority} onValueChange={(value) => setPriority(value as IssuePriority)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -184,9 +172,9 @@ export const AttachSignalDialog = ({
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Bekor qilish
           </Button>
-          <Button onClick={handleSubmit} disabled={!lockedCategoryId || isSubmitting}>
+          <Button onClick={handleSubmit} disabled={!selected.length || isSubmitting}>
             {isSubmitting ? <Spinner /> : null}
-            Yaratish
+            Yaratish ({selected.length})
           </Button>
         </DialogFooter>
       </DialogContent>

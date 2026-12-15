@@ -61,6 +61,7 @@ export const useIssue = (id: string) =>
     queryKey: queryKeys.issues.detail(id),
     queryFn: () => api.get<IssueDetail>(`/issues/${id}`),
     enabled: Boolean(id),
+    refetchInterval: 30000,
   });
 
 export const useIssueStats = (filters?: IssueFilters) => {
@@ -175,17 +176,14 @@ export const useAddComment = () => {
 
   return useMutation({
     mutationFn: (input: { id: string; body: string; isPublic?: boolean }) =>
-      api.post(`/issues/${input.id}/comments`, {
+      api.post<{delivery?:string}>(`/issues/${input.id}/comments`, {
         body: input.body,
         isPublic: input.isPublic,
       }),
     onSuccess: (_result, input) => {
-      // ⚠️ OMMAVIY IZOH MUALLIFGA KETGANINI AYTADI: operator buni
-      // bilishi kerak, aks holda ichki muhokamani ommaviy deb
-      // belgilab yuborishi mumkin.
-      toast.success(
-        input.isPublic ? "Izoh qo'shildi va muallifga yuborildi" : "Izoh qo'shildi",
-      );
+      if (_result.delivery==="failed") toast.error("Izoh saqlandi, lekin Telegramga yetkazilmadi.");
+      else toast.success(_result.delivery==="group" ? "Izoh guruhga yuborildi" : _result.delivery==="bot" ?
+        "Izoh bot orqali yuborildi" : "Izoh saqlandi");
 
       void queryClient.invalidateQueries({
         queryKey: queryKeys.issues.detail(input.id),
@@ -382,18 +380,5 @@ export const useReturnReply = () => {
       void client.invalidateQueries({queryKey:queryKeys.issues.all()});
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Qaytarib bo‘lmadi"),
-  });
-};
-
-export const useDistributeIssue = () => {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({id,categoryIds}:{id:string;categoryIds:string[]}) => api.post("/issues/"+id+"/distribute",{categoryIds}),
-    onSuccess: () => {
-      toast.success("Murojaat tuman mas’ullariga yuborildi");
-      void client.invalidateQueries({queryKey:queryKeys.issues.all()});
-      void client.invalidateQueries({queryKey:queryKeys.signals.all()});
-    },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Yuborib bo‘lmadi"),
   });
 };

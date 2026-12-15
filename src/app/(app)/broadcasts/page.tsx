@@ -1,5 +1,6 @@
 "use client";
 
+import { RequestReminder } from "@/features/broadcasts/reminders";
 import { Bot } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
@@ -14,6 +15,8 @@ export default function BroadcastsPage() {
   const isFullAdmin = user?.role === "owner" || can("broadcast.send");
   const isDistrictOperator = !isFullAdmin && can("broadcast.district_remind");
 
+  if (user?.role==="viewer" && user.scopeKind==="district" && user.assignedCategoryIds?.length)
+    return <><PageHeader title="Guruhga eslatma"/><RequestReminder/></>;
   if (!isFullAdmin && !isDistrictOperator) {
     return (
       <EmptyState

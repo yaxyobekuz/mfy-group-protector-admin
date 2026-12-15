@@ -116,16 +116,16 @@ export const useAttachSignal = () => {
   return useMutation({
     mutationFn: (input: {
       id: string;
-      categoryId: string;
+      categoryIds: string[];
       title?: string;
       priority?: IssuePriority;
     }) =>
-      api.patch<{ signalId: string; issueId: string; publicNo: string }>(
+      api.patch<{ signalId: string; issueId: string; publicNo: string; issues: {publicNo:string}[] }>(
         `/signals/${input.id}/attach`,
-        { categoryId: input.categoryId, title: input.title, priority: input.priority },
+        { categoryIds: input.categoryIds, title: input.title, priority: input.priority },
       ),
     onSuccess: (result) => {
-      toast.success("Murojaat yaratildi", { description: result.publicNo });
+      toast.success("Murojaat yaratildi", { description: result.issues?.map(i=>i.publicNo).join(", ") ?? result.publicNo });
       void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
     },
@@ -240,27 +240,6 @@ export const useReturnDismissSignal = () => {
     },
     onError: (error) => {
       toast.error(error instanceof ApiError ? error.message : "Qaytarib bo'lmadi");
-    },
-  });
-};
-
-export const useDuplicateSignal = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: { id: string; categoryId: string }) =>
-      api.post<Signal>(`/signals/${input.id}/duplicate`, {
-        categoryId: input.categoryId,
-      }),
-    onSuccess: () => {
-      toast.success("Signal qo‘shimcha yo‘nalishga yuborildi");
-      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof ApiError ? error.message : "Nusxalab bo'lmadi",
-      );
     },
   });
 };
