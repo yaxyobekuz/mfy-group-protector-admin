@@ -296,11 +296,12 @@ export default function IssueDetailPage() {
       </div>
 
       {/* ── Sarlavha ─────────────────────────────────────────── */}
-      <div className="space-y-2">
+      <div className={"space-y-3 rounded-2xl border border-l-4 bg-card p-4 shadow-sm sm:p-5 [overflow-wrap:anywhere] "+(!isClosed&&data.dueAt&&Date.parse(data.dueAt)<Date.now()||data.priority==="urgent"?"border-l-red-500":data.priority==="high"?"border-l-orange-500":"border-l-primary/50")}>
         <div className="flex flex-wrap items-center gap-2">
           <code className="text-sm text-muted-foreground">{data.publicNo}</code>
           <Badge className={status.className}>{status.label}</Badge>
-          <Badge className={priority.className}>{priority.label}</Badge>
+          {data.priority!=="normal"&&<Badge className={priority.className}>{priority.label}</Badge>}
+          {!isClosed&&data.dueAt&&<span className={Date.parse(data.dueAt)<Date.now()?"text-xs font-semibold text-destructive":"text-xs text-muted-foreground"}>{Date.parse(data.dueAt)<Date.now()?"Muddati o‘tgan":"Muddat"} · {formatDateTimeUz(data.dueAt)}</span>}
           <Badge className={source.className}>{source.label}</Badge>
           {data.rejectPending && !isClosed ? (
             <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">

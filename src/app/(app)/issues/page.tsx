@@ -1,29 +1,23 @@
 "use client";
 
-/**
- * MUROJAATLAR — rasmiy navbat.
- *
- * ⚠️ JADVALDA KO'RSATILADI, kartada emas (signallardan farqli).
- * Sabab: murojaatda sarlavha QISQA, muhim narsa esa
- * holat/ijrochi/muddat — ya'ni ustunlar. Signalda esa asosiy mazmun
- * MATN va u jadval yacheykasiga sig'masdi.
- *
- * ⚠️ `source` USTUNI BOR: "AI topdi" va "odam yubordi" ni ajratib
- * ko'rsatish AI'ning foydasini baholashning yagona yo'li.
- */
-
+import { Mass } from "@/features/signals/mass";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowUpRight, Camera, Clock, Copy, Film, MessageSquare, MessageSquareWarning, Paperclip } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Camera,
+  Clock,
+  Copy,
+  Film,
+  MessageSquare,
+  MessageSquareWarning,
+  Paperclip,
+} from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
-import {
-  useActiveCategories,
-  useIssueStats,
-  useIssues,
-  type IssueFilters,
-} from "@/features/issues/api";
+import { useActiveCategories, useIssueStats, useIssues, type IssueFilters } from "@/features/issues/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
 import { ApiError } from "@/shared/api/client";
 import type { IssuePriority, IssueSourceFilter, IssueStatus } from "@/shared/api/types";
@@ -37,22 +31,8 @@ import { formatDateTimeUz, formatDateUz, formatRelativeUz } from "@/shared/lib/d
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { EmptyState, ErrorState, TableSkeleton } from "@/shared/ui/states";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/ui/table";
 import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { PageHeader } from "@/widgets/page-header/page-header";
 import { cn } from "@/shared/lib/cn";
@@ -68,9 +48,7 @@ function IssuesPageInner() {
   const [filters, setFilters] = useState<IssueFilters>(() => {
     const rawStatus = searchParams.get("status");
     const parsedStatus =
-      rawStatus === "all"
-        ? undefined
-        : ((rawStatus as IssueStatus | "active" | null) ?? "active");
+      rawStatus === "all" ? undefined : ((rawStatus as IssueStatus | "active" | null) ?? "active");
     const rawPage = Number(searchParams.get("page") ?? "1");
     return {
       status: parsedStatus,
@@ -117,15 +95,11 @@ function IssuesPageInner() {
   const districts = useDistricts();
   const mahallas = useMahallas({ districtId: filters.districtId });
 
-  const patch = (next: Partial<IssueFilters>) =>
-    setFilters((prev) => ({ ...prev, ...next, page: 1 }));
+  const patch = (next: Partial<IssueFilters>) => setFilters((prev) => ({ ...prev, ...next, page: 1 }));
 
   return (
     <>
-      <PageHeader
-        title="Murojaatlar"
-        actions={<SvodDownloadButton />}
-      />
+      <PageHeader title="Murojaatlar" actions={<SvodDownloadButton />} />
 
       {(() => {
         const s = stats.data;
@@ -135,8 +109,7 @@ function IssuesPageInner() {
         const rejectedCount = s?.rejected ?? 0;
         const overdueCount = s?.overdue ?? 0;
         const resolveRate = s?.resolveRate ?? null;
-        const effectiveTotal =
-          totalCount !== null ? Math.max(0, totalCount - rejectedCount) : null;
+        const effectiveTotal = totalCount !== null ? Math.max(0, totalCount - rejectedCount) : null;
         const unmappedCount = s?.unmapped ?? s?.unassignedMahalla ?? null;
         const rejectPendingCount = s?.rejectPending ?? null;
         const rateColor =
@@ -166,9 +139,7 @@ function IssuesPageInner() {
             )}
           >
             <div className="flex flex-col justify-between rounded-xl border bg-card px-4 py-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                Jami murojaatlar
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">Jami murojaatlar</span>
               <span className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">
                 {totalCount ?? "—"}
               </span>
@@ -185,9 +156,7 @@ function IssuesPageInner() {
                 overdueCount > 0 && "border-red-500/30 bg-red-500/[0.03]",
               )}
             >
-              <span className="text-xs font-medium text-muted-foreground">
-                Muddati o&apos;tgan
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">Muddati o&apos;tgan</span>
               <span
                 className={cn(
                   "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
@@ -197,24 +166,13 @@ function IssuesPageInner() {
                 {s ? overdueCount : "—"}
               </span>
               <span className="mt-1.5 text-[11px] text-muted-foreground">
-                {s
-                  ? overdueCount > 0
-                    ? "Muddatdan oshgan"
-                    : "Hammasi o'z vaqtida"
-                  : "—"}
+                {s ? (overdueCount > 0 ? "Muddatdan oshgan" : "Hammasi o'z vaqtida") : "—"}
               </span>
             </div>
 
             <div className="flex flex-col justify-between rounded-xl border bg-card px-4 py-3">
-              <span className="text-xs font-medium text-muted-foreground">
-                Ijro ko&apos;rsatkichi
-              </span>
-              <span
-                className={cn(
-                  "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
-                  rateColor,
-                )}
-              >
+              <span className="text-xs font-medium text-muted-foreground">Ijro ko&apos;rsatkichi</span>
+              <span className={cn("mt-1 text-2xl font-semibold tabular-nums tracking-tight", rateColor)}>
                 {resolveRate !== null ? `${resolveRate}%` : "—"}
               </span>
               <div className="mt-1.5 space-y-1">
@@ -227,9 +185,7 @@ function IssuesPageInner() {
                   />
                 </div>
                 <p className="text-[11px] tabular-nums text-muted-foreground">
-                  {effectiveTotal !== null
-                    ? `${resolvedCount} / ${effectiveTotal}`
-                    : "—"}
+                  {effectiveTotal !== null ? `${resolvedCount} / ${effectiveTotal}` : "—"}
                 </p>
               </div>
             </div>
@@ -240,9 +196,7 @@ function IssuesPageInner() {
                 (unmappedCount ?? 0) > 0 && "border-amber-500/30 bg-amber-500/[0.03]",
               )}
             >
-              <span className="text-xs font-medium text-muted-foreground">
-                Hududi belgilanmagan
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">Hududi belgilanmagan</span>
               <span
                 className={cn(
                   "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
@@ -251,9 +205,7 @@ function IssuesPageInner() {
               >
                 {unmappedCount ?? "—"}
               </span>
-              <span className="mt-1.5 text-[11px] text-muted-foreground">
-                Hisobotga tushmaydi
-              </span>
+              <span className="mt-1.5 text-[11px] text-muted-foreground">Hisobotga tushmaydi</span>
             </div>
 
             {user?.role !== "viewer" ? (
@@ -261,28 +213,22 @@ function IssuesPageInner() {
                 href="/approvals?tab=issues"
                 className={cn(
                   "group flex flex-col justify-between rounded-xl border bg-card px-4 py-3 transition hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  (rejectPendingCount ?? 0) > 0 &&
-                    "border-amber-500/40 bg-amber-500/[0.04]",
+                  (rejectPendingCount ?? 0) > 0 && "border-amber-500/40 bg-amber-500/[0.04]",
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Tasdiqlash kutilmoqda
-                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">Tasdiqlash kutilmoqda</span>
                   <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
                 </div>
                 <span
                   className={cn(
                     "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
-                    (rejectPendingCount ?? 0) > 0 &&
-                      "text-amber-600 dark:text-amber-400",
+                    (rejectPendingCount ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
                   )}
                 >
                   {rejectPendingCount ?? "—"}
                 </span>
-                <span className="mt-1.5 text-[11px] text-muted-foreground">
-                  Rad etish so&apos;rovlari
-                </span>
+                <span className="mt-1.5 text-[11px] text-muted-foreground">Rad etish so&apos;rovlari</span>
               </Link>
             ) : null}
           </div>
@@ -338,14 +284,16 @@ function IssuesPageInner() {
               value: "resolved" as const,
               label: "Hal etilgan",
               count: stats.data?.resolved ?? 0,
-              activeCls: "border-emerald-500/40 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+              activeCls:
+                "border-emerald-500/40 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
               badgeCls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200",
             },
             {
               value: "rejected" as const,
               label: "Rad etilgan",
               count: stats.data?.rejected ?? 0,
-              activeCls: "border-stone-400/50 bg-stone-100 text-stone-800 dark:bg-zinc-800 dark:text-zinc-200",
+              activeCls:
+                "border-stone-400/50 bg-stone-100 text-stone-800 dark:bg-zinc-800 dark:text-zinc-200",
               badgeCls: "bg-stone-200 text-stone-700 dark:bg-zinc-700 dark:text-zinc-200",
             },
           ] as const
@@ -416,9 +364,7 @@ function IssuesPageInner() {
 
         <Select
           value={filters.categoryId ?? ALL}
-          onValueChange={(value) =>
-            patch({ categoryId: value === ALL ? undefined : value })
-          }
+          onValueChange={(value) => patch({ categoryId: value === ALL ? undefined : value })}
         >
           <SelectTrigger>
             <SelectValue placeholder="Yo'nalish" />
@@ -459,9 +405,7 @@ function IssuesPageInner() {
 
         <Select
           value={filters.mahallaId ?? ALL}
-          onValueChange={(value) =>
-            patch({ mahallaId: value === ALL ? undefined : value })
-          }
+          onValueChange={(value) => patch({ mahallaId: value === ALL ? undefined : value })}
         >
           <SelectTrigger>
             <SelectValue placeholder="MFY" />
@@ -482,25 +426,15 @@ function IssuesPageInner() {
           <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
             Rad etish tasdiqlanishi kutilayotganlar
           </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => patch({ rejectPending: undefined })}
-          >
+          <Button variant="ghost" size="sm" onClick={() => patch({ rejectPending: undefined })}>
             Filtrni olib tashlash
           </Button>
         </div>
       ) : null}
       {filters.overdue ? (
         <div className="mb-4 flex items-center gap-2">
-          <Badge className="bg-destructive/10 text-destructive">
-            Faqat muddati o&apos;tganlar
-          </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => patch({ overdue: undefined })}
-          >
+          <Badge className="bg-destructive/10 text-destructive">Faqat muddati o&apos;tganlar</Badge>
+          <Button variant="ghost" size="sm" onClick={() => patch({ overdue: undefined })}>
             Filtrni olib tashlash
           </Button>
         </div>
@@ -521,14 +455,9 @@ function IssuesPageInner() {
             Shubhali — tekshirish kerak
           </Badge>
           <p className="text-xs text-muted-foreground">
-            Matni mazmunsiz ko&apos;ringan murojaatlar. Rad etilmagan —
-            faqat ajratilgan.
+            Matni mazmunsiz ko&apos;ringan murojaatlar. Rad etilmagan — faqat ajratilgan.
           </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => patch({ suspicious: undefined })}
-          >
+          <Button variant="ghost" size="sm" onClick={() => patch({ suspicious: undefined })}>
             Filtrni olib tashlash
           </Button>
         </div>
@@ -540,21 +469,15 @@ function IssuesPageInner() {
             Takroriylar yashirilgan
           </Badge>
           <p className="text-xs text-muted-foreground">
-            Bitta hodisa bo&apos;yicha kelgan murojaatlardan faqat
-            ASOSIYSI ko&apos;rsatilyapti.
+            Bitta hodisa bo&apos;yicha kelgan murojaatlardan faqat ASOSIYSI ko&apos;rsatilyapti.
           </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => patch({ duplicates: undefined })}
-          >
+          <Button variant="ghost" size="sm" onClick={() => patch({ duplicates: undefined })}>
             Hammasini ko&apos;rsatish
           </Button>
         </div>
       ) : null}
 
-      {/* ── Jadval ───────────────────────────────────────────── */}
-      <div className="rounded-lg border bg-card">
+      <div className="min-w-0">
         {issues.isLoading ? (
           <TableSkeleton rows={8} cols={6} />
         ) : issues.isError ? (
@@ -567,220 +490,227 @@ function IssuesPageInner() {
             icon={MessageSquareWarning}
             title="Murojaat topilmadi"
             hint={
-              filters.search || filters.status || filters.source || filters.categoryId || filters.districtId || filters.mahallaId
+              filters.search ||
+              filters.status ||
+              filters.source ||
+              filters.categoryId ||
+              filters.districtId ||
+              filters.mahallaId
                 ? "Filtrlarni kengaytirib ko'ring."
                 : "Signallar bo'limida AI topgan gaplarni murojaatga aylantiring, yoki xodimlar botdan yuborishini kutib turing."
             }
           />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Raqam / sarlavha</TableHead>
-                <TableHead>Holat</TableHead>
-                <TableHead>Manba</TableHead>
-                <TableHead>Hudud</TableHead>
-                <TableHead>Ijrochi</TableHead>
-                <TableHead>Muddat</TableHead>
-              </TableRow>
-            </TableHeader>
+          <div className="space-y-3">
+            {issues.data?.items.map((issue) => {
+              const status = ISSUE_STATUS[issue.status];
+              const source = getIssueChannelDef(issue.source, issue.channel);
+              const priority = ISSUE_PRIORITY[issue.priority];
 
-            <TableBody>
-              {issues.data?.items.map((issue) => {
-                const status = ISSUE_STATUS[issue.status];
-                const source = getIssueChannelDef(issue.source, issue.channel);
-                const priority = ISSUE_PRIORITY[issue.priority];
-
-                return (
-                  <TableRow key={issue.id}>
-                    <TableCell>
-                      <Link href={`/issues/${issue.id}`} className="group block space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <code className="text-xs text-muted-foreground">
-                            {issue.publicNo}
-                          </code>
-                          {/* ⚠️ MUHIMLIK FAQAT ODDIYDAN YUQORIDA
+              return (
+                <article
+                  key={issue.id}
+                  className={cn(
+                    "min-w-0 rounded-2xl border border-l-4 bg-card shadow-sm transition-shadow hover:shadow-md [overflow-wrap:anywhere]",
+                    issue.isOverdue || issue.priority === "urgent"
+                      ? "border-l-red-500"
+                      : issue.priority === "high"
+                        ? "border-l-orange-500"
+                        : issue.operatorTask || issue.rejectPending || issue.replyDraft
+                          ? "border-l-amber-500"
+                          : issue.status === "resolved"
+                            ? "border-l-emerald-500"
+                            : "border-l-primary/40",
+                  )}
+                >
+                  <Link
+                    href={"/issues/" + issue.id}
+                    className="group grid items-start gap-3 rounded-xl p-4 focus-visible:ring-2 focus-visible:ring-primary lg:grid-cols-[minmax(0,1fr)_minmax(13rem,25%)] lg:gap-6"
+                  >
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge className={status.className}>{status.label}</Badge>
+                        {issue.isOverdue && (
+                          <Badge className="bg-red-500/10 text-red-700 dark:text-red-300">
+                            Muddati o‘tgan
+                          </Badge>
+                        )}
+                        {(issue.operatorTask || issue.replyDraft) && (
+                          <Badge className="bg-amber-500/10 text-amber-800 dark:text-amber-200">
+                            {issue.operatorTask === "transfer"
+                              ? "O‘tkazish so‘rovi"
+                              : issue.operatorTask === "recheck"
+                                ? "Qayta tekshirish"
+                                : "Javob tasdig‘i"}
+                          </Badge>
+                        )}
+                        <code className="text-xs text-muted-foreground">{issue.publicNo}</code>
+                        {/* ⚠️ MUHIMLIK FAQAT ODDIYDAN YUQORIDA
                               ko'rsatiladi: "Oddiy" yorlig'i hamma
                               qatorda takrorlanib, shovqin bo'lardi. */}
-                          {issue.priority !== "normal" && issue.priority !== "low" ? (
-                            <Badge className={priority.className}>{priority.label}</Badge>
-                          ) : null}
-                          {issue.commentCount > 0 ? (
-                            <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
-                              <MessageSquare className="size-3" />
-                              {issue.commentCount}
-                            </span>
-                          ) : null}
-                        {(issue.attachmentCount ?? 0) > 0 ? (() => {
-                          const photos = issue.photoCount ?? 0;
-                          const videos = issue.videoCount ?? 0;
-                          const others = Math.max(0, (issue.attachmentCount ?? 0) - photos - videos);
-                          return (
-                            <>
-                              {photos > 0 ? (
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                                  title={`${photos} ta surat`}
-                                >
-                                  <Camera className="size-3" />
-                                  {photos}
-                                </span>
-                              ) : null}
-                              {videos > 0 ? (
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                                  title={`${videos} ta video`}
-                                >
-                                  <Film className="size-3" />
-                                  {videos}
-                                </span>
-                              ) : null}
-                              {others > 0 ? (
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                                  title={`${others} ta fayl`}
-                                >
-                                  <Paperclip className="size-3" />
-                                  {others}
-                                </span>
-                              ) : null}
-                            </>
-                          );
-                        })() : null}
+                        {issue.priority !== "normal" && issue.priority !== "low" ? (
+                          <Badge className={priority.className}>{priority.label}</Badge>
+                        ) : null}
+                        {issue.commentCount > 0 ? (
+                          <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
+                            <MessageSquare className="size-3" />
+                            {issue.commentCount}
+                          </span>
+                        ) : null}
+                        {(issue.attachmentCount ?? 0) > 0
+                          ? (() => {
+                              const photos = issue.photoCount ?? 0;
+                              const videos = issue.videoCount ?? 0;
+                              const others = Math.max(0, (issue.attachmentCount ?? 0) - photos - videos);
+                              return (
+                                <>
+                                  {photos > 0 ? (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                      title={`${photos} ta surat`}
+                                    >
+                                      <Camera className="size-3" />
+                                      {photos}
+                                    </span>
+                                  ) : null}
+                                  {videos > 0 ? (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                      title={`${videos} ta video`}
+                                    >
+                                      <Film className="size-3" />
+                                      {videos}
+                                    </span>
+                                  ) : null}
+                                  {others > 0 ? (
+                                    <span
+                                      className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                      title={`${others} ta fayl`}
+                                    >
+                                      <Paperclip className="size-3" />
+                                      {others}
+                                    </span>
+                                  ) : null}
+                                </>
+                              );
+                            })()
+                          : null}
 
-                          {/*
+                        {/*
                             ⚠️ SHUBHA SABABI YORLIQDA KO'RSATILADI
                             (`title`): "Shubhali" degan yakka so'z
                             xodimga nima qilishni aytmasdi — u
                             murojaatni ochib, o'zi taxmin qilishi
                             kerak bo'lardi.
                           */}
-                          {issue.rejectPending ? (
-                            <Badge
-                              className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                              title={issue.rejectRequestReason ?? "Rad etish so'rovi tasdiqlanishi kutilmoqda"}
-                            >
-                              <Clock className="mr-0.5 size-3" />
-                              Tasdiqlash kutilmoqda
-                            </Badge>
-                          ) : null}
-                          {issue.isSuspicious ? (
-                            <Badge
-                              className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                              title={issue.suspicionReason ?? undefined}
-                            >
-                              <AlertTriangle className="mr-0.5 size-3" />
-                              Shubhali
-                            </Badge>
-                          ) : null}
+                        {issue.rejectPending ? (
+                          <Badge
+                            className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                            title={issue.rejectRequestReason ?? "Rad etish so'rovi tasdiqlanishi kutilmoqda"}
+                          >
+                            <Clock className="mr-0.5 size-3" />
+                            Tasdiqlash kutilmoqda
+                          </Badge>
+                        ) : null}
+                        {issue.isSuspicious ? (
+                          <Badge
+                            className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                            title={issue.suspicionReason ?? undefined}
+                          >
+                            <AlertTriangle className="mr-0.5 size-3" />
+                            Shubhali
+                          </Badge>
+                        ) : null}
 
-                          {/*
+                        {/*
                             ⚠️ TAKRORIYLAR SONI ASOSIY MUROJAATDA
                             KO'RSATILADI: "+19" degan belgi xodimga
                             bu BITTA hodisa ekanini aytadi va u
                             javobni bir marta yozib, hammasiga
                             yetkazadi.
                           */}
-                          {issue.duplicateCount > 0 ? (
-                            <Badge
-                              className="bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200"
-                              title="Shu hodisa bo'yicha kelgan boshqa murojaatlar"
-                            >
-                              <Copy className="mr-0.5 size-3" />+
-                              {issue.duplicateCount}
-                            </Badge>
-                          ) : null}
+                        {issue.duplicateCount > 0 ? (
+                          <Badge
+                            className="bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200"
+                            title="Shu hodisa bo'yicha kelgan boshqa murojaatlar"
+                          >
+                            <Copy className="mr-0.5 size-3" />+{issue.duplicateCount}
+                          </Badge>
+                        ) : null}
 
-                          {/*
+                        {/*
                             ⚠️ TAKRORIYNING O'ZI HAM BELGILANADI:
                             aks holda xodim unga ALOHIDA javob
                             yozib, asosiy murojaat yopilganda
                             fuqaro IKKI javob olardi.
                           */}
-                          {issue.isDuplicate ? (
-                            <Badge
-                              className="bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
-                              title="Boshqa murojaatga ulangan — u bilan birga yopiladi"
-                            >
-                              Takroriy
-                            </Badge>
-                          ) : null}
-                        </div>
+                        {issue.isDuplicate ? (
+                          <Badge
+                            className="bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
+                            title="Boshqa murojaatga ulangan — u bilan birga yopiladi"
+                          >
+                            Takroriy
+                          </Badge>
+                        ) : null}
+                      </div>
 
-                        <p className="font-medium group-hover:text-primary">
-                          {issue.title}
-                        </p>
+                      <p className="text-[15px] font-semibold leading-snug group-hover:text-primary">
+                        {issue.title}
+                      </p>
 
-                        <p className="text-xs text-muted-foreground">
-                          {issue.category.name} ·{" "}
-                          {(() => {
-                            const displayDate =
-                              issue.source === "signal"
-                                ? (typeof issue.sourceMeta?.sentAt === "string"
-                                    ? issue.sourceMeta.sentAt
-                                    : issue.occurredAt) ?? issue.createdAt
-                                : issue.createdAt;
-                            const tip =
-                              issue.source === "signal"
-                                ? `Guruhda yozilgan: ${formatDateTimeUz(displayDate)}\nMurojaatga aylantirilgan: ${formatDateTimeUz(issue.createdAt)}`
-                                : formatDateTimeUz(issue.createdAt);
-                            return <span title={tip}>{formatRelativeUz(displayDate)}</span>;
-                          })()}
-                        </p>
-                      </Link>
-                    </TableCell>
-
-                    <TableCell>
-                      <Badge className={status.className}>{status.label}</Badge>
-                    </TableCell>
-
-                    <TableCell>
-                      <Badge className={source.className}>{source.label}</Badge>
-                    </TableCell>
-
-                    <TableCell className="text-sm">
-                      {issue.mahalla ? (
-                        <div>
-                          <p>{issue.mahalla.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {issue.mahalla.district.name}
-                          </p>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-amber-600 dark:text-amber-400">
-                          Belgilanmagan
-                        </span>
-                      )}
-                    </TableCell>
-
-                    <TableCell className="text-sm">
-                      {issue.assignee ? (
-                        `${issue.assignee.firstName} ${issue.assignee.lastName}`
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell className="text-sm">
-                      {issue.dueAt ? (
-                        <span
-                          className={
-                            issue.isOverdue
-                              ? "font-medium text-destructive"
-                              : undefined
-                          }
-                        >
-                          {formatDateUz(issue.dueAt)}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      <p className="text-xs text-muted-foreground">
+                        {issue.category.name} ·{" "}
+                        {(() => {
+                          const displayDate =
+                            issue.source === "signal"
+                              ? ((typeof issue.sourceMeta?.sentAt === "string"
+                                  ? issue.sourceMeta.sentAt
+                                  : issue.occurredAt) ?? issue.createdAt)
+                              : issue.createdAt;
+                          const tip =
+                            issue.source === "signal"
+                              ? `Guruhda yozilgan: ${formatDateTimeUz(displayDate)}\nMurojaatga aylantirilgan: ${formatDateTimeUz(issue.createdAt)}`
+                              : formatDateTimeUz(issue.createdAt);
+                          return <span title={tip}>{formatRelativeUz(displayDate)}</span>;
+                        })()}
+                      </p>
+                    </div>
+                    <div className="min-w-0 space-y-1.5 border-t pt-3 text-sm lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Badge className={source.className}>{source.label}</Badge>
+                        {issue.dueAt && (
+                          <span
+                            title={formatDateTimeUz(issue.dueAt)}
+                            className={cn(
+                              "flex items-center gap-1 text-xs tabular-nums",
+                              issue.isOverdue ? "font-semibold text-destructive" : "text-muted-foreground",
+                            )}
+                          >
+                            <Clock className="size-3.5" /> {formatDateUz(issue.dueAt)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-medium">
+                        {issue.mahalla
+                          ? issue.mahalla.district.name + " / " + issue.mahalla.name
+                          : "Hudud belgilanmagan"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {issue.assignee
+                          ? "Ijrochi · " + issue.assignee.firstName + " " + issue.assignee.lastName
+                          : "Ijrochi belgilanmagan"}
+                      </p>
+                    </div>
+                  </Link>
+                  {issue.signalId && issue.mass && issue.mass.messages > 1 && (
+                    <div className="px-4 pb-4">
+                      <Mass id={issue.signalId} mass={issue.mass} />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
         )}
       </div>
 
@@ -816,11 +746,7 @@ function IssuesPageInner() {
 export default function IssuesPage() {
   return (
     <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-muted-foreground">
-          Yuklanmoqda...
-        </div>
-      }
+      fallback={<div className="py-12 text-center text-sm text-muted-foreground">Yuklanmoqda...</div>}
     >
       <IssuesPageInner />
     </Suspense>

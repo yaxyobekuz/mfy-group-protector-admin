@@ -480,7 +480,8 @@ export interface SignalSibling {
   } | null;
 }
 
-export interface UtilityMass {messages:number;people:number;first:string;last:string}
+export interface UtilityReport {id:string;text:string;sentAt:string}
+export interface UtilityMass {messages:number;people:number;first:string;last:string;preview?:UtilityReport[]}
 export interface Signal {
   mass?:UtilityMass|null;
   groupKey?: string | null;
@@ -631,6 +632,9 @@ export interface CitizenRef {
 }
 
 export interface IssueListItem {
+  signalId?:string;
+  mass?:UtilityMass|null;
+  operatorTask?:"transfer"|"recheck"|null;
   id: string;
   publicNo: string;
   title: string;

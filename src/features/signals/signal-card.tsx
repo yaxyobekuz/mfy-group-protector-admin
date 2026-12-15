@@ -6,7 +6,8 @@ import {
   Clock,
   ExternalLink,
   Lock,
-  MessageSquare,
+  MapPin,
+  AlertTriangle,
   Phone,
   ArrowRightLeft,
   RotateCcw,
@@ -64,60 +65,53 @@ export const SignalCard = ({
   return (
     <Card
       className={cn(
-        signal.severity === "high" &&
-          isNew &&
-          "overflow-hidden border-l-4 border-l-destructive",
-        isPending && "overflow-hidden border-l-4 border-l-amber-500",
+        "min-w-0 overflow-hidden rounded-2xl border border-l-4 [overflow-wrap:anywhere]",
+        isPending
+          ? "border-l-amber-500"
+          : isNew && signal.severity === "high"
+            ? "border-l-red-500"
+            : isNew
+              ? "border-l-primary/50"
+              : "border-l-muted",
       )}
     >
-      <CardContent className="space-y-3.5 p-5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge className={kind.className}>{kind.label}</Badge>
-          <Badge className={severity.className}>{severity.label}</Badge>
-
-          {signal.category ? (
-            <Badge
-              className="border-transparent"
-              style={
-                signal.category.color
-                  ? {
-                      backgroundColor: `${signal.category.color}1a`,
-                      color: signal.category.color,
-                    }
-                  : undefined
-              }
-            >
-              {signal.category.parentName
-                ? `${signal.category.parentName} → ${signal.category.name}`
-                : signal.category.name}
-            </Badge>
-          ) : (
-            <Badge className="bg-muted text-muted-foreground">
-              Yo&apos;nalish aniqlanmagan
+      <CardContent className="space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          {signal.severity !== "normal" && (
+            <Badge className={severity.className}>
+              {signal.severity === "high" && <AlertTriangle className="mr-1 size-3.5" />}
+              {severity.label}
             </Badge>
           )}
-
-          {!isNew ? <Badge className={status.className}>{status.label}</Badge> : null}
-
-          <span className="ml-auto text-xs text-muted-foreground">
+          <h3 className="text-sm font-semibold">{signal.category?.name ?? "Yo‘nalish aniqlanmagan"}</h3>
+          {!isNew && <Badge className={status.className}>{status.label}</Badge>}
+          <span className="ml-auto text-xs text-muted-foreground" title={formatDateTimeUz(signal.createdAt)}>
             {formatRelativeUz(signal.createdAt)}
           </span>
         </div>
-
-        {signal.mass && <Mass id={signal.id} mass={signal.mass}/>}
-        <blockquote className="rounded-xl border-l-[3px] border-l-primary/40 bg-muted/60 py-3 pl-4 pr-3 text-sm leading-relaxed">
-          {signal.summary}
-        </blockquote>
-
-        {signal.originalText && signal.originalText.trim() !== signal.summary.trim() ? (
-          <div className="rounded-lg border bg-muted/30 px-3 py-2 text-xs">
-            <p className="mb-1 font-medium text-muted-foreground">Guruhdagi asl xabar</p>
-            <p className="whitespace-pre-wrap leading-relaxed text-foreground/90">
-              {signal.originalText}
-            </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <MapPin className="size-3.5" />
+          {signal.group.mahalla ? (
+            <span className="font-medium text-foreground">
+              {signal.group.mahalla.district.name} / {signal.group.mahalla.name}
+            </span>
+          ) : (
+            <span className="text-amber-600">MFY biriktirilmagan</span>
+          )}
+          <span className="inline-flex items-center gap-1">
+            {!signal.group.username && <Lock aria-label="Yopiq guruh" className="size-3 shrink-0" />}
+            {signal.group.title}
+          </span>
+        </div>
+        <p className="text-[15px] font-medium leading-relaxed">{signal.summary}</p>
+        {signal.mass && signal.mass.messages > 1 ? (
+          <Mass id={signal.id} mass={signal.mass} />
+        ) : signal.originalText && signal.originalText.trim() !== signal.summary.trim() ? (
+          <div className="rounded-xl bg-muted/50 px-3 py-2.5">
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Guruhdagi asl xabar</p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{signal.originalText}</p>
           </div>
         ) : null}
-
         {isNew && signal.dismissReviewNote ? (
           <div className="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
             <span className="font-medium">Operator qaytardi: </span>
@@ -129,13 +123,15 @@ export const SignalCard = ({
           <div className="space-y-2.5 rounded-lg border border-amber-300 bg-amber-50/80 p-3.5 text-sm dark:border-amber-800 dark:bg-amber-950/30">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-300">
               <Clock className="size-3.5" />
-              <span>&laquo;Muammo emas&raquo; so&apos;rovi — tasdiqlash kutilmoqda</span>
+              <span>
+                {signal.suggestedCategoryId
+                  ? "Yo‘nalishni o‘zgartirish so‘rovi"
+                  : "Muammo emas deb belgilash so‘rovi"}
+              </span>
               {signal.dismissRequestedBy ? (
                 <span className="font-normal text-amber-700/90 dark:text-amber-400">
                   · {signal.dismissRequestedBy.firstName} {signal.dismissRequestedBy.lastName}
-                  {signal.dismissRequestedAt
-                    ? ` · ${formatDateTimeUz(signal.dismissRequestedAt)}`
-                    : ""}
+                  {signal.dismissRequestedAt ? ` · ${formatDateTimeUz(signal.dismissRequestedAt)}` : ""}
                 </span>
               ) : null}
             </div>
@@ -145,57 +141,33 @@ export const SignalCard = ({
                 {pendingReason}
               </p>
             ) : null}
-            {canReviewDismiss && onApproveDismiss && onReturnDismiss ? (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <Button
-                  size="sm"
-                  onClick={() => onApproveDismiss(signal)}
-                  disabled={isBusy}
-                >
+            {signal.suggestedCategoryId ? (
+              canReviewDismiss ? (
+                <a href="/approvals?tab=signals" className="text-sm font-medium underline">
+                  Tasdiqlash bo‘limida ko‘rish
+                </a>
+              ) : (
+                <p className="text-xs">Operator qarori kutilmoqda</p>
+              )
+            ) : canReviewDismiss && onApproveDismiss && onReturnDismiss ? (
+              <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                <Button size="sm" onClick={() => onApproveDismiss(signal)} disabled={isBusy}>
                   <CheckCircle2 className="size-3.5" />
                   Tasdiqlash (Muammo emas)
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onReturnDismiss(signal)}
-                  disabled={isBusy}
-                >
+                <Button size="sm" variant="outline" onClick={() => onReturnDismiss(signal)} disabled={isBusy}>
                   <RotateCcw className="size-3.5" />
                   Qaytarish (Yangi)
                 </Button>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">
-                Tuman operatori qarorini kutmoqda.
-              </p>
+              <p className="text-xs text-muted-foreground">Tuman operatori qarorini kutmoqda.</p>
             )}
           </div>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{signal.group.title}</span>
-
-          {!signal.group.username ? (
-            <Badge
-              className="gap-1 border border-border bg-muted/40 text-[11px] font-normal text-muted-foreground"
-              title="t.me/c havolalari faqat shu yopiq guruh a'zolari uchun ochiladi; asl xabar matni shu kartada saqlangan"
-            >
-              <Lock className="size-3" />
-              Yopiq guruh
-            </Badge>
-          ) : null}
-
-          {signal.group.mahalla ? (
-            <span>
-              {signal.group.mahalla.name} · {signal.group.mahalla.district.name}
-            </span>
-          ) : (
-            <span className="text-amber-600 dark:text-amber-400">
-              MFY biriktirilmagan
-            </span>
-          )}
-
+          <span className="font-medium">{kind.label}</span>
           {signal.senderName ? <span>Yozgan: {signal.senderName}</span> : null}
 
           {signal.senderUsername ? (
@@ -208,7 +180,7 @@ export const SignalCard = ({
               @{signal.senderUsername}
             </a>
           ) : null}
-{signal.senderPhone ? (
+          {signal.senderPhone ? (
             <a
               href={`tel:${signal.senderPhone}`}
               className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
@@ -219,13 +191,6 @@ export const SignalCard = ({
           ) : null}
 
           {signal.sentAt ? <span>{formatDateTimeUz(signal.sentAt)}</span> : null}
-
-          {!signal.mass && signal.messageCount > 1 ? (
-            <span className="inline-flex items-center gap-1">
-              <MessageSquare className="size-3" />
-              {signal.messageCount}
-            </span>
-          ) : null}
         </div>
 
         {signal.siblings && signal.siblings.length > 0 ? (
@@ -250,10 +215,7 @@ export const SignalCard = ({
                   <span className="text-muted-foreground">· {sib.issue.publicNo}</span>
                 </a>
               ) : (
-                <Badge
-                  key={sib.id}
-                  className="bg-secondary text-[11px] font-normal text-foreground"
-                >
+                <Badge key={sib.id} className="bg-secondary text-[11px] font-normal text-foreground">
                   {sib.categoryName ?? "Yo'nalish aniqlanmagan"}
                 </Badge>
               ),
@@ -261,7 +223,7 @@ export const SignalCard = ({
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
           {signal.messageLink ? (
             <Button variant="outline" size="sm" asChild>
               <a href={signal.messageLink} target="_blank" rel="noopener noreferrer">
@@ -272,10 +234,7 @@ export const SignalCard = ({
           ) : null}
 
           {isNew && canAttach ? (
-            <span
-              className="inline-flex"
-              title={!canActOnCategory ? disabledActionReason : undefined}
-            >
+            <span className="inline-flex" title={!canActOnCategory ? disabledActionReason : undefined}>
               <Button
                 size="sm"
                 onClick={() => onAttach(signal)}
@@ -289,10 +248,7 @@ export const SignalCard = ({
           ) : null}
 
           {isNew && canDismiss ? (
-            <span
-              className="inline-flex"
-              title={!canActOnCategory ? disabledActionReason : undefined}
-            >
+            <span className="inline-flex" title={!canActOnCategory ? disabledActionReason : undefined}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -307,10 +263,7 @@ export const SignalCard = ({
           ) : null}
 
           {isNew && canDismiss && canReroute && onReroute ? (
-            <span
-              className="inline-flex"
-              title={!canActOnCategory ? disabledActionReason : undefined}
-            >
+            <span className="inline-flex" title={!canActOnCategory ? disabledActionReason : undefined}>
               <Button
                 variant="outline"
                 size="sm"
@@ -324,14 +277,10 @@ export const SignalCard = ({
             </span>
           ) : null}
 
-
           {signal.issue ? (
             <span className="text-xs text-muted-foreground">
               Murojaat:{" "}
-              <a
-                href={`/issues/${signal.issue.id}`}
-                className="font-medium text-primary hover:underline"
-              >
+              <a href={`/issues/${signal.issue.id}`} className="font-medium text-primary hover:underline">
                 {signal.issue.publicNo}
               </a>
             </span>
