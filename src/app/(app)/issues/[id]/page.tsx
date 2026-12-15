@@ -127,7 +127,6 @@ export default function IssueDetailPage() {
 
   const [resolution, setResolution] = useState("");
   const [commentBody, setCommentBody] = useState("");
-  const [isPublicComment, setPublicComment] = useState(false);
 
   const [editingTerritory, setEditingTerritory] = useState(false);
   const [territoryDistrictId, setTerritoryDistrictId] = useState("");
@@ -184,6 +183,17 @@ export default function IssueDetailPage() {
   const priority = ISSUE_PRIORITY[data.priority];
   const source = getIssueChannelDef(data.source, data.channel);
   const isClosed = CLOSED.includes(data.status);
+  const groupComment = data.source === "signal";
+  const commentOnHold = groupComment && Boolean(data.replyDraft || data.rejectPending);
+  const commentText = commentBody.trim();
+  const commentDisabled = commentText.length < 2 || addComment.isPending;
+  const saveComment = (isPublic: boolean) => {
+    if (commentDisabled || (isPublic && (commentOnHold || commentText.length > 3500))) return;
+    addComment.mutate(
+      { id: data.id, body: commentText, isPublic },
+      { onSuccess: () => setCommentBody("") },
+    );
+  };
 
   /** Signaldan kelgan murojaatning manba ma'lumoti. */
   const meta = data.sourceMeta ?? {};
@@ -1168,52 +1178,49 @@ export default function IssueDetailPage() {
               {can("issues.comment") ? (
                 <div className="space-y-2 border-t pt-4">
                   <Textarea
-                    placeholder={isPublicComment?"Aniqlashtiruvchi savol yozing. Yakuniy javob uchun alohida shakldan foydalaning.":"Ichki izoh yozing…"}
+                    aria-label="Izoh"
+                    placeholder="Izoh yoki aniqlashtiruvchi savol yozing…"
                     value={commentBody}
                     onChange={(event) => setCommentBody(event.target.value)}
+                    disabled={addComment.isPending}
                     maxLength={4000}
                   />
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    {/*
-                      ⚠️ CHECKBOX O'RNIGA `Switch` EMAS: bu bir
-                      martalik qaror (shu izoh uchun), holat emas.
-                      Matn esa OQIBATNI aytadi, maydon nomini emas.
-                    */}
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        disabled={data.source==="signal" && !!(data.replyDraft || data.rejectPending)}
-                        checked={isPublicComment}
-                        onChange={(event) => setPublicComment(event.target.checked)}
-                            className="size-4 rounded border-input"
-                      />
-                      <span>{data.source==="signal"?"Guruhga ochiq izoh yuborish":"Murojaatchiga ham yuborish"}</span>
-                    </label>
-                    {isPublicComment && <span className="text-xs text-muted-foreground">{commentBody.length} / 3500</span>}
-
+                  <p className="text-xs text-muted-foreground">
+                    {commentOnHold
+                      ? "Operator qarorigacha faqat ichki izoh saqlash mumkin."
+                      : commentText.length > 3500
+                        ? "Yuborish uchun izohni 3500 belgigacha qisqartiring."
+                        : groupComment
+                          ? "Guruhga yuborilgan izoh barcha a’zolarga ko‘rinadi."
+                          : "Yuborilgan izoh murojaatchiga ko‘rinadi."}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
                     <Button
+                      type="button"
                       size="sm"
-                      disabled={commentBody.trim().length < 2 || addComment.isPending || (isPublicComment && commentBody.length>3500)}
-                      onClick={() =>
-                        (!isPublicComment || data.source!=="signal" || window.confirm("Bu izoh guruhdagi barcha a’zolarga ko‘rinadi. Yuborilsinmi?")) &&
-                        addComment.mutate(
-                          {
-                            id: data.id,
-                            body: commentBody.trim(),
-                            isPublic: isPublicComment,
-                          },
-                          {
-                            onSuccess: () => {
-                              setCommentBody("");
-                              setPublicComment(false);
-                            },
-                          },
-                        )
-                      }
+                      variant="outline"
+                      disabled={commentDisabled}
+                      onClick={() => saveComment(false)}
                     >
-                      {addComment.isPending ? <Spinner /> : <Send className="size-3.5" />}
-                      {isPublicComment ? "Izohni yuborish" : "Ichki izoh qo‘shish"}
+                      {addComment.isPending && !addComment.variables?.isPublic ? (
+                        <Spinner />
+                      ) : (
+                        <Lock className="size-3.5" />
+                      )}
+                      Ichki izoh saqlash
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={commentDisabled || commentOnHold || commentText.length > 3500}
+                      onClick={() => saveComment(true)}
+                    >
+                      {addComment.isPending && addComment.variables?.isPublic ? (
+                        <Spinner />
+                      ) : (
+                        <Send className="size-3.5" />
+                      )}
+                      {groupComment ? "Guruhga yuborish" : "Murojaatchiga yuborish"}
                     </Button>
                   </div>
                 </div>
