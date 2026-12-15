@@ -544,6 +544,129 @@ export default function IssueDetailPage() {
             </Card>
           ) : null}
 
+          {/* ── Izohlar ─────────────────────────────────────── */}
+          <Card id="comments" className="scroll-mt-20 border">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <MessageCircle className="size-5 text-primary" />
+                Izohlar {data.comments.length > 0 ? `(${data.comments.length})` : ""}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {data.comments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Hali izoh yo&apos;q.</p>
+              ) : (
+                <div className="space-y-3">
+                  {data.comments.map((comment) => (
+                    <div
+                      id={"comment-" + comment.id}
+                      key={comment.id}
+                      className="scroll-mt-20 space-y-1.5 rounded-xl border-l-2 bg-muted/40 p-3 target:border-primary target:bg-primary/10"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">
+                          {/* ⚠️ FUQARO QO'SHIMCHASI bo'lsa `user` null. */}
+                          {comment.replyToId
+                            ? "Murojaatchi"
+                            : comment.citizen
+                              ? `${comment.citizen.firstName} ${comment.citizen.lastName ?? ""} (fuqaro)`.trim()
+                              : comment.user
+                                ? `${comment.user.firstName} ${comment.user.lastName}`
+                                : "—"}
+                        </span>
+                        <span>{formatDateTimeUz(comment.createdAt)}</span>
+
+                        {/*
+                          ⚠️ OMMAVIY IZOH AJRATIB KO'RSATILADI: u
+                          botdagi muallifga KETGAN va bu
+                          qaytarilmaydi (izoh append-only).
+                        */}
+                        {comment.replyToId ? (
+                          <Badge>
+                            {comment.delivery === "privateReply" ? "Bot orqali javob" : "Guruhdagi javob"}
+                          </Badge>
+                        ) : comment.isPublic ? (
+                          <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+                            {comment.delivery === "failed"
+                              ? "Telegramga yetkazilmadi"
+                              : comment.delivery === "group"
+                                ? "Guruhga yuborildi"
+                                : comment.delivery === "bot"
+                                  ? "Botga yuborildi"
+                                  : "Ochiq izoh"}
+                          </Badge>
+                        ) : (
+                          <Badge className="gap-1 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                            <Lock className="size-2.5" />
+                            Ichki
+                          </Badge>
+                        )}
+                      </div>
+
+                      {comment.replyToId && (
+                        <blockquote className="line-clamp-3 whitespace-pre-wrap rounded-md bg-muted p-2 text-xs">
+                          {data.comments.find((c) => c.id === comment.replyToId)?.body}
+                        </blockquote>
+                      )}
+                      <p className="whitespace-pre-wrap break-words text-sm">{comment.body}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {can("issues.comment") ? (
+                <div className="space-y-2 border-t pt-4">
+                  <Textarea
+                    aria-label="Izoh"
+                    placeholder="Savol, telefon raqami yoki manzilni so‘rang…"
+                    value={commentBody}
+                    onChange={(event) => setCommentBody(event.target.value)}
+                    disabled={addComment.isPending}
+                    maxLength={4000}
+                  />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {commentOnHold
+                      ? "Operator qarorigacha faqat ichki izoh saqlash mumkin."
+                      : commentText.length > 3500
+                        ? "Yuborish uchun izohni 3500 belgigacha qisqartiring."
+                        : groupComment
+                          ? "Qo‘shimcha savol, telefon raqami va h.k. so‘rash mumkin. Guruhga yuborilsa, xabar guruhda javob bo‘lib chiqadi — foydalanuvchi unga yana javob yozishi mumkin."
+                          : "Qo‘shimcha savol, telefon raqami va h.k. so‘rash mumkin. Yuborilgan izoh murojaatchiga boradi — u yana javob yozishi mumkin."}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={commentDisabled}
+                      onClick={() => saveComment(false)}
+                    >
+                      {addComment.isPending && !addComment.variables?.isPublic ? (
+                        <Spinner />
+                      ) : (
+                        <Lock className="size-3.5" />
+                      )}
+                      Ichki izoh saqlash
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={commentDisabled || commentOnHold || commentText.length > 3500}
+                      onClick={() => saveComment(true)}
+                    >
+                      {addComment.isPending && addComment.variables?.isPublic ? (
+                        <Spinner />
+                      ) : (
+                        <Send className="size-3.5" />
+                      )}
+                      {groupComment ? "Guruhga yuborish" : "Murojaatchiga yuborish"}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
           {/* ── Yopish ───────────────────────────────────────── */}
           {canRespond ? (
             <Card id="answer" className="scroll-mt-20 border border-primary/20">
@@ -622,128 +745,6 @@ export default function IssueDetailPage() {
               </CardContent>
             </Card>
           ) : null}
-          {/* ── Izohlar ─────────────────────────────────────── */}
-          <Card id="comments" className="scroll-mt-20 border">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <MessageCircle className="size-5 text-primary" />
-                Izohlar {data.comments.length > 0 ? `(${data.comments.length})` : ""}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {data.comments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Hali izoh yo&apos;q.</p>
-              ) : (
-                <div className="space-y-3">
-                  {data.comments.map((comment) => (
-                    <div
-                      id={"comment-" + comment.id}
-                      key={comment.id}
-                      className="scroll-mt-20 space-y-1.5 rounded-xl border-l-2 bg-muted/40 p-3 target:border-primary target:bg-primary/10"
-                    >
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          {/* ⚠️ FUQARO QO'SHIMCHASI bo'lsa `user` null. */}
-                          {comment.replyToId
-                            ? "Murojaatchi"
-                            : comment.citizen
-                              ? `${comment.citizen.firstName} ${comment.citizen.lastName ?? ""} (fuqaro)`.trim()
-                              : comment.user
-                                ? `${comment.user.firstName} ${comment.user.lastName}`
-                                : "—"}
-                        </span>
-                        <span>{formatDateTimeUz(comment.createdAt)}</span>
-
-                        {/*
-                          ⚠️ OMMAVIY IZOH AJRATIB KO'RSATILADI: u
-                          botdagi muallifga KETGAN va bu
-                          qaytarilmaydi (izoh append-only).
-                        */}
-                        {comment.replyToId ? (
-                          <Badge>
-                            {comment.delivery === "privateReply" ? "Bot orqali javob" : "Guruhdagi javob"}
-                          </Badge>
-                        ) : comment.isPublic ? (
-                          <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
-                            {comment.delivery === "failed"
-                              ? "Telegramga yetkazilmadi"
-                              : comment.delivery === "group"
-                                ? "Guruhga yuborildi"
-                                : comment.delivery === "bot"
-                                  ? "Botga yuborildi"
-                                  : "Ochiq izoh"}
-                          </Badge>
-                        ) : (
-                          <Badge className="gap-1 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                            <Lock className="size-2.5" />
-                            Ichki
-                          </Badge>
-                        )}
-                      </div>
-
-                      {comment.replyToId && (
-                        <blockquote className="line-clamp-3 whitespace-pre-wrap rounded-md bg-muted p-2 text-xs">
-                          {data.comments.find((c) => c.id === comment.replyToId)?.body}
-                        </blockquote>
-                      )}
-                      <p className="whitespace-pre-wrap break-words text-sm">{comment.body}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {can("issues.comment") ? (
-                <div className="space-y-2 border-t pt-4">
-                  <Textarea
-                    aria-label="Izoh"
-                    placeholder="Izoh yoki aniqlashtiruvchi savol yozing…"
-                    value={commentBody}
-                    onChange={(event) => setCommentBody(event.target.value)}
-                    disabled={addComment.isPending}
-                    maxLength={4000}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {commentOnHold
-                      ? "Operator qarorigacha faqat ichki izoh saqlash mumkin."
-                      : commentText.length > 3500
-                        ? "Yuborish uchun izohni 3500 belgigacha qisqartiring."
-                        : groupComment
-                          ? "Guruhga yuborilgan izoh barcha a’zolarga ko‘rinadi."
-                          : "Yuborilgan izoh murojaatchiga ko‘rinadi."}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={commentDisabled}
-                      onClick={() => saveComment(false)}
-                    >
-                      {addComment.isPending && !addComment.variables?.isPublic ? (
-                        <Spinner />
-                      ) : (
-                        <Lock className="size-3.5" />
-                      )}
-                      Ichki izoh saqlash
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={commentDisabled || commentOnHold || commentText.length > 3500}
-                      onClick={() => saveComment(true)}
-                    >
-                      {addComment.isPending && addComment.variables?.isPublic ? (
-                        <Spinner />
-                      ) : (
-                        <Send className="size-3.5" />
-                      )}
-                      {groupComment ? "Guruhga yuborish" : "Murojaatchiga yuborish"}
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
           {/* ── OMMAVIY HODISA ────────────────────── */}
           {/*
             ⚠️ NIMA UCHUN BU KARTA BOR: transformator o'chganda

@@ -9,9 +9,14 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Camera,
+  CheckCircle2,
+  ClipboardCheck,
   Clock,
   Copy,
   Film,
+  Gauge,
+  Inbox,
+  MapPinOff,
   MessageSquare,
   MessageSquareWarning,
   Paperclip,
@@ -36,6 +41,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState, ErrorState, TableSkeleton } from "@/shared/ui/states";
 import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { QueueFilters, ServiceIcon } from "@/shared/ui/queue";
+import { QueueStatCard, formatStatNumber } from "@/shared/ui/queue-stats";
 import { PageHeader } from "@/widgets/page-header/page-header";
 import { cn } from "@/shared/lib/cn";
 
@@ -114,14 +120,14 @@ function IssuesPageInner() {
         const effectiveTotal = totalCount !== null ? Math.max(0, totalCount - rejectedCount) : null;
         const unmappedCount = s?.unmapped ?? s?.unassignedMahalla ?? null;
         const rejectPendingCount = s?.rejectPending ?? null;
-        const rateColor =
+        const rateTone =
           resolveRate === null
-            ? "text-foreground"
+            ? ("neutral" as const)
             : resolveRate >= 80
-              ? "text-emerald-600 dark:text-emerald-400"
+              ? ("success" as const)
               : resolveRate >= 50
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-red-600 dark:text-red-400";
+                ? ("warning" as const)
+                : ("danger" as const);
         const barColor =
           resolveRate === null
             ? "bg-muted-foreground/30"
@@ -130,127 +136,168 @@ function IssuesPageInner() {
               : resolveRate >= 50
                 ? "bg-amber-500"
                 : "bg-red-500";
+        const isViewer = user?.role === "viewer";
 
         return (
           <div
             className={cn(
-              "mb-3 grid gap-1.5 sm:mb-4 sm:gap-2.5",
-              user?.role === "viewer"
+              "mb-4 grid gap-2 sm:gap-3",
+              isViewer
                 ? "grid-cols-2 lg:grid-cols-4"
                 : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
             )}
           >
-            <div className="flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3">
-              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
-                Jami murojaatlar
-              </span>
-              <span className="text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight">
-                {totalCount ?? "—"}
-              </span>
-              <span className="hidden sm:block sm:mt-1.5 text-[11px] tabular-nums text-muted-foreground">
-                {totalCount !== null
-                  ? `${openCount} ochiq · ${resolvedCount} hal · ${rejectedCount} rad`
-                  : "—"}
-              </span>
-            </div>
+            <QueueStatCard
+              label="Jami murojaatlar"
+              value={formatStatNumber(totalCount)}
+              icon={Inbox}
+              tone="sky"
+              className={!isViewer ? "col-span-2 lg:col-span-1" : undefined}
+              footer={
+                <div className="space-y-1.5">
+                  <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    {totalCount && totalCount > 0 ? (
+                      <>
+                        {resolvedCount > 0 ? (
+                          <div
+                            className="h-full bg-emerald-500 transition-[width] duration-300 ease-out"
+                            style={{ width: `${(resolvedCount / totalCount) * 100}%` }}
+                          />
+                        ) : null}
+                        {openCount > 0 ? (
+                          <div
+                            className="h-full bg-rose-500 transition-[width] duration-300 ease-out"
+                            style={{ width: `${(openCount / totalCount) * 100}%` }}
+                          />
+                        ) : null}
+                        {rejectedCount > 0 ? (
+                          <div
+                            className="h-full bg-slate-400 transition-[width] duration-300 ease-out dark:bg-slate-500"
+                            style={{ width: `${(rejectedCount / totalCount) * 100}%` }}
+                          />
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] leading-tight tabular-nums text-muted-foreground">
+                    {totalCount !== null ? (
+                      <>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <span className="size-1.5 rounded-full bg-rose-500" />
+                          <span className="font-medium text-foreground/85">{formatStatNumber(openCount)}</span>
+                          <span>ochiq</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <span className="size-1.5 rounded-full bg-emerald-500" />
+                          <span className="font-medium text-foreground/85">
+                            {formatStatNumber(resolvedCount)}
+                          </span>
+                          <span>hal</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <span className="size-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+                          <span className="font-medium text-foreground/85">
+                            {formatStatNumber(rejectedCount)}
+                          </span>
+                          <span>rad</span>
+                        </span>
+                      </>
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </div>
+                </div>
+              }
+            />
 
-            <div
-              className={cn(
-                "flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3",
-                overdueCount > 0 && "border-red-500/30 bg-red-500/[0.03]",
-              )}
-            >
-              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
-                Muddati o&apos;tgan
-              </span>
-              <span
-                className={cn(
-                  "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
-                  overdueCount > 0 && "text-red-600 dark:text-red-400",
-                )}
-              >
-                {s ? overdueCount : "—"}
-              </span>
-              <span className="hidden sm:block sm:mt-1.5 text-[11px] text-muted-foreground">
-                {s ? (overdueCount > 0 ? "Muddatdan oshgan" : "Hammasi o'z vaqtida") : "—"}
-              </span>
-            </div>
-
-            <div className="flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3">
-              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
-                Ijro ko&apos;rsatkichi
-              </span>
-              <span
-                className={cn(
-                  "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
-                  rateColor,
-                )}
-              >
-                {resolveRate !== null ? `${resolveRate}%` : "—"}
-              </span>
-              <div className="hidden sm:block sm:mt-1.5 space-y-1">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={cn("h-full rounded-full transition-all", barColor)}
-                    style={{
-                      width: `${Math.min(100, Math.max(0, resolveRate ?? 0))}%`,
-                    }}
+            <QueueStatCard
+              label="Muddati o'tgan"
+              value={s ? formatStatNumber(overdueCount) : "—"}
+              icon={overdueCount > 0 ? AlertTriangle : s ? CheckCircle2 : Clock}
+              tone={overdueCount > 0 ? "danger" : s ? "success" : "neutral"}
+              accentValue={overdueCount > 0}
+              elevateTone={overdueCount > 0}
+              footer={
+                <div className="flex items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">
+                  <span
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      s ? (overdueCount > 0 ? "bg-red-500" : "bg-emerald-500") : "bg-muted-foreground/40",
+                    )}
                   />
-                </div>
-                <p className="text-[11px] tabular-nums text-muted-foreground">
-                  {effectiveTotal !== null ? `${resolvedCount} / ${effectiveTotal}` : "—"}
-                </p>
-              </div>
-            </div>
-
-            <div
-              className={cn(
-                "flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3",
-                (unmappedCount ?? 0) > 0 && "border-amber-500/30 bg-amber-500/[0.03]",
-              )}
-            >
-              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
-                Hududi belgilanmagan
-              </span>
-              <span
-                className={cn(
-                  "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
-                  (unmappedCount ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
-                )}
-              >
-                {unmappedCount ?? "—"}
-              </span>
-              <span className="hidden sm:block sm:mt-1.5 text-[11px] text-muted-foreground">
-                Hisobotga tushmaydi
-              </span>
-            </div>
-
-            {user?.role !== "viewer" ? (
-              <Link
-                href="/approvals?tab=issues"
-                className={cn(
-                  "group col-span-2 sm:col-span-1 flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3 transition hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  (rejectPendingCount ?? 0) > 0 && "border-amber-500/40 bg-amber-500/[0.04]",
-                )}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
-                    Tasdiqlash kutilmoqda
+                  <span className="truncate">
+                    {s ? (overdueCount > 0 ? "Muddatdan oshgan" : "Hammasi o'z vaqtida") : "—"}
                   </span>
-                  <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
                 </div>
-                <span
-                  className={cn(
-                    "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
-                    (rejectPendingCount ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
-                  )}
-                >
-                  {rejectPendingCount ?? "—"}
-                </span>
-                <span className="hidden sm:block sm:mt-1.5 text-[11px] text-muted-foreground">
-                  Rad etish so&apos;rovlari
-                </span>
-              </Link>
+              }
+            />
+
+            <QueueStatCard
+              label="Ijro ko'rsatkichi"
+              value={resolveRate !== null ? `${resolveRate}%` : "—"}
+              icon={Gauge}
+              tone={rateTone}
+              accentValue={resolveRate !== null}
+              footer={
+                <div className="space-y-1.5">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn("h-full rounded-full transition-[width] duration-300 ease-out", barColor)}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, resolveRate ?? 0))}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] leading-tight tabular-nums text-muted-foreground">
+                    {effectiveTotal !== null
+                      ? `${formatStatNumber(resolvedCount)} / ${formatStatNumber(effectiveTotal)}`
+                      : "—"}
+                  </p>
+                </div>
+              }
+            />
+
+            <QueueStatCard
+              label="Hududi belgilanmagan"
+              value={formatStatNumber(unmappedCount)}
+              icon={MapPinOff}
+              tone={(unmappedCount ?? 0) > 0 ? "warning" : "neutral"}
+              accentValue={(unmappedCount ?? 0) > 0}
+              elevateTone={(unmappedCount ?? 0) > 0}
+              footer={
+                <div className="flex items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">
+                  <span
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      (unmappedCount ?? 0) > 0 ? "bg-amber-500" : "bg-muted-foreground/40",
+                    )}
+                  />
+                  <span className="truncate">Hisobotga tushmaydi</span>
+                </div>
+              }
+            />
+
+            {!isViewer ? (
+              <QueueStatCard
+                label="Tasdiqlash kutilmoqda"
+                value={formatStatNumber(rejectPendingCount)}
+                icon={ClipboardCheck}
+                tone={(rejectPendingCount ?? 0) > 0 ? "warning" : "neutral"}
+                accentValue={(rejectPendingCount ?? 0) > 0}
+                elevateTone={(rejectPendingCount ?? 0) > 0}
+                href="/approvals?tab=issues"
+                footer={
+                  <div className="flex items-center justify-between gap-1.5 text-[11px] leading-tight text-muted-foreground">
+                    <span className="truncate">Rad etish so&apos;rovlari</span>
+                    <span
+                      aria-hidden
+                      className="grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground transition-[background-color,color] duration-150 group-hover:bg-primary group-hover:text-primary-foreground"
+                    >
+                      <ArrowUpRight className="size-3 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </div>
+                }
+              />
             ) : null}
           </div>
         );

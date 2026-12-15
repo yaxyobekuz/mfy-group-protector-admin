@@ -39,6 +39,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CardSkeleton, EmptyState, ErrorState, Spinner } from "@/shared/ui/states";
 import { SvodDownloadButton } from "@/features/reports/svod-download";
 import { QueueFilters } from "@/shared/ui/queue";
+import {
+  QueueStatCard,
+  formatStatNumber,
+  formatStatPercent,
+  getToneChipClass,
+  type QueueStatTone,
+} from "@/shared/ui/queue-stats";
+import { cn } from "@/shared/lib/cn";
 import { PageHeader } from "@/widgets/page-header/page-header";
 
 const ALL = "__all__";
@@ -143,61 +151,126 @@ function SignalsPageInner() {
         }
       />
 
-      <div className="mb-3 grid grid-cols-2 gap-1.5 [&>button:first-child]:col-span-2 sm:[&>button:first-child]:col-span-1 sm:grid-cols-5 sm:gap-2">
-        {(
-          [
-            ["new", "Yangi", newCount, Radio, "text-primary"],
-            ["high", "Yuqori jiddiylik", highSeverity, AlertTriangle, "text-red-600 dark:text-red-400"],
-            [
-              "attached",
-              "Murojaatga aylangan",
-              attachedCount,
-              CheckCircle2,
-              "text-emerald-700 dark:text-emerald-300",
-            ],
-            [
-              "dismiss_pending",
-              "Tasdiq kutilmoqda",
-              stats.data ? dismissPendingCount : null,
-              Clock,
-              "text-amber-700 dark:text-amber-300",
-            ],
-            ["dismissed", "E’tiborsiz qoldirilgan", dismissedCount, Archive, "text-muted-foreground"],
-          ] as const
-        ).map(([key, label, count, Icon, tone]) => {
-          const active =
-            key === "high"
-              ? filters.status === "new" && filters.severity === "high"
-              : filters.status === key && !(key === "new" && filters.severity === "high");
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={active}
-              onClick={() =>
-                patch({ status: key === "high" ? "new" : key, severity: key === "high" ? "high" : undefined })
-              }
-              className={
-                "flex min-h-11 min-w-0 items-center justify-between gap-1 rounded-xl border px-2 py-1.5 sm:flex-col sm:items-stretch text-left transition hover:border-primary/60 sm:px-3 sm:py-3 " +
-                (active ? "border-primary/60 bg-primary/5" : "bg-card")
-              }
-            >
-              <span className="text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
-                {label}
-              </span>
-              <span
-                className={
-                  "flex items-center justify-between gap-1 text-lg sm:w-full font-semibold tabular-nums sm:text-2xl " +
-                  tone
-                }
-              >
-                {count ?? "—"}
-                <Icon className="hidden size-4 shrink-0 opacity-80 sm:block" />
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {(() => {
+        const totalSignals =
+          stats.data != null
+            ? (newCount ?? 0) + (attachedCount ?? 0) + dismissPendingCount + (dismissedCount ?? 0)
+            : null;
+        const items: ReadonlyArray<{
+          key: "new" | "high" | "attached" | "dismiss_pending" | "dismissed";
+          label: string;
+          count: number | null | undefined;
+          icon: typeof Radio;
+          tone: QueueStatTone;
+          accentValue: boolean;
+          attention?: boolean;
+          share: string | null;
+          shareLabel: string;
+        }> = [
+          {
+            key: "new",
+            label: "Yangi",
+            count: newCount,
+            icon: Radio,
+            tone: "primary",
+            accentValue: true,
+            share: formatStatPercent(newCount, totalSignals),
+            shareLabel: "jamidan",
+          },
+          {
+            key: "high",
+            label: "Yuqori jiddiylik",
+            count: highSeverity,
+            icon: AlertTriangle,
+            tone: (highSeverity ?? 0) > 0 ? "danger" : "neutral",
+            accentValue: (highSeverity ?? 0) > 0,
+            attention: (highSeverity ?? 0) > 0,
+            share: (highSeverity ?? 0) > 0 ? formatStatPercent(highSeverity, newCount) : null,
+            shareLabel: (highSeverity ?? 0) > 0 ? "yangidan" : "Shoshilinch yo‘q",
+          },
+          {
+            key: "attached",
+            label: "Murojaatga aylangan",
+            count: attachedCount,
+            icon: CheckCircle2,
+            tone: "success",
+            accentValue: true,
+            share: formatStatPercent(attachedCount, totalSignals),
+            shareLabel: "jamidan",
+          },
+          {
+            key: "dismiss_pending",
+            label: "Tasdiq kutilmoqda",
+            count: stats.data ? dismissPendingCount : null,
+            icon: Clock,
+            tone: dismissPendingCount > 0 ? "warning" : "neutral",
+            accentValue: dismissPendingCount > 0,
+            attention: dismissPendingCount > 0,
+            share: dismissPendingCount > 0 ? formatStatPercent(dismissPendingCount, totalSignals) : null,
+            shareLabel: dismissPendingCount > 0 ? "jamidan" : "Navbat bo‘sh",
+          },
+          {
+            key: "dismissed",
+            label: "E’tiborsiz qoldirilgan",
+            count: dismissedCount,
+            icon: Archive,
+            tone: "neutral",
+            accentValue: false,
+            share: formatStatPercent(dismissedCount, totalSignals),
+            shareLabel: "jamidan",
+          },
+        ];
+
+        return (
+          <div className="mb-3.5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+            {items.map((item, idx) => {
+              const active =
+                item.key === "high"
+                  ? filters.status === "new" && filters.severity === "high"
+                  : filters.status === item.key && !(item.key === "new" && filters.severity === "high");
+
+              return (
+                <QueueStatCard
+                  key={item.key}
+                  label={item.label}
+                  value={formatStatNumber(item.count)}
+                  icon={item.icon}
+                  tone={item.tone}
+                  accentValue={item.accentValue}
+                  active={active}
+                  attention={item.attention}
+                  className={idx === 0 ? "col-span-2 lg:col-span-1" : undefined}
+                  onClick={() =>
+                    patch({
+                      status: item.key === "high" ? "new" : item.key,
+                      severity: item.key === "high" ? "high" : undefined,
+                    })
+                  }
+                  footer={
+                    <div className="flex items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">
+                      {item.share ? (
+                        <>
+                          <span
+                            className={cn(
+                              "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
+                              getToneChipClass(item.tone),
+                            )}
+                          >
+                            {item.share}
+                          </span>
+                          <span className="truncate">{item.shareLabel}</span>
+                        </>
+                      ) : (
+                        <span className="truncate">{stats.data ? item.shareLabel : "—"}</span>
+                      )}
+                    </div>
+                  }
+                />
+              );
+            })}
+          </div>
+        );
+      })()}
 
       {jobStatus && !jobStatus.aiEnabled ? (
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950/30">
