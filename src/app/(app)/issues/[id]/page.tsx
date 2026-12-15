@@ -1692,7 +1692,7 @@ export default function IssueDetailPage() {
                     : data.source === "signal"
                       ? "«Hal qilindi» bosilganda javob guruhdagi muallif xabariga reply qilib yuboriladi («Rad etish» va oddiy izohlar guruhga yuborilmaydi)."
                       : "Bu matn tizimda saqlanadi."}{" "}
-                  {data.source === "signal" ? "Qisqa yoki shubhali javob avval tuman operatoriga yuboriladi." : "Kamida 10 belgi."}
+                  {data.source === "signal" ? "Mazmuni aniq javob tahrirlanib yuboriladi. Tushunarsiz, mavzuga aloqasiz yoki maxfiy ma’lumotli javobni operator tekshiradi." : "Kamida 10 belgi."}
                 </p>
 
                     <div className="grid gap-2">
