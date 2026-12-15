@@ -36,6 +36,7 @@ import { LogOut, Menu, Moon, Sun, UserCog, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
 
+import { useOperatorReviews } from "@/features/issues/operator-reviews";
 import { useReminders } from "@/features/broadcasts/reminders";
 import { useSession } from "@/entities/session/auth-provider";
 import { useSettings } from "@/features/reports/api";
@@ -89,6 +90,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const inboxEnabled=user?.scopeKind==="district" && (user.role==="operator" || user.role==="viewer") && can("issues.view");
   const unread=useQuery({queryKey:["feedback",user?.id,"count"],enabled:inboxEnabled,
     queryFn:()=>api.get<{unread:number}>("/issues/citizen-replies",{limit:1}),refetchInterval:30000});
+  const reviews=useOperatorReviews();
   const reminders=useReminders(user?.role==="operator" && user.scopeKind==="district" && can("broadcast.district_remind"));
   if (isLoading || !user) {
     return (
@@ -104,7 +106,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     issues: issueStats?.open ?? 0,
     approvals:
       (signalCounts?.dismissPending ?? signalCounts?.dismiss_pending ?? 0) +
-      (issueStats?.rejectPending ?? 0) + (issueStats?.replyPending ?? 0) + (reminders.data?.items.length??0),
+      (issueStats?.rejectPending ?? 0) + (issueStats?.replyPending ?? 0) + (reminders.data?.items.length??0) + reviews.count,
   };
 
   /**

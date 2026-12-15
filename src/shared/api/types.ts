@@ -480,7 +480,9 @@ export interface SignalSibling {
   } | null;
 }
 
+export interface UtilityMass {messages:number;people:number;first:string;last:string}
 export interface Signal {
+  mass?:UtilityMass|null;
   groupKey?: string | null;
   isDuplicate?: boolean;
   siblings?: SignalSibling[];
@@ -709,6 +711,10 @@ export interface IssueAttachment {
 }
 
 export interface IssueDetail {
+  mass?:UtilityMass|null;
+  operatorTask?:"transfer"|"recheck"|null;
+  operatorReason?:string|null;
+  operatorTargetId?:string|null;
   id: string;
   publicNo: string;
   title: string;

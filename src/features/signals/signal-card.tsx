@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { Mass } from "./mass";
 import type { Signal } from "@/shared/api/types";
 import { SIGNAL_KIND, SIGNAL_SEVERITY, SIGNAL_STATUS } from "@/shared/config/labels";
 import { formatDateTimeUz, formatRelativeUz } from "@/shared/lib/date";
@@ -103,6 +104,7 @@ export const SignalCard = ({
           </span>
         </div>
 
+        {signal.mass && <Mass id={signal.id} mass={signal.mass}/>}
         <blockquote className="rounded-xl border-l-[3px] border-l-primary/40 bg-muted/60 py-3 pl-4 pr-3 text-sm leading-relaxed">
           {signal.summary}
         </blockquote>
@@ -218,7 +220,7 @@ export const SignalCard = ({
 
           {signal.sentAt ? <span>{formatDateTimeUz(signal.sentAt)}</span> : null}
 
-          {signal.messageCount > 1 ? (
+          {!signal.mass && signal.messageCount > 1 ? (
             <span className="inline-flex items-center gap-1">
               <MessageSquare className="size-3" />
               {signal.messageCount}

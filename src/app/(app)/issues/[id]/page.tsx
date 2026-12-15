@@ -13,6 +13,8 @@
  * qo'yardi — va u aholiga ketardi.
  */
 
+import { Mass } from "@/features/signals/mass";
+import { Transfer } from "@/features/issues/operator-reviews";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -184,7 +186,7 @@ export default function IssueDetailPage() {
   const source = getIssueChannelDef(data.source, data.channel);
   const isClosed = CLOSED.includes(data.status);
   const groupComment = data.source === "signal";
-  const commentOnHold = groupComment && Boolean(data.replyDraft || data.rejectPending);
+  const commentOnHold = groupComment && Boolean(data.replyDraft || data.rejectPending || data.operatorTask);
   const commentText = commentBody.trim();
   const commentDisabled = commentText.length < 2 || addComment.isPending;
   const saveComment = (isPublic: boolean) => {
@@ -333,6 +335,17 @@ export default function IssueDetailPage() {
         </p>
       </div>
 
+      {data.signal && data.mass && <Mass id={data.signal.id} mass={data.mass}/>}
+      {data.operatorTask ? (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          <strong>{data.operatorTask==="transfer" ? "O‘tkazish uchun operator tasdig‘i kutilmoqda" : "Fuqaro muammo davom etayotganini bildirdi"}</strong>
+          {data.operatorTargetId && <p>{data.category.name} → {categories.data?.find(c=>c.id===data.operatorTargetId)?.name}</p>}
+          <p className="mt-2 whitespace-pre-wrap break-words">{data.operatorReason}</p>
+          {user?.role==="operator" && <Link className="mt-2 inline-block font-semibold text-primary" href="/approvals?tab=reviews">So‘rovni ko‘rib chiqish →</Link>}
+        </div>
+      ) : isViewer && user?.scopeKind==="district" && data.assignee?.id===user.id && can("issues.resolve") && !isClosed && !data.rejectPending && !data.replyDraft ? (
+        <Transfer key={data.id} id={data.id} categoryId={data.category.id}/>
+      ):null}
       {data.replyDraft && !isClosed && (
         <Card id="reply-review" className="mb-4 scroll-mt-20 border-amber-400">
           <CardHeader><CardTitle>Guruhga javob · tasdiqlash kutilmoqda</CardTitle></CardHeader>
@@ -1245,7 +1258,7 @@ export default function IssueDetailPage() {
                       ? `${data.mahalla.name}, ${data.mahalla.district.name}`
                       : "Belgilanmagan"}
                   </span>
-                  {canAssign && data.mahalla && !editingTerritory ? (
+                  {canAssign && !data.operatorTask && data.mahalla && !editingTerritory ? (
                     <Button
                       type="button"
                       variant="ghost"
@@ -1458,7 +1471,7 @@ export default function IssueDetailPage() {
           </Card>
 
           {/* ── Ijrochi ──────────────────────────────────────── */}
-          {can("issues.assign") && !isClosed ? (
+          {can("issues.assign") && !data.operatorTask && !isClosed ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm">Ijrochi</CardTitle>
@@ -1655,7 +1668,7 @@ export default function IssueDetailPage() {
           ) : null}
 
           {/* ── Yopish ───────────────────────────────────────── */}
-          {can("issues.resolve") && !data.replyDraft && (!isViewer || user?.assignedCategoryIds?.includes(data.category.id) || data.assignee?.id === user?.id) ? (
+          {can("issues.resolve") && !data.operatorTask && !data.replyDraft && (!isViewer || user?.assignedCategoryIds?.includes(data.category.id) || data.assignee?.id === user?.id) ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm">

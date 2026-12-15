@@ -1,5 +1,6 @@
 "use client";
 
+import { OperatorReviews,useOperatorReviews } from "@/features/issues/operator-reviews";
 import { ReminderReviews, useReminders } from "@/features/broadcasts/reminders";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -66,6 +67,7 @@ export default function ApprovalsPage() {
   const { user, can, isProvinceWide } = useSession();
   const canReview =
     user?.role === "operator" && user.scopeKind === "district" && can("broadcast.district_remind");
+  const reviews=useOperatorReviews();
   const reminders = useReminders(canReview);
   const reminderCount = reminders.data?.items.length ?? 0;
   const [signalPage, setSignalPage] = useState(1);
@@ -76,10 +78,10 @@ export default function ApprovalsPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab === "issues" || tab === "signals" || tab === "replies" || (tab === "reminders" && canReview)) {
+    if ((tab==="reviews" && reviews.allowed) || tab === "issues" || tab === "signals" || tab === "replies" || (tab === "reminders" && canReview)) {
       setActiveTab(tab);
     }
-  }, [canReview]);
+  }, [canReview,reviews.allowed]);
   const [districtId, setDistrictId] = useState<string>(ALL_DISTRICTS);
   const [returnSignalTarget, setReturnSignalTarget] = useState<Signal | null>(null);
   const [returnIssueTarget, setReturnIssueTarget] = useState<IssueListItem | null>(null);
@@ -141,10 +143,11 @@ export default function ApprovalsPage() {
           ? "issues"
           : reminderCount
             ? "reminders"
-            : "signals");
-  const totalPending = reminderCount + pendingSignals + pendingIssues + (replies.data?.total ?? 0);
+            : reviews.count ? "reviews" : "signals");
+  const totalPending = reviews.count + reminderCount + pendingSignals + pendingIssues + (replies.data?.total ?? 0);
 
   const invalidateAll = () => {
+    void queryClient.invalidateQueries({queryKey:["operator-reviews"]});
     void queryClient.invalidateQueries({ queryKey: ["reminders"] });
     void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.issues.all() });
@@ -199,12 +202,13 @@ export default function ApprovalsPage() {
         </div>
         <TabsList
           aria-label="So‘rov turi"
-          className="mb-4 grid h-auto w-full grid-cols-2 gap-1 border-none bg-muted p-1 sm:flex"
+          className="mb-4 grid h-auto w-full grid-cols-2 gap-1 border-none bg-muted p-1 lg:flex"
         >
           {[
             { id: "signals", label: "Signallar", count: pendingSignals },
             { id: "replies", label: "Javoblar", count: replies.data?.total ?? 0 },
             { id: "issues", label: "Rad etish", count: pendingIssues },
+            ...(reviews.allowed ? [{id:"reviews",label:"Qayta ko‘rish",count:reviews.count}]:[]),
             ...(canReview ? [{ id: "reminders", label: "Eslatmalar", count: reminderCount }] : []),
           ].map((t) => (
             <TabsTrigger value={t.id} key={t.id} className="min-h-12 min-w-0 flex-1 gap-2 px-2">
@@ -216,7 +220,8 @@ export default function ApprovalsPage() {
           ))}
         </TabsList>
         <div className="mb-4 rounded-lg border bg-card px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          {activeTab === "signals"
+          {activeTab==="reviews" ? "Taklif qilingan yo‘nalishni yoki takroriy shikoyatni tekshiring. Qaror tarixda saqlanadi."
+          :activeTab === "signals"
             ? "Asl xabarni so‘rov sababi bilan solishtiring. To‘g‘ri yo‘nalishga o‘tkazing, qaytaring yoki signalni yoping."
             : activeTab === "issues"
               ? "Rad etish sababini tekshiring. Asos yetarli bo‘lmasa, murojaatni izoh bilan ijrochiga qaytaring."
@@ -224,6 +229,7 @@ export default function ApprovalsPage() {
                 ? "Matn, vaqt va guruhlar ro‘yxatini tekshiring. Tasdiqlangan xabar tanlangan guruhlarga yuboriladi."
                 : "Murojaatni javob bilan solishtiring. Kartani ochib, javobni tahrirlang, tasdiqlang yoki mas’ulga qaytaring."}
         </div>
+        {reviews.allowed&&<TabsContent value="reviews"><OperatorReviews/></TabsContent>}
         {canReview && (
           <TabsContent value="reminders">
             <ReminderReviews />
@@ -366,6 +372,8 @@ export default function ApprovalsPage() {
                     </div>
 
                     {(() => {
+                      if(signal.suggestedCategoryId && !reviews.allowed)
+                        return <p className="text-sm text-muted-foreground">Yo‘nalish bo‘yicha tegishli hudud operatorining qarori kutilmoqda.</p>;
                       const targetCatId = rerouteChoice[signal.id] ?? signal.suggestedCategoryId ?? "";
                       const busy =
                         approveDismiss.isPending || returnDismiss.isPending || approveReroute.isPending;
