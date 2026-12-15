@@ -5,7 +5,7 @@ import { api } from "@/shared/api/client";
 import { useSession } from "@/entities/session/auth-provider";
 import type { UtilityMass, UtilityReport } from "@/shared/api/types";
 import { formatDateTimeUz } from "@/shared/lib/date";
-import { ChevronDown, Users } from "lucide-react";
+import { ChevronDown, MessagesSquare } from "lucide-react";
 
 export function Mass({ id, mass }: { id: string; mass: UtilityMass }) {
   const [open, setOpen] = useState(false);
@@ -28,10 +28,11 @@ export function Mass({ id, mass }: { id: string; mass: UtilityMass }) {
           : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200";
   const rows = open || !preview.length ? (entries.data ?? preview) : preview;
   return (
-    <section className="overflow-hidden rounded-xl border bg-background/60">
-      <div className={"flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-xs " + color}>
-        <Users className="size-4" />
-        <strong>{mass.messages} ta xabar</strong>
+    <section className="overflow-hidden rounded-xl border border-sky-200/70 bg-sky-50/75 dark:border-sky-700/40 dark:bg-sky-950/35">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-xs text-sky-800 dark:text-sky-300">
+        <MessagesSquare className="size-4" />
+        <span className="font-semibold">Guruhdagi asl xabarlar</span>
+        <strong className={"rounded-md px-2 py-1 " + color}>{mass.messages} ta xabar</strong>
         {mass.people > 0 && (
           <span className="border-l border-current/30 pl-2">{mass.people} nafar fuqaro</span>
         )}
@@ -47,7 +48,7 @@ export function Mass({ id, mass }: { id: string; mass: UtilityMass }) {
           </button>
         )}
       </div>
-      <div className="max-h-80 divide-y overflow-auto px-3">
+      <div className="max-h-80 divide-y divide-sky-800/10 overflow-auto px-3 dark:divide-sky-200/20">
         {entries.isFetching && <p className="py-2 text-xs">Yuklanmoqda…</p>}
         {entries.isError && (
           <button className="py-2 text-sm text-destructive" onClick={() => void entries.refetch()}>

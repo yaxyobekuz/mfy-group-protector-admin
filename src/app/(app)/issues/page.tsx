@@ -1,5 +1,6 @@
 "use client";
 
+import { MapPin, ChevronRight, UserRound } from "lucide-react";
 import { Mass } from "@/features/signals/mass";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -34,6 +35,7 @@ import { Input } from "@/shared/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { EmptyState, ErrorState, TableSkeleton } from "@/shared/ui/states";
 import { SvodDownloadButton } from "@/features/reports/svod-download";
+import { QueueFilters, ServiceIcon } from "@/shared/ui/queue";
 import { PageHeader } from "@/widgets/page-header/page-header";
 import { cn } from "@/shared/lib/cn";
 
@@ -132,18 +134,20 @@ function IssuesPageInner() {
         return (
           <div
             className={cn(
-              "mb-4 grid gap-2.5",
+              "mb-3 grid gap-1.5 sm:mb-4 sm:gap-2.5",
               user?.role === "viewer"
                 ? "grid-cols-2 lg:grid-cols-4"
                 : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
             )}
           >
-            <div className="flex flex-col justify-between rounded-xl border bg-card px-4 py-3">
-              <span className="text-xs font-medium text-muted-foreground">Jami murojaatlar</span>
-              <span className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">
+            <div className="flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3">
+              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
+                Jami murojaatlar
+              </span>
+              <span className="text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight">
                 {totalCount ?? "—"}
               </span>
-              <span className="mt-1.5 text-[11px] tabular-nums text-muted-foreground">
+              <span className="hidden sm:block sm:mt-1.5 text-[11px] tabular-nums text-muted-foreground">
                 {totalCount !== null
                   ? `${openCount} ochiq · ${resolvedCount} hal · ${rejectedCount} rad`
                   : "—"}
@@ -152,30 +156,39 @@ function IssuesPageInner() {
 
             <div
               className={cn(
-                "flex flex-col justify-between rounded-xl border bg-card px-4 py-3",
+                "flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3",
                 overdueCount > 0 && "border-red-500/30 bg-red-500/[0.03]",
               )}
             >
-              <span className="text-xs font-medium text-muted-foreground">Muddati o&apos;tgan</span>
+              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
+                Muddati o&apos;tgan
+              </span>
               <span
                 className={cn(
-                  "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+                  "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
                   overdueCount > 0 && "text-red-600 dark:text-red-400",
                 )}
               >
                 {s ? overdueCount : "—"}
               </span>
-              <span className="mt-1.5 text-[11px] text-muted-foreground">
+              <span className="hidden sm:block sm:mt-1.5 text-[11px] text-muted-foreground">
                 {s ? (overdueCount > 0 ? "Muddatdan oshgan" : "Hammasi o'z vaqtida") : "—"}
               </span>
             </div>
 
-            <div className="flex flex-col justify-between rounded-xl border bg-card px-4 py-3">
-              <span className="text-xs font-medium text-muted-foreground">Ijro ko&apos;rsatkichi</span>
-              <span className={cn("mt-1 text-2xl font-semibold tabular-nums tracking-tight", rateColor)}>
+            <div className="flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3">
+              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
+                Ijro ko&apos;rsatkichi
+              </span>
+              <span
+                className={cn(
+                  "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
+                  rateColor,
+                )}
+              >
                 {resolveRate !== null ? `${resolveRate}%` : "—"}
               </span>
-              <div className="mt-1.5 space-y-1">
+              <div className="hidden sm:block sm:mt-1.5 space-y-1">
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className={cn("h-full rounded-full transition-all", barColor)}
@@ -192,43 +205,51 @@ function IssuesPageInner() {
 
             <div
               className={cn(
-                "flex flex-col justify-between rounded-xl border bg-card px-4 py-3",
+                "flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3",
                 (unmappedCount ?? 0) > 0 && "border-amber-500/30 bg-amber-500/[0.03]",
               )}
             >
-              <span className="text-xs font-medium text-muted-foreground">Hududi belgilanmagan</span>
+              <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
+                Hududi belgilanmagan
+              </span>
               <span
                 className={cn(
-                  "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+                  "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
                   (unmappedCount ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
                 )}
               >
                 {unmappedCount ?? "—"}
               </span>
-              <span className="mt-1.5 text-[11px] text-muted-foreground">Hisobotga tushmaydi</span>
+              <span className="hidden sm:block sm:mt-1.5 text-[11px] text-muted-foreground">
+                Hisobotga tushmaydi
+              </span>
             </div>
 
             {user?.role !== "viewer" ? (
               <Link
                 href="/approvals?tab=issues"
                 className={cn(
-                  "group flex flex-col justify-between rounded-xl border bg-card px-4 py-3 transition hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "group col-span-2 sm:col-span-1 flex min-w-0 items-center justify-between gap-1 rounded-xl border bg-card px-2.5 py-2 sm:flex-col sm:items-stretch sm:gap-0 sm:px-4 sm:py-3 transition hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   (rejectPendingCount ?? 0) > 0 && "border-amber-500/40 bg-amber-500/[0.04]",
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-medium text-muted-foreground">Tasdiqlash kutilmoqda</span>
+                  <span className="text-[11px] leading-tight font-medium text-muted-foreground sm:text-xs">
+                    Tasdiqlash kutilmoqda
+                  </span>
                   <ArrowUpRight className="size-3.5 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
                 </div>
                 <span
                   className={cn(
-                    "mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+                    "text-lg sm:mt-1 sm:text-2xl font-semibold tabular-nums tracking-tight",
                     (rejectPendingCount ?? 0) > 0 && "text-amber-600 dark:text-amber-400",
                   )}
                 >
                   {rejectPendingCount ?? "—"}
                 </span>
-                <span className="mt-1.5 text-[11px] text-muted-foreground">Rad etish so&apos;rovlari</span>
+                <span className="hidden sm:block sm:mt-1.5 text-[11px] text-muted-foreground">
+                  Rad etish so&apos;rovlari
+                </span>
               </Link>
             ) : null}
           </div>
@@ -270,7 +291,7 @@ function IssuesPageInner() {
         bitta tanlov yolg'iz qolib, yonida bo'sh joy turardi.
       */}
       {/* ── Holat tablari ────────────────────────────────────── */}
-      <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-3">
+      <div className="mb-3 grid grid-cols-3 items-stretch gap-1.5 border-b border-border pb-3 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
         {(
           [
             {
@@ -308,9 +329,10 @@ function IssuesPageInner() {
           return (
             <button
               key={tab.value}
+              aria-pressed={isActive}
               type="button"
               onClick={() => patch({ status: tab.value })}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
+              className={`inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-medium transition sm:flex-row sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm ${
                 isActive
                   ? tab.activeCls
                   : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -327,99 +349,101 @@ function IssuesPageInner() {
         })}
       </div>
 
-      <div
-        className={
-          isProvinceWide
-            ? "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
-            : "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+      <QueueFilters
+        placeholder="Raqam yoki matnni izlash"
+        value={filters.search}
+        search={(search) => patch({ search: search || undefined })}
+        count={
+          [filters.source, filters.categoryId, filters.districtId, filters.mahallaId].filter(Boolean).length
         }
       >
-        <Input
-          className="col-span-full"
-          placeholder="Raqam, sarlavha, matn..."
-          value={filters.search ?? ""}
-          onChange={(event) => patch({ search: event.target.value || undefined })}
-        />
-
-        <Select
-          value={filters.source ?? ALL}
-          onValueChange={(value) =>
-            patch({
-              source: value === ALL ? undefined : (value as IssueSourceFilter),
-            })
+        <div
+          className={
+            isProvinceWide
+              ? "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+              : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3"
           }
         >
-          <SelectTrigger>
-            <SelectValue placeholder="Manba" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha manbalar</SelectItem>
-            {ISSUE_SOURCE_FILTERS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={filters.categoryId ?? ALL}
-          onValueChange={(value) => patch({ categoryId: value === ALL ? undefined : value })}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Yo'nalish" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha yo&apos;nalishlar</SelectItem>
-            {categories.data?.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {isProvinceWide ? (
           <Select
-            value={filters.districtId ?? ALL}
+            value={filters.source ?? ALL}
             onValueChange={(value) =>
               patch({
-                districtId: value === ALL ? undefined : value,
-                mahallaId: undefined,
+                source: value === ALL ? undefined : (value as IssueSourceFilter),
               })
             }
           >
             <SelectTrigger>
-              <SelectValue placeholder="Tuman" />
+              <SelectValue placeholder="Manba" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Barcha tumanlar</SelectItem>
-              {districts.data?.map((district) => (
-                <SelectItem key={district.id} value={district.id}>
-                  {district.name}
+              <SelectItem value={ALL}>Barcha manbalar</SelectItem>
+              {ISSUE_SOURCE_FILTERS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        ) : null}
 
-        <Select
-          value={filters.mahallaId ?? ALL}
-          onValueChange={(value) => patch({ mahallaId: value === ALL ? undefined : value })}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="MFY" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha MFY</SelectItem>
-            {mahallas.data?.map((mahalla) => (
-              <SelectItem key={mahalla.id} value={mahalla.id}>
-                {mahalla.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+          <Select
+            value={filters.categoryId ?? ALL}
+            onValueChange={(value) => patch({ categoryId: value === ALL ? undefined : value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Yo'nalish" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha yo&apos;nalishlar</SelectItem>
+              {categories.data?.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {isProvinceWide ? (
+            <Select
+              value={filters.districtId ?? ALL}
+              onValueChange={(value) =>
+                patch({
+                  districtId: value === ALL ? undefined : value,
+                  mahallaId: undefined,
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Tuman" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Barcha tumanlar</SelectItem>
+                {districts.data?.map((district) => (
+                  <SelectItem key={district.id} value={district.id}>
+                    {district.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+
+          <Select
+            value={filters.mahallaId ?? ALL}
+            onValueChange={(value) => patch({ mahallaId: value === ALL ? undefined : value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="MFY" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha MFY</SelectItem>
+              {mahallas.data?.map((mahalla) => (
+                <SelectItem key={mahalla.id} value={mahalla.id}>
+                  {mahalla.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </QueueFilters>
 
       {filters.rejectPending ? (
         <div className="mb-4 flex items-center gap-2">
@@ -511,7 +535,7 @@ function IssuesPageInner() {
                 <article
                   key={issue.id}
                   className={cn(
-                    "min-w-0 rounded-2xl border border-l-4 bg-card shadow-sm transition-shadow hover:shadow-md [overflow-wrap:anywhere]",
+                    "min-w-0 overflow-hidden rounded-2xl border border-l-[3px] bg-card shadow-sm transition hover:shadow-md [overflow-wrap:anywhere]",
                     issue.isOverdue || issue.priority === "urgent"
                       ? "border-l-red-500"
                       : issue.priority === "high"
@@ -525,157 +549,171 @@ function IssuesPageInner() {
                 >
                   <Link
                     href={"/issues/" + issue.id}
-                    className="group grid items-start gap-3 rounded-xl p-4 focus-visible:ring-2 focus-visible:ring-primary lg:grid-cols-[minmax(0,1fr)_minmax(13rem,25%)] lg:gap-6"
+                    className="group grid items-center gap-3 p-4 focus-visible:ring-2 focus-visible:ring-primary sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,28%)] lg:gap-5"
                   >
-                    <div className="min-w-0 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge className={status.className}>{status.label}</Badge>
-                        {issue.isOverdue && (
-                          <Badge className="bg-red-500/10 text-red-700 dark:text-red-300">
-                            Muddati o‘tgan
-                          </Badge>
-                        )}
-                        {(issue.operatorTask || issue.replyDraft) && (
-                          <Badge className="bg-amber-500/10 text-amber-800 dark:text-amber-200">
-                            {issue.operatorTask === "transfer"
-                              ? "O‘tkazish so‘rovi"
-                              : issue.operatorTask === "recheck"
-                                ? "Qayta tekshirish"
-                                : "Javob tasdig‘i"}
-                          </Badge>
-                        )}
-                        <code className="text-xs text-muted-foreground">{issue.publicNo}</code>
-                        {/* ⚠️ MUHIMLIK FAQAT ODDIYDAN YUQORIDA
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="hidden sm:block">
+                        <ServiceIcon name={issue.category.name} />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className={status.className}>{status.label}</Badge>
+                          {issue.isOverdue && (
+                            <Badge className="bg-red-500/10 text-red-700 dark:text-red-300">
+                              Muddati o‘tgan
+                            </Badge>
+                          )}
+                          {(issue.operatorTask || issue.replyDraft) && (
+                            <Badge className="bg-amber-500/10 text-amber-800 dark:text-amber-200">
+                              {issue.operatorTask === "transfer"
+                                ? "O‘tkazish so‘rovi"
+                                : issue.operatorTask === "recheck"
+                                  ? "Qayta tekshirish"
+                                  : "Javob tasdig‘i"}
+                            </Badge>
+                          )}
+                          <code className="text-xs text-muted-foreground">{issue.publicNo}</code>
+                          {/* ⚠️ MUHIMLIK FAQAT ODDIYDAN YUQORIDA
                               ko'rsatiladi: "Oddiy" yorlig'i hamma
                               qatorda takrorlanib, shovqin bo'lardi. */}
-                        {issue.priority !== "normal" && issue.priority !== "low" ? (
-                          <Badge className={priority.className}>{priority.label}</Badge>
-                        ) : null}
-                        {issue.commentCount > 0 ? (
-                          <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
-                            <MessageSquare className="size-3" />
-                            {issue.commentCount}
-                          </span>
-                        ) : null}
-                        {(issue.attachmentCount ?? 0) > 0
-                          ? (() => {
-                              const photos = issue.photoCount ?? 0;
-                              const videos = issue.videoCount ?? 0;
-                              const others = Math.max(0, (issue.attachmentCount ?? 0) - photos - videos);
-                              return (
-                                <>
-                                  {photos > 0 ? (
-                                    <span
-                                      className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                                      title={`${photos} ta surat`}
-                                    >
-                                      <Camera className="size-3" />
-                                      {photos}
-                                    </span>
-                                  ) : null}
-                                  {videos > 0 ? (
-                                    <span
-                                      className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                                      title={`${videos} ta video`}
-                                    >
-                                      <Film className="size-3" />
-                                      {videos}
-                                    </span>
-                                  ) : null}
-                                  {others > 0 ? (
-                                    <span
-                                      className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                                      title={`${others} ta fayl`}
-                                    >
-                                      <Paperclip className="size-3" />
-                                      {others}
-                                    </span>
-                                  ) : null}
-                                </>
-                              );
-                            })()
-                          : null}
+                          {issue.priority !== "normal" && issue.priority !== "low" ? (
+                            <Badge className={priority.className}>{priority.label}</Badge>
+                          ) : null}
+                          {issue.commentCount > 0 ? (
+                            <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
+                              <MessageSquare className="size-3" />
+                              {issue.commentCount}
+                            </span>
+                          ) : null}
+                          {(issue.attachmentCount ?? 0) > 0
+                            ? (() => {
+                                const photos = issue.photoCount ?? 0;
+                                const videos = issue.videoCount ?? 0;
+                                const others = Math.max(0, (issue.attachmentCount ?? 0) - photos - videos);
+                                return (
+                                  <>
+                                    {photos > 0 ? (
+                                      <span
+                                        className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                        title={`${photos} ta surat`}
+                                      >
+                                        <Camera className="size-3" />
+                                        {photos}
+                                      </span>
+                                    ) : null}
+                                    {videos > 0 ? (
+                                      <span
+                                        className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                        title={`${videos} ta video`}
+                                      >
+                                        <Film className="size-3" />
+                                        {videos}
+                                      </span>
+                                    ) : null}
+                                    {others > 0 ? (
+                                      <span
+                                        className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                        title={`${others} ta fayl`}
+                                      >
+                                        <Paperclip className="size-3" />
+                                        {others}
+                                      </span>
+                                    ) : null}
+                                  </>
+                                );
+                              })()
+                            : null}
 
-                        {/*
+                          {/*
                             ⚠️ SHUBHA SABABI YORLIQDA KO'RSATILADI
                             (`title`): "Shubhali" degan yakka so'z
                             xodimga nima qilishni aytmasdi — u
                             murojaatni ochib, o'zi taxmin qilishi
                             kerak bo'lardi.
                           */}
-                        {issue.rejectPending ? (
-                          <Badge
-                            className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                            title={issue.rejectRequestReason ?? "Rad etish so'rovi tasdiqlanishi kutilmoqda"}
-                          >
-                            <Clock className="mr-0.5 size-3" />
-                            Tasdiqlash kutilmoqda
-                          </Badge>
-                        ) : null}
-                        {issue.isSuspicious ? (
-                          <Badge
-                            className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                            title={issue.suspicionReason ?? undefined}
-                          >
-                            <AlertTriangle className="mr-0.5 size-3" />
-                            Shubhali
-                          </Badge>
-                        ) : null}
+                          {issue.rejectPending ? (
+                            <Badge
+                              className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                              title={
+                                issue.rejectRequestReason ?? "Rad etish so'rovi tasdiqlanishi kutilmoqda"
+                              }
+                            >
+                              <Clock className="mr-0.5 size-3" />
+                              Tasdiqlash kutilmoqda
+                            </Badge>
+                          ) : null}
+                          {issue.isSuspicious ? (
+                            <Badge
+                              className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                              title={issue.suspicionReason ?? undefined}
+                            >
+                              <AlertTriangle className="mr-0.5 size-3" />
+                              Shubhali
+                            </Badge>
+                          ) : null}
 
-                        {/*
+                          {/*
                             ⚠️ TAKRORIYLAR SONI ASOSIY MUROJAATDA
                             KO'RSATILADI: "+19" degan belgi xodimga
                             bu BITTA hodisa ekanini aytadi va u
                             javobni bir marta yozib, hammasiga
                             yetkazadi.
                           */}
-                        {issue.duplicateCount > 0 ? (
-                          <Badge
-                            className="bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200"
-                            title="Shu hodisa bo'yicha kelgan boshqa murojaatlar"
-                          >
-                            <Copy className="mr-0.5 size-3" />+{issue.duplicateCount}
-                          </Badge>
-                        ) : null}
+                          {issue.duplicateCount > 0 ? (
+                            <Badge
+                              className="bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200"
+                              title="Shu hodisa bo'yicha kelgan boshqa murojaatlar"
+                            >
+                              <Copy className="mr-0.5 size-3" />+{issue.duplicateCount}
+                            </Badge>
+                          ) : null}
 
-                        {/*
+                          {/*
                             ⚠️ TAKRORIYNING O'ZI HAM BELGILANADI:
                             aks holda xodim unga ALOHIDA javob
                             yozib, asosiy murojaat yopilganda
                             fuqaro IKKI javob olardi.
                           */}
-                        {issue.isDuplicate ? (
-                          <Badge
-                            className="bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
-                            title="Boshqa murojaatga ulangan — u bilan birga yopiladi"
-                          >
-                            Takroriy
-                          </Badge>
-                        ) : null}
+                          {issue.isDuplicate ? (
+                            <Badge
+                              className="bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
+                              title="Boshqa murojaatga ulangan — u bilan birga yopiladi"
+                            >
+                              Takroriy
+                            </Badge>
+                          ) : null}
+                        </div>
+
+                        <p className="text-base font-semibold leading-snug group-hover:text-primary">
+                          {issue.title}
+                        </p>
+
+                        <p className="text-xs text-muted-foreground">
+                          <span className="font-medium text-primary">{issue.category.name}</span> ·{" "}
+                          {(() => {
+                            const displayDate =
+                              issue.source === "signal"
+                                ? ((typeof issue.sourceMeta?.sentAt === "string"
+                                    ? issue.sourceMeta.sentAt
+                                    : issue.occurredAt) ?? issue.createdAt)
+                                : issue.createdAt;
+                            const tip =
+                              issue.source === "signal"
+                                ? `Guruhda yozilgan: ${formatDateTimeUz(displayDate)}\nMurojaatga aylantirilgan: ${formatDateTimeUz(issue.createdAt)}`
+                                : formatDateTimeUz(issue.createdAt);
+                            return <span title={tip}>{formatRelativeUz(displayDate)}</span>;
+                          })()}
+                        </p>
                       </div>
-
-                      <p className="text-[15px] font-semibold leading-snug group-hover:text-primary">
-                        {issue.title}
-                      </p>
-
-                      <p className="text-xs text-muted-foreground">
-                        {issue.category.name} ·{" "}
-                        {(() => {
-                          const displayDate =
-                            issue.source === "signal"
-                              ? ((typeof issue.sourceMeta?.sentAt === "string"
-                                  ? issue.sourceMeta.sentAt
-                                  : issue.occurredAt) ?? issue.createdAt)
-                              : issue.createdAt;
-                          const tip =
-                            issue.source === "signal"
-                              ? `Guruhda yozilgan: ${formatDateTimeUz(displayDate)}\nMurojaatga aylantirilgan: ${formatDateTimeUz(issue.createdAt)}`
-                              : formatDateTimeUz(issue.createdAt);
-                          return <span title={tip}>{formatRelativeUz(displayDate)}</span>;
-                        })()}
-                      </p>
                     </div>
-                    <div className="min-w-0 space-y-1.5 border-t pt-3 text-sm lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+                    <div className="min-w-0 space-y-2 rounded-xl bg-muted/45 px-3 py-2.5 text-sm">
+                      <div className="flex items-center gap-1.5 font-medium">
+                        <MapPin className="size-4 shrink-0 text-primary" />
+                        {issue.mahalla
+                          ? issue.mahalla.name + ", " + issue.mahalla.district.name
+                          : "Hudud belgilanmagan"}
+                        <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
+                      </div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Badge className={source.className}>{source.label}</Badge>
                         {issue.dueAt && (
@@ -690,20 +728,16 @@ function IssuesPageInner() {
                           </span>
                         )}
                       </div>
-                      <p className="font-medium">
-                        {issue.mahalla
-                          ? issue.mahalla.district.name + " / " + issue.mahalla.name
-                          : "Hudud belgilanmagan"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <UserRound className="size-3.5 shrink-0" />
                         {issue.assignee
-                          ? "Ijrochi · " + issue.assignee.firstName + " " + issue.assignee.lastName
+                          ? (issue.assignee.firstName + " " + (issue.assignee.lastName ?? "")).trim()
                           : "Ijrochi belgilanmagan"}
-                      </p>
+                      </div>
                     </div>
                   </Link>
                   {issue.signalId && issue.mass && issue.mass.messages > 1 && (
-                    <div className="px-4 pb-4">
+                    <div className="px-4 pb-4 sm:px-5">
                       <Mass id={issue.signalId} mass={issue.mass} />
                     </div>
                   )}

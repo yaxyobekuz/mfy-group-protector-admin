@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Clock, RefreshCw, Radio } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Archive, Clock, RefreshCw, Radio } from "lucide-react";
 
 import { useSession } from "@/entities/session/auth-provider";
 import {
@@ -22,12 +22,7 @@ import { useActiveCategories } from "@/features/issues/api";
 import { useDistricts, useMahallas } from "@/features/territory/api";
 import { ApiError } from "@/shared/api/client";
 import type { Signal, SignalKind, SignalSeverity, SignalStatus } from "@/shared/api/types";
-import {
-  SIGNAL_KIND,
-  SIGNAL_KIND_FILTERS,
-  SIGNAL_SEVERITY,
-  SIGNAL_STATUS,
-} from "@/shared/config/labels";
+import { SIGNAL_KIND, SIGNAL_KIND_FILTERS, SIGNAL_SEVERITY, SIGNAL_STATUS } from "@/shared/config/labels";
 import { formatRelativeUz } from "@/shared/lib/date";
 import { Button } from "@/shared/ui/button";
 import { Input, Textarea } from "@/shared/ui/input";
@@ -40,17 +35,11 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { ReasonDialog } from "@/shared/ui/reason-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { CardSkeleton, EmptyState, ErrorState, Spinner } from "@/shared/ui/states";
 import { SvodDownloadButton } from "@/features/reports/svod-download";
+import { QueueFilters } from "@/shared/ui/queue";
 import { PageHeader } from "@/widgets/page-header/page-header";
-import { StatTile } from "@/widgets/stat-tile/stat-tile";
 
 const ALL = "__all__";
 
@@ -61,8 +50,7 @@ function SignalsPageInner() {
   const pathname = usePathname();
 
   const isViewer = user?.role === "viewer";
-  const isOperatorOrHigher =
-    user?.role === "operator" || user?.role === "admin" || user?.role === "owner";
+  const isOperatorOrHigher = user?.role === "operator" || user?.role === "admin" || user?.role === "owner";
   const assignedCategoryIds = user?.assignedCategoryIds ?? [];
   const primaryAssignedCategoryId = assignedCategoryIds[0];
 
@@ -118,20 +106,17 @@ function SignalsPageInner() {
   const approveDismiss = useApproveDismissSignal();
   const returnDismiss = useReturnDismissSignal();
 
-  const patch = (next: Partial<SignalFilters>) =>
-    setFilters((prev) => ({ ...prev, ...next, page: 1 }));
+  const patch = (next: Partial<SignalFilters>) => setFilters((prev) => ({ ...prev, ...next, page: 1 }));
 
   const jobStatus = status.data;
   const newCount = stats.data?.newCount ?? stats.data?.new;
   const highSeverity = stats.data?.highSeverity ?? stats.data?.highNew;
   const attachedCount = stats.data?.attached;
-  const dismissPendingCount =
-    stats.data?.dismissPending ?? stats.data?.dismiss_pending ?? 0;
+  const dismissPendingCount = stats.data?.dismissPending ?? stats.data?.dismiss_pending ?? 0;
   const dismissedCount = stats.data?.dismissed;
 
   const isMyDirectionOnly =
-    Boolean(primaryAssignedCategoryId) &&
-    filters.categoryId === primaryAssignedCategoryId;
+    Boolean(primaryAssignedCategoryId) && filters.categoryId === primaryAssignedCategoryId;
 
   return (
     <>
@@ -141,69 +126,92 @@ function SignalsPageInner() {
           <>
             <SvodDownloadButton />
             {can("signals.run") ? (
-            <Button
-              variant="outline"
-              onClick={() => runAnalysis.mutate()}
-              disabled={runAnalysis.isPending || jobStatus?.isRunning}
-            >
-              {runAnalysis.isPending || jobStatus?.isRunning ? (
-                <Spinner />
-              ) : (
-                <RefreshCw className="size-4" />
-              )}
-              Hozir tekshirish
-            </Button>
-          ) : null}
+              <Button
+                variant="outline"
+                onClick={() => runAnalysis.mutate()}
+                disabled={runAnalysis.isPending || jobStatus?.isRunning}
+              >
+                {runAnalysis.isPending || jobStatus?.isRunning ? (
+                  <Spinner />
+                ) : (
+                  <RefreshCw className="size-4" />
+                )}
+                Hozir tekshirish
+              </Button>
+            ) : null}
           </>
         }
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <StatTile
-          label="Yangi"
-          value={newCount ?? "—"}
-          icon={Radio}
-          tone={newCount ? "warning" : "default"}
-        />
-        <StatTile
-          label="Yuqori jiddiylik"
-          value={highSeverity ?? "—"}
-          tone={highSeverity ? "danger" : "default"}
-          hint="Yangilar orasida"
-        />
-        <StatTile
-          label="Murojaatga aylangan"
-          value={attachedCount ?? "—"}
-          tone="success"
-        />
-        <StatTile
-          label="Tasdiqlash kutilmoqda"
-          value={stats.data ? dismissPendingCount : "—"}
-          icon={Clock}
-          tone={dismissPendingCount > 0 ? "warning" : "default"}
-          hint="Muammo emas so'rovlari"
-        />
-        <StatTile
-          label="E'tiborsiz qoldirilgan"
-          value={dismissedCount ?? "—"}
-        />
+      <div className="mb-3 grid grid-cols-2 gap-1.5 [&>button:first-child]:col-span-2 sm:[&>button:first-child]:col-span-1 sm:grid-cols-5 sm:gap-2">
+        {(
+          [
+            ["new", "Yangi", newCount, Radio, "text-primary"],
+            ["high", "Yuqori jiddiylik", highSeverity, AlertTriangle, "text-red-600 dark:text-red-400"],
+            [
+              "attached",
+              "Murojaatga aylangan",
+              attachedCount,
+              CheckCircle2,
+              "text-emerald-700 dark:text-emerald-300",
+            ],
+            [
+              "dismiss_pending",
+              "Tasdiq kutilmoqda",
+              stats.data ? dismissPendingCount : null,
+              Clock,
+              "text-amber-700 dark:text-amber-300",
+            ],
+            ["dismissed", "E’tiborsiz qoldirilgan", dismissedCount, Archive, "text-muted-foreground"],
+          ] as const
+        ).map(([key, label, count, Icon, tone]) => {
+          const active =
+            key === "high"
+              ? filters.status === "new" && filters.severity === "high"
+              : filters.status === key && !(key === "new" && filters.severity === "high");
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={active}
+              onClick={() =>
+                patch({ status: key === "high" ? "new" : key, severity: key === "high" ? "high" : undefined })
+              }
+              className={
+                "flex min-h-11 min-w-0 items-center justify-between gap-1 rounded-xl border px-2 py-1.5 sm:flex-col sm:items-stretch text-left transition hover:border-primary/60 sm:px-3 sm:py-3 " +
+                (active ? "border-primary/60 bg-primary/5" : "bg-card")
+              }
+            >
+              <span className="text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">
+                {label}
+              </span>
+              <span
+                className={
+                  "flex items-center justify-between gap-1 text-lg sm:w-full font-semibold tabular-nums sm:text-2xl " +
+                  tone
+                }
+              >
+                {count ?? "—"}
+                <Icon className="hidden size-4 shrink-0 opacity-80 sm:block" />
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {jobStatus && !jobStatus.aiEnabled ? (
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950/30">
           <p className="font-medium">AI tahlili ishlamayapti</p>
           <p className="text-muted-foreground">
-            Guruh xabarlari to&apos;planib turadi, lekin tahlil qilinmaydi.
-            Serverda <code className="text-xs">AI_API_KEY</code> qo&apos;yilmagan
-            yoki sozlamalarda o&apos;chirilgan.
+            Guruh xabarlari to&apos;planib turadi, lekin tahlil qilinmaydi. Serverda{" "}
+            <code className="text-xs">AI_API_KEY</code> qo&apos;yilmagan yoki sozlamalarda o&apos;chirilgan.
           </p>
         </div>
       ) : null}
 
       {jobStatus?.lastRunAt ? (
         <p className="mb-4 text-xs text-muted-foreground">
-          Oxirgi tekshiruv: {formatRelativeUz(jobStatus.lastRunAt)} · model{" "}
-          <code className="text-xs">{jobStatus.model}</code>
+          <span title={jobStatus.model}>Oxirgi tekshiruv · {formatRelativeUz(jobStatus.lastRunAt)}</span>
           {jobStatus.lastResult && jobStatus.lastResult.pending > 0
             ? ` · navbatda ${jobStatus.lastResult.pending} xabar`
             : null}
@@ -231,152 +239,152 @@ function SignalsPageInner() {
             </Button>
           </div>
           <span className="text-xs text-muted-foreground">
-            Tumaningizdagi barcha signallarni ko&apos;rasiz; amallar faqat o&apos;z yo&apos;nalishingizda ochiq.
+            Tumaningizdagi barcha signallarni ko&apos;rasiz; amallar faqat o&apos;z yo&apos;nalishingizda
+            ochiq.
           </span>
         </div>
       ) : null}
 
-      <div
-        className={
-          isProvinceWide
-            ? "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-6"
-            : "mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+      <QueueFilters
+        placeholder="Signal matnidan izlash"
+        value={filters.search}
+        search={(search) => patch({ search: search || undefined })}
+        count={
+          [
+            filters.status !== "new",
+            filters.kind,
+            filters.severity,
+            filters.categoryId,
+            filters.districtId,
+            filters.mahallaId,
+          ].filter(Boolean).length
         }
       >
-        <Input
-          className="col-span-full"
-          placeholder="Matn bo'yicha izlash..."
-          value={filters.search ?? ""}
-          onChange={(event) => patch({ search: event.target.value || undefined })}
-        />
-
-        <Select
-          value={!filters.status || filters.status === "all" ? ALL : filters.status}
-          onValueChange={(value) =>
-            patch({ status: value === ALL ? "all" : (value as SignalStatus) })
+        <div
+          className={
+            isProvinceWide
+              ? "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-6"
+              : "grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-5"
           }
         >
-          <SelectTrigger>
-            <SelectValue placeholder="Holat" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha holatlar</SelectItem>
-            {Object.entries(SIGNAL_STATUS).map(([value, def]) => (
-              <SelectItem key={value} value={value}>
-                {def.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={filters.kind ?? ALL}
-          onValueChange={(value) =>
-            patch({ kind: value === ALL ? undefined : (value as SignalKind) })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Turi" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha turlar</SelectItem>
-            {SIGNAL_KIND_FILTERS.map((value) => (
-              <SelectItem key={value} value={value}>
-                {SIGNAL_KIND[value].label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={filters.severity ?? ALL}
-          onValueChange={(value) =>
-            patch({ severity: value === ALL ? undefined : (value as SignalSeverity) })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Jiddiylik" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha darajalar</SelectItem>
-            {Object.entries(SIGNAL_SEVERITY).map(([value, def]) => (
-              <SelectItem key={value} value={value}>
-                {def.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={filters.categoryId ?? ALL}
-          onValueChange={(value) =>
-            patch({ categoryId: value === ALL ? undefined : value })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Yo'nalish" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha yo&apos;nalishlar</SelectItem>
-            {categories.data?.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {isProvinceWide ? (
           <Select
-            value={filters.districtId ?? ALL}
-            onValueChange={(value) =>
-              patch({
-                districtId: value === ALL ? undefined : value,
-                mahallaId: undefined,
-              })
-            }
+            value={!filters.status || filters.status === "all" ? ALL : filters.status}
+            onValueChange={(value) => patch({ status: value === ALL ? "all" : (value as SignalStatus) })}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Tuman" />
+              <SelectValue placeholder="Holat" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Barcha tumanlar</SelectItem>
-              {districts.data?.map((district) => (
-                <SelectItem key={district.id} value={district.id}>
-                  {district.name}
+              <SelectItem value={ALL}>Barcha holatlar</SelectItem>
+              {Object.entries(SIGNAL_STATUS).map(([value, def]) => (
+                <SelectItem key={value} value={value}>
+                  {def.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        ) : null}
 
-        <Select
-          value={filters.mahallaId ?? ALL}
-          onValueChange={(value) =>
-            patch({ mahallaId: value === ALL ? undefined : value })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="MFY" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Barcha MFY</SelectItem>
-            {mahallas.data?.map((mahalla) => (
-              <SelectItem key={mahalla.id} value={mahalla.id}>
-                {mahalla.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+          <Select
+            value={filters.kind ?? ALL}
+            onValueChange={(value) => patch({ kind: value === ALL ? undefined : (value as SignalKind) })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Turi" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha turlar</SelectItem>
+              {SIGNAL_KIND_FILTERS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {SIGNAL_KIND[value].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={filters.severity ?? ALL}
+            onValueChange={(value) =>
+              patch({ severity: value === ALL ? undefined : (value as SignalSeverity) })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Jiddiylik" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha darajalar</SelectItem>
+              {Object.entries(SIGNAL_SEVERITY).map(([value, def]) => (
+                <SelectItem key={value} value={value}>
+                  {def.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={filters.categoryId ?? ALL}
+            onValueChange={(value) => patch({ categoryId: value === ALL ? undefined : value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Yo'nalish" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha yo&apos;nalishlar</SelectItem>
+              {categories.data?.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {isProvinceWide ? (
+            <Select
+              value={filters.districtId ?? ALL}
+              onValueChange={(value) =>
+                patch({
+                  districtId: value === ALL ? undefined : value,
+                  mahallaId: undefined,
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Tuman" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Barcha tumanlar</SelectItem>
+                {districts.data?.map((district) => (
+                  <SelectItem key={district.id} value={district.id}>
+                    {district.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+
+          <Select
+            value={filters.mahallaId ?? ALL}
+            onValueChange={(value) => patch({ mahallaId: value === ALL ? undefined : value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="MFY" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Barcha MFY</SelectItem>
+              {mahallas.data?.map((mahalla) => (
+                <SelectItem key={mahalla.id} value={mahalla.id}>
+                  {mahalla.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </QueueFilters>
 
       {signals.isLoading ? (
         <CardSkeleton count={4} />
       ) : signals.isError ? (
         <ErrorState
-          message={
-            signals.error instanceof ApiError ? signals.error.message : undefined
-          }
+          message={signals.error instanceof ApiError ? signals.error.message : undefined}
           onRetry={() => void signals.refetch()}
         />
       ) : (signals.data?.items.length ?? 0) === 0 ? (
@@ -400,34 +408,33 @@ function SignalsPageInner() {
           {signals.data?.items.map((signal) => {
             const canActOnCategory =
               !isViewer ||
-              (Boolean(signal.category?.id) &&
-                assignedCategoryIds.includes(signal.category!.id));
+              (Boolean(signal.category?.id) && assignedCategoryIds.includes(signal.category!.id));
             return (
               <div key={signal.id}>
-              <SignalCard
-                signal={signal}
-                canAttach={can("signals.attach")}
-                canDismiss={can("signals.dismiss")}
-                canActOnCategory={canActOnCategory}
-                disabledActionReason="Bu signal boshqa yo'nalishga tegishli — siz faqat o'z yo'nalishingizdagi signallarga amal qila olasiz"
-                canReviewDismiss={isOperatorOrHigher && can("signals.dismiss")}
-                onAttach={setAttachTarget}
-                onDismiss={setDismissTarget}
-                onApproveDismiss={(s) => approveDismiss.mutate(s.id)}
-                onReturnDismiss={setReturnTarget}
-                canReroute={isViewer && can("signals.dismiss")}
-                onReroute={(s) => {
-                  setRerouteTarget(s);
-                  setRerouteCategoryId("");
-                  setRerouteReason("");
-                }}
-                isBusy={
-                  attach.isPending ||
-                  dismiss.isPending ||
-                  approveDismiss.isPending ||
-                  returnDismiss.isPending
-                }
-              />
+                <SignalCard
+                  signal={signal}
+                  canAttach={can("signals.attach")}
+                  canDismiss={can("signals.dismiss")}
+                  canActOnCategory={canActOnCategory}
+                  disabledActionReason="Bu signal boshqa yo'nalishga tegishli — siz faqat o'z yo'nalishingizdagi signallarga amal qila olasiz"
+                  canReviewDismiss={isOperatorOrHigher && can("signals.dismiss")}
+                  onAttach={setAttachTarget}
+                  onDismiss={setDismissTarget}
+                  onApproveDismiss={(s) => approveDismiss.mutate(s.id)}
+                  onReturnDismiss={setReturnTarget}
+                  canReroute={isViewer && can("signals.dismiss")}
+                  onReroute={(s) => {
+                    setRerouteTarget(s);
+                    setRerouteCategoryId("");
+                    setRerouteReason("");
+                  }}
+                  isBusy={
+                    attach.isPending ||
+                    dismiss.isPending ||
+                    approveDismiss.isPending ||
+                    returnDismiss.isPending
+                  }
+                />
               </div>
             );
           })}
@@ -443,9 +450,7 @@ function SignalsPageInner() {
                   variant="outline"
                   size="sm"
                   disabled={signals.data.page <= 1}
-                  onClick={() =>
-                    setFilters((prev) => ({ ...prev, page: (prev.page ?? 1) - 1 }))
-                  }
+                  onClick={() => setFilters((prev) => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
                 >
                   Oldingi
                 </Button>
@@ -453,9 +458,7 @@ function SignalsPageInner() {
                   variant="outline"
                   size="sm"
                   disabled={!signals.data.hasMore}
-                  onClick={() =>
-                    setFilters((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))
-                  }
+                  onClick={() => setFilters((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
                 >
                   Keyingi
                 </Button>
@@ -527,13 +530,9 @@ function SignalsPageInner() {
         isSubmitting={returnDismiss.isPending}
         onSubmit={(note) => {
           if (!returnTarget) return;
-          returnDismiss.mutate(
-            { id: returnTarget.id, note },
-            { onSuccess: () => setReturnTarget(null) },
-          );
+          returnDismiss.mutate({ id: returnTarget.id, note }, { onSuccess: () => setReturnTarget(null) });
         }}
       />
-
 
       <Dialog
         open={Boolean(rerouteTarget)}
@@ -549,8 +548,8 @@ function SignalsPageInner() {
           <DialogHeader>
             <DialogTitle>Boshqa yo&apos;nalishga qayta yo&apos;naltirish</DialogTitle>
             <DialogDescription>
-              Agar ushbu signal sizning yo&apos;nalishingizga tegishli bo&apos;lmasa,
-              tegishli yo&apos;nalishni tanlab tuman operatoriga so&apos;rov yuboring.
+              Agar ushbu signal sizning yo&apos;nalishingizga tegishli bo&apos;lmasa, tegishli
+              yo&apos;nalishni tanlab tuman operatoriga so&apos;rov yuboring.
             </DialogDescription>
           </DialogHeader>
 
@@ -566,13 +565,8 @@ function SignalsPageInner() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Taklif qilingan yo&apos;nalish
-                </label>
-                <Select
-                  value={rerouteCategoryId || undefined}
-                  onValueChange={setRerouteCategoryId}
-                >
+                <label className="text-xs font-medium text-foreground">Taklif qilingan yo&apos;nalish</label>
+                <Select value={rerouteCategoryId || undefined} onValueChange={setRerouteCategoryId}>
                   <SelectTrigger>
                     <SelectValue placeholder="Yo'nalishni tanlang..." />
                   </SelectTrigger>
@@ -591,9 +585,7 @@ function SignalsPageInner() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <label className="font-medium text-foreground">Sabab / izoh</label>
-                  <span className="text-muted-foreground">
-                    {rerouteReason.trim().length} / 10+ belgi
-                  </span>
+                  <span className="text-muted-foreground">{rerouteReason.trim().length} / 10+ belgi</span>
                 </div>
                 <Textarea
                   rows={3}
@@ -621,10 +613,7 @@ function SignalsPageInner() {
             <Button
               type="button"
               disabled={
-                !rerouteTarget ||
-                !rerouteCategoryId ||
-                rerouteReason.trim().length < 10 ||
-                dismiss.isPending
+                !rerouteTarget || !rerouteCategoryId || rerouteReason.trim().length < 10 || dismiss.isPending
               }
               onClick={() => {
                 if (!rerouteTarget || !rerouteCategoryId) return;
@@ -656,11 +645,7 @@ function SignalsPageInner() {
 export default function SignalsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="py-12 text-center text-sm text-muted-foreground">
-          Yuklanmoqda...
-        </div>
-      }
+      fallback={<div className="py-12 text-center text-sm text-muted-foreground">Yuklanmoqda...</div>}
     >
       <SignalsPageInner />
     </Suspense>

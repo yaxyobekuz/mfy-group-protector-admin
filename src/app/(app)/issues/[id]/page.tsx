@@ -13,6 +13,8 @@
  * qo'yardi — va u aholiga ketardi.
  */
 
+import { ServiceIcon, OriginalMessage } from "@/shared/ui/queue";
+import { MapPin, MessageCircle, Settings2, ChevronDown } from "lucide-react";
 import { Mass } from "@/features/signals/mass";
 import { Transfer } from "@/features/issues/operator-reviews";
 import Link from "next/link";
@@ -79,13 +81,7 @@ import {
 } from "@/shared/ui/dialog";
 import { ReasonDialog } from "@/shared/ui/reason-dialog";
 import { SearchableSelect, type SearchableOption } from "@/shared/ui/searchable-select";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { CardSkeleton, ErrorState, Spinner } from "@/shared/ui/states";
 import { IssueDocument } from "@/widgets/issue-document/issue-document";
 import { IssueLocationCard } from "@/widgets/issue-document/issue-location-card";
@@ -104,9 +100,7 @@ export default function IssueDetailPage() {
   // ijrochi tanlash tugmasi ko'rinmaydi, ya'ni ro'yxat ham kerak
   // emas va 403 olib konsolni to'ldirmaydi.
   const users = useAllUsers(undefined, { enabled: canAssign });
-  const activeUsers = (users.data?.items ?? []).filter(
-    (u) => !u.isArchived && u.isActive,
-  );
+  const activeUsers = (users.data?.items ?? []).filter((u) => !u.isArchived && u.isActive);
 
   const assign = useAssignIssue();
   const resolve = useResolveIssue();
@@ -114,7 +108,7 @@ export default function IssueDetailPage() {
   const returnReject = useReturnIssueReject();
   const returnReply = useReturnReply();
   const [returnDraft, setReturnDraft] = useState(false);
-  const [editedDraft,setEditedDraft] = useState<string | null>(null);
+  const [editedDraft, setEditedDraft] = useState<string | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const isViewer = user?.role === "viewer";
@@ -139,9 +133,7 @@ export default function IssueDetailPage() {
   const dataDistrictId = issue.data?.mahalla?.district.id ?? "";
   const userDistrictId = user?.scopeKind === "district" ? (user.districtId ?? "") : "";
   const effectiveDistrictId = territoryDistrictId || dataDistrictId || userDistrictId;
-  const mahallas = useMahallas(
-    effectiveDistrictId ? { districtId: effectiveDistrictId } : {},
-  );
+  const mahallas = useMahallas(effectiveDistrictId ? { districtId: effectiveDistrictId } : {});
 
   /**
    * KO'RINISH: ish kartasi yoki rasmiy hujjat.
@@ -191,10 +183,7 @@ export default function IssueDetailPage() {
   const commentDisabled = commentText.length < 2 || addComment.isPending;
   const saveComment = (isPublic: boolean) => {
     if (commentDisabled || (isPublic && (commentOnHold || commentText.length > 3500))) return;
-    addComment.mutate(
-      { id: data.id, body: commentText, isPublic },
-      { onSuccess: () => setCommentBody("") },
-    );
+    addComment.mutate({ id: data.id, body: commentText, isPublic }, { onSuccess: () => setCommentBody("") });
   };
 
   /** Signaldan kelgan murojaatning manba ma'lumoti. */
@@ -202,31 +191,22 @@ export default function IssueDetailPage() {
   const messageLink = typeof meta.messageLink === "string" ? meta.messageLink : null;
   const groupTitle = typeof meta.groupTitle === "string" ? meta.groupTitle : null;
   const deletedInGroup = meta.deletedInGroup === true;
-  const sentAt =
-    typeof meta.sentAt === "string"
-      ? meta.sentAt
-      : data.occurredAt ?? null;
+  const sentAt = typeof meta.sentAt === "string" ? meta.sentAt : (data.occurredAt ?? null);
   const senderName =
-    typeof meta.senderName === "string"
-      ? meta.senderName
-      : data.signal?.senderName ?? null;
+    typeof meta.senderName === "string" ? meta.senderName : (data.signal?.senderName ?? null);
   const senderUsername =
     typeof meta.senderUsername === "string"
       ? meta.senderUsername
-      : data.signal?.senderUsername ?? data.citizen?.username ?? null;
+      : (data.signal?.senderUsername ?? data.citizen?.username ?? null);
   const senderPhone =
     typeof meta.senderPhone === "string"
       ? meta.senderPhone
-      : data.signal?.senderPhone ?? data.citizen?.phone ?? null;
+      : (data.signal?.senderPhone ?? data.citizen?.phone ?? null);
   const originalText =
-    typeof meta.originalText === "string"
-      ? meta.originalText
-      : data.signal?.originalText ?? null;
+    typeof meta.originalText === "string" ? meta.originalText : (data.signal?.originalText ?? null);
   const isPrivateGroup =
     meta.isPrivateGroup === true ||
-    (typeof meta.groupUsername === "string"
-      ? !meta.groupUsername
-      : data.source === "signal");
+    (typeof meta.groupUsername === "string" ? !meta.groupUsername : data.source === "signal");
   const visibleDistricts =
     user?.scopeKind === "district" && user.districtId
       ? (districts.data ?? []).filter((d) => d.id === user.districtId)
@@ -265,17 +245,23 @@ export default function IssueDetailPage() {
    * qatorda.
    */
   const aiDueAt =
-    ai?.dueHours && data
-      ? new Date(new Date(data.createdAt).getTime() + ai.dueHours * 3_600_000)
-      : null;
+    ai?.dueHours && data ? new Date(new Date(data.createdAt).getTime() + ai.dueHours * 3_600_000) : null;
 
   /** ⚠️ TAVSIYA MAVJUD MUDDATDAN QISQAROQ bo'lgandagina ma'noli. */
   const aiDueDiffers =
-    aiDueAt !== null &&
-    (!data?.dueAt || aiDueAt.getTime() < new Date(data.dueAt).getTime() - 3_600_000);
+    aiDueAt !== null && (!data?.dueAt || aiDueAt.getTime() < new Date(data.dueAt).getTime() - 3_600_000);
 
+  const titleStart = data.title.replace(/(?:\.{3}|…)$/, "").trim();
+  const derivedTitle = Boolean(titleStart) && data.body.trim().startsWith(titleStart);
+  const canRespond =
+    can("issues.resolve") &&
+    !data.operatorTask &&
+    !data.replyDraft &&
+    (!isViewer || user?.assignedCategoryIds?.includes(data.category.id) || data.assignee?.id === user?.id);
+  const showSidebar =
+    !groupComment || Boolean((canAssign && !isClosed && !data.operatorTask) || groupTitle || data.signal);
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-4 [overflow-wrap:anywhere]">
       {/*
         ⚠️ "HUJJAT" TUGMASI YUQORIDA, O'NG CHETDA: u sahifaning
         KO'RINISHINI almashtiradi, murojaatga amal qilmaydi — ya'ni
@@ -295,14 +281,33 @@ export default function IssueDetailPage() {
         </Button>
       </div>
 
-      {/* ── Sarlavha ─────────────────────────────────────────── */}
-      <div className={"space-y-3 rounded-2xl border border-l-4 bg-card p-4 shadow-sm sm:p-5 [overflow-wrap:anywhere] "+(!isClosed&&data.dueAt&&Date.parse(data.dueAt)<Date.now()||data.priority==="urgent"?"border-l-red-500":data.priority==="high"?"border-l-orange-500":"border-l-primary/50")}>
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="text-sm text-muted-foreground">{data.publicNo}</code>
+      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/35 px-4 py-3 sm:px-5">
+          <code className="mr-1 text-sm font-semibold text-foreground">{data.publicNo}</code>
+          {data.signal?.kind === "complaint" && (
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white">
+              <AlertTriangle className="size-4" />
+              Shikoyat
+            </span>
+          )}
           <Badge className={status.className}>{status.label}</Badge>
-          {data.priority!=="normal"&&<Badge className={priority.className}>{priority.label}</Badge>}
-          {!isClosed&&data.dueAt&&<span className={Date.parse(data.dueAt)<Date.now()?"text-xs font-semibold text-destructive":"text-xs text-muted-foreground"}>{Date.parse(data.dueAt)<Date.now()?"Muddati o‘tgan":"Muddat"} · {formatDateTimeUz(data.dueAt)}</span>}
+          {data.priority !== "normal" && <Badge className={priority.className}>{priority.label}</Badge>}
+          {!groupComment && !isClosed && data.dueAt && (
+            <span
+              className={
+                Date.parse(data.dueAt) < Date.now()
+                  ? "text-xs font-semibold text-destructive"
+                  : "text-xs text-muted-foreground"
+              }
+            >
+              {Date.parse(data.dueAt) < Date.now() ? "Muddati o‘tgan" : "Muddat"} ·{" "}
+              {formatDateTimeUz(data.dueAt)}
+            </span>
+          )}
           <Badge className={source.className}>{source.label}</Badge>
+          <time className="ml-auto text-xs tabular-nums text-muted-foreground">
+            {formatDateTimeUz(groupComment && sentAt ? sentAt : data.createdAt)}
+          </time>
           {data.rejectPending && !isClosed ? (
             <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
               <Clock className="mr-1 size-3" />
@@ -329,40 +334,128 @@ export default function IssueDetailPage() {
           ) : null}
         </div>
 
-        <h1 className="text-xl font-semibold tracking-tight">{data.title}</h1>
-
-        <p className="text-sm text-muted-foreground">
-          {data.category.name} · {data.source === "signal" && sentAt ? `Guruhda yozilgan: ${formatDateTimeUz(sentAt)}` : formatDateTimeUz(data.createdAt)}
-        </p>
-      </div>
-
-      {data.signal && data.mass && <Mass id={data.signal.id} mass={data.mass}/>}
+        <div className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <ServiceIcon name={data.category.name} />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg font-semibold leading-snug tracking-tight sm:text-xl">
+                {derivedTitle ? data.category.name : data.title}
+              </h1>
+              {!derivedTitle && <p className="mt-1 text-sm font-medium text-primary">{data.category.name}</p>}
+            </div>
+            {groupComment && (
+              <div className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm sm:w-auto">
+                <MapPin className="size-4 shrink-0 text-primary" />
+                <span className="text-muted-foreground">Hudud</span>
+                <strong className="font-semibold">
+                  {data.mahalla ? data.mahalla.name + ", " + data.mahalla.district.name : "Belgilanmagan"}
+                </strong>
+              </div>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-xs font-semibold text-muted-foreground">Murojaat mazmuni</h2>
+            <p className="max-w-[92ch] whitespace-pre-wrap text-[15px] leading-relaxed">{data.body}</p>
+          </div>
+          {data.signal && data.mass && data.mass.messages > 1 ? (
+            <Mass id={data.signal.id} mass={data.mass} />
+          ) : groupComment && originalText ? (
+            <OriginalMessage text={originalText} at={sentAt} author={senderName} />
+          ) : null}
+          {groupComment && (groupTitle || messageLink) && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {isPrivateGroup && <Lock className="size-3.5" />}
+              {groupTitle}
+              {messageLink && !deletedInGroup && (
+                <a
+                  className="ml-auto inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                  href={messageLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="size-3.5" />
+                  Telegramda ochish
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
       {data.operatorTask ? (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-          <strong>{data.operatorTask==="transfer" ? "O‘tkazish uchun operator tasdig‘i kutilmoqda" : "Fuqaro muammo davom etayotganini bildirdi"}</strong>
-          {data.operatorTargetId && <p>{data.category.name} → {categories.data?.find(c=>c.id===data.operatorTargetId)?.name}</p>}
+          <strong>
+            {data.operatorTask === "transfer"
+              ? "O‘tkazish uchun operator tasdig‘i kutilmoqda"
+              : "Fuqaro muammo davom etayotganini bildirdi"}
+          </strong>
+          {data.operatorTargetId && (
+            <p>
+              {data.category.name} → {categories.data?.find((c) => c.id === data.operatorTargetId)?.name}
+            </p>
+          )}
           <p className="mt-2 whitespace-pre-wrap break-words">{data.operatorReason}</p>
-          {user?.role==="operator" && <Link className="mt-2 inline-block font-semibold text-primary" href="/approvals?tab=reviews">So‘rovni ko‘rib chiqish →</Link>}
+          {user?.role === "operator" && (
+            <Link className="mt-2 inline-block font-semibold text-primary" href="/approvals?tab=reviews">
+              So‘rovni ko‘rib chiqish →
+            </Link>
+          )}
         </div>
-      ) : isViewer && user?.scopeKind==="district" && data.assignee?.id===user.id && can("issues.resolve") && !isClosed && !data.rejectPending && !data.replyDraft ? (
-        <Transfer key={data.id} id={data.id} categoryId={data.category.id}/>
-      ):null}
+      ) : isViewer &&
+        user?.scopeKind === "district" &&
+        data.assignee?.id === user.id &&
+        can("issues.resolve") &&
+        !isClosed &&
+        !data.rejectPending &&
+        !data.replyDraft ? (
+        <Transfer key={data.id} id={data.id} categoryId={data.category.id} />
+      ) : null}
       {data.replyDraft && !isClosed && (
         <Card id="reply-review" className="mb-4 scroll-mt-20 border-amber-400">
-          <CardHeader><CardTitle>Guruhga javob · tasdiqlash kutilmoqda</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Guruhga javob · tasdiqlash kutilmoqda</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm">{data.replyReviewReason}</p>
-            {isOperatorOrHigher && can("issues.resolve") ? <>
-              <Textarea maxLength={4000} value={editedDraft ?? data.replyDraft} onChange={e=>setEditedDraft(e.target.value)} />
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={resolve.isPending || returnReply.isPending || !(editedDraft ?? data.replyDraft).trim()}
-                  onClick={()=>resolve.mutate({id:data.id,resolution:(editedDraft ?? data.replyDraft ?? "").trim(),approveDraft:data.replyDraft!},{onSuccess:()=>setEditedDraft(null)})}>
-                  Tasdiqlash va yuborish
-                </Button>
-                <Button variant="outline" disabled={resolve.isPending || returnReply.isPending} onClick={()=>setReturnDraft(true)}>Tuzatishga qaytarish</Button>
-              </div>
-              <p className="text-xs text-muted-foreground">Bir nechta tashkilotga yuborilgan bo‘lsa, javoblar jamlanib guruhga yuboriladi.</p>
-            </> : <p className="whitespace-pre-wrap">{data.replyDraft}</p>}
+            {isOperatorOrHigher && can("issues.resolve") ? (
+              <>
+                <Textarea
+                  maxLength={4000}
+                  value={editedDraft ?? data.replyDraft}
+                  onChange={(e) => setEditedDraft(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    disabled={
+                      resolve.isPending || returnReply.isPending || !(editedDraft ?? data.replyDraft).trim()
+                    }
+                    onClick={() =>
+                      resolve.mutate(
+                        {
+                          id: data.id,
+                          resolution: (editedDraft ?? data.replyDraft ?? "").trim(),
+                          approveDraft: data.replyDraft!,
+                        },
+                        { onSuccess: () => setEditedDraft(null) },
+                      )
+                    }
+                  >
+                    Tasdiqlash va yuborish
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={resolve.isPending || returnReply.isPending}
+                    onClick={() => setReturnDraft(true)}
+                  >
+                    Tuzatishga qaytarish
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Bir nechta tashkilotga yuborilgan bo‘lsa, javoblar jamlanib guruhga yuboriladi.
+                </p>
+              </>
+            ) : (
+              <p className="whitespace-pre-wrap">{data.replyDraft}</p>
+            )}
           </CardContent>
         </Card>
       )}
@@ -408,76 +501,249 @@ export default function IssueDetailPage() {
               </Button>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">
-              Tuman operatori qarorini kutmoqda.
-            </p>
+            <p className="text-xs text-muted-foreground">Tuman operatori qarorini kutmoqda.</p>
           )}
         </div>
       ) : null}
 
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        {/* ── Asosiy ustun ───────────────────────────────────── */}
-        <div className="space-y-4 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Murojaat mazmuni</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {/* ⚠️ `whitespace-pre-wrap`: aholi yozgan matnda
-                  qator uzilishlari bor va ularsiz hamma gap bir
-                  uzun paragrafga qo'shilib ketardi. */}
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{data.body}</p>
-
-          {data.source === "signal" && originalText ? (
-            <div className="mt-3 rounded-lg border bg-muted/30 p-3 text-sm">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Guruhdagi asl xabar (muallif yozishmasi)
-                </span>
-                {isPrivateGroup ? (
-                  <Badge
-              className="gap-1 border border-border bg-muted/40 text-[11px] font-normal text-muted-foreground"
-                    title="t.me/c havolalari faqat shu yopiq guruh a'zolari uchun ochiladi; asl xabar matni saqlangan"
-                  >
-                    <Lock className="size-3" />
-                    Yopiq guruh
-                  </Badge>
-                ) : null}
+      <div
+        className={
+          showSidebar ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,31%)]" : "grid gap-4"
+        }
+      >
+        <div className="min-w-0 space-y-4">
+          {data.isSuspicious ? (
+            <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-900 dark:bg-amber-950/30">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500" />
+              <div className="space-y-0.5">
+                <p className="font-medium text-amber-900 dark:text-amber-200">
+                  Tizim shubha qildi: {data.suspicionReason ?? "sabab yozilmagan"}
+                </p>
+                <p className="text-amber-800 dark:text-amber-300/80">
+                  Murojaat rad etilmagan. Matn mazmunsiz bo&apos;lsa, fuqaroga aniqlashtirish so&apos;rovi
+                  yuboring yoki rad etish sababini yozib yoping.
+                </p>
               </div>
-              <p className="whitespace-pre-wrap leading-relaxed">{originalText}</p>
             </div>
           ) : null}
+          {/* ── Yopilgan javob ─────────────────────────────── */}
+          {data.resolution ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">
+                  {data.status === "rejected" ? "Rad etish sababi" : "Javob"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed">{data.resolution}</p>
+                <p className="text-xs text-muted-foreground">
+                  {data.reviewer ? `${data.reviewer.firstName} ${data.reviewer.lastName} · ` : ""}
+                  {formatDateTimeUz(data.reviewedAt)}
+                </p>
+              </CardContent>
+            </Card>
+          ) : null}
 
-          {/*
-                ⚠️ SABAB MATN YONIDA KO'RSATILADI: xodim
-                "tizim nega shubha qildi" degan savolga javob
-                topishi kerak va u matnni KO'RIB turib
-                hal qiladi — yorliqqa ishonib emas.
+          {/* ── Yopish ───────────────────────────────────────── */}
+          {canRespond ? (
+            <Card id="answer" className="scroll-mt-20 border border-primary/20">
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <CheckCircle2 className="size-5 text-primary" />
+                  {isClosed ? "Qayta ochish" : "Yakuniy javob"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {isClosed ? (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      Qayta ochilganda javob matni tozalanadi — tarix izohlarda qoladi.
+                    </p>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => reopen.mutate(data.id)}
+                      disabled={reopen.isPending}
+                    >
+                      {reopen.isPending ? <Spinner /> : <RotateCcw className="size-4" />}
+                      Qayta ochish
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Textarea
+                      aria-label="Yakuniy javob"
+                      className="min-h-28 leading-relaxed"
+                      placeholder="Qanday ish bajarildi? Natijani aniq yozing…"
+                      value={resolution}
+                      onChange={(event) => setResolution(event.target.value)}
+                      maxLength={4000}
+                    />
 
-                ⚠️ "RAD ETILGAN" DEB YOZILMAYDI: murojaat
-                navbatda turadi va fuqaro javob kutadi. Qaror
-                XODIMDA (`signals` doktrinasi bilan ayni
-                mantiq: tizim taxmin qiladi, odam hal qiladi).
-              */}
-              {data.isSuspicious ? (
-                <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-900 dark:bg-amber-950/30">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500" />
-                  <div className="space-y-0.5">
-                    <p className="font-medium text-amber-900 dark:text-amber-200">
-                      Tizim shubha qildi: {data.suspicionReason ?? "sabab yozilmagan"}
-                    </p>
-                    <p className="text-amber-800 dark:text-amber-300/80">
-                      Murojaat rad etilmagan. Matn mazmunsiz bo&apos;lsa, fuqaroga
-                      aniqlashtirish so&apos;rovi yuboring yoki rad etish sababini
-                      yozib yoping.
-                    </p>
+                    <div className="flex items-start justify-between gap-3 text-xs leading-relaxed text-muted-foreground">
+                      <p>
+                        {groupComment
+                          ? "Javob guruhga yuboriladi. Tekshiruv kerak bo‘lsa, avval hudud operatoriga boradi."
+                          : data.source === "bot"
+                            ? "Javob Telegram orqali yuboruvchiga yetkaziladi. Kamida 10 belgi."
+                            : "Javob tizimda saqlanadi. Kamida 10 belgi."}
+                      </p>
+                      <span className="shrink-0 tabular-nums">{resolution.length} / 4000</span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      <Button
+                        className="w-full"
+                        disabled={
+                          resolution.trim().length < (data.source === "signal" ? 1 : 10) || resolve.isPending
+                        }
+                        onClick={() =>
+                          resolve.mutate(
+                            { id: data.id, resolution: resolution.trim() },
+                            { onSuccess: () => setResolution("") },
+                          )
+                        }
+                      >
+                        {resolve.isPending ? <Spinner /> : <CheckCircle2 className="size-4" />}
+                        Hal qilindi
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        disabled={Boolean(data.rejectPending) || resolve.isPending}
+                        onClick={() => setRejectModalOpen(true)}
+                      >
+                        <XCircle className="size-4" />
+                        {data.rejectPending ? "Tasdiqlash kutilmoqda" : "Rad etish"}
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
+          {/* ── Izohlar ─────────────────────────────────────── */}
+          <Card id="comments" className="scroll-mt-20 border">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <MessageCircle className="size-5 text-primary" />
+                Izohlar {data.comments.length > 0 ? `(${data.comments.length})` : ""}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {data.comments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Hali izoh yo&apos;q.</p>
+              ) : (
+                <div className="space-y-3">
+                  {data.comments.map((comment) => (
+                    <div
+                      id={"comment-" + comment.id}
+                      key={comment.id}
+                      className="scroll-mt-20 space-y-1.5 rounded-xl border-l-2 bg-muted/40 p-3 target:border-primary target:bg-primary/10"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">
+                          {/* ⚠️ FUQARO QO'SHIMCHASI bo'lsa `user` null. */}
+                          {comment.replyToId
+                            ? "Murojaatchi"
+                            : comment.citizen
+                              ? `${comment.citizen.firstName} ${comment.citizen.lastName ?? ""} (fuqaro)`.trim()
+                              : comment.user
+                                ? `${comment.user.firstName} ${comment.user.lastName}`
+                                : "—"}
+                        </span>
+                        <span>{formatDateTimeUz(comment.createdAt)}</span>
+
+                        {/*
+                          ⚠️ OMMAVIY IZOH AJRATIB KO'RSATILADI: u
+                          botdagi muallifga KETGAN va bu
+                          qaytarilmaydi (izoh append-only).
+                        */}
+                        {comment.replyToId ? (
+                          <Badge>
+                            {comment.delivery === "privateReply" ? "Bot orqali javob" : "Guruhdagi javob"}
+                          </Badge>
+                        ) : comment.isPublic ? (
+                          <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+                            {comment.delivery === "failed"
+                              ? "Telegramga yetkazilmadi"
+                              : comment.delivery === "group"
+                                ? "Guruhga yuborildi"
+                                : comment.delivery === "bot"
+                                  ? "Botga yuborildi"
+                                  : "Ochiq izoh"}
+                          </Badge>
+                        ) : (
+                          <Badge className="gap-1 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                            <Lock className="size-2.5" />
+                            Ichki
+                          </Badge>
+                        )}
+                      </div>
+
+                      {comment.replyToId && (
+                        <blockquote className="line-clamp-3 whitespace-pre-wrap rounded-md bg-muted p-2 text-xs">
+                          {data.comments.find((c) => c.id === comment.replyToId)?.body}
+                        </blockquote>
+                      )}
+                      <p className="whitespace-pre-wrap break-words text-sm">{comment.body}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {can("issues.comment") ? (
+                <div className="space-y-2 border-t pt-4">
+                  <Textarea
+                    aria-label="Izoh"
+                    placeholder="Izoh yoki aniqlashtiruvchi savol yozing…"
+                    value={commentBody}
+                    onChange={(event) => setCommentBody(event.target.value)}
+                    disabled={addComment.isPending}
+                    maxLength={4000}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {commentOnHold
+                      ? "Operator qarorigacha faqat ichki izoh saqlash mumkin."
+                      : commentText.length > 3500
+                        ? "Yuborish uchun izohni 3500 belgigacha qisqartiring."
+                        : groupComment
+                          ? "Guruhga yuborilgan izoh barcha a’zolarga ko‘rinadi."
+                          : "Yuborilgan izoh murojaatchiga ko‘rinadi."}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={commentDisabled}
+                      onClick={() => saveComment(false)}
+                    >
+                      {addComment.isPending && !addComment.variables?.isPublic ? (
+                        <Spinner />
+                      ) : (
+                        <Lock className="size-3.5" />
+                      )}
+                      Ichki izoh saqlash
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={commentDisabled || commentOnHold || commentText.length > 3500}
+                      onClick={() => saveComment(true)}
+                    >
+                      {addComment.isPending && addComment.variables?.isPublic ? (
+                        <Spinner />
+                      ) : (
+                        <Send className="size-3.5" />
+                      )}
+                      {groupComment ? "Guruhga yuborish" : "Murojaatchiga yuborish"}
+                    </Button>
                   </div>
                 </div>
               ) : null}
             </CardContent>
           </Card>
-
           {/* ── OMMAVIY HODISA ────────────────────── */}
           {/*
             ⚠️ NIMA UCHUN BU KARTA BOR: transformator o'chganda
@@ -493,16 +759,12 @@ export default function IssueDetailPage() {
                   Shu hodisa bo&apos;yicha yana {data.duplicates.length} murojaat
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  Bu murojaatni yopganingizda javob ularning HAMMASIGA ketadi
-                  — alohida yozish kerak emas.
+                  Bu murojaatni yopganingizda javob ularning HAMMASIGA ketadi — alohida yozish kerak emas.
                 </p>
               </CardHeader>
               <CardContent className="space-y-1.5">
                 {data.duplicates.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
+                  <div key={item.id} className="flex items-center justify-between gap-2 text-sm">
                     <Link
                       href={`/issues/${item.id}`}
                       className="font-mono text-xs text-muted-foreground hover:text-primary"
@@ -510,9 +772,7 @@ export default function IssueDetailPage() {
                       {item.publicNo}
                     </Link>
                     <span className="min-w-0 flex-1 truncate text-xs">
-                      {item.citizen
-                        ? `${item.citizen.firstName} ${item.citizen.lastName ?? ""}`.trim()
-                        : "—"}
+                      {item.citizen ? `${item.citizen.firstName} ${item.citizen.lastName ?? ""}`.trim() : "—"}
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {formatDateTimeUz(item.createdAt)}
@@ -532,8 +792,7 @@ export default function IssueDetailPage() {
             <Card>
               <CardContent className="py-4 text-sm">
                 <p className="text-muted-foreground">
-                  Bu murojaat boshqasiga ulangan — u bilan BIRGA yopiladi.
-                  Javobni asosiy murojaatda yozing:
+                  Bu murojaat boshqasiga ulangan — u bilan BIRGA yopiladi. Javobni asosiy murojaatda yozing:
                 </p>
                 <Link
                   href={`/issues/${data.duplicateOf.id}`}
@@ -547,240 +806,237 @@ export default function IssueDetailPage() {
           ) : null}
 
           {/* ── Ilovadan kelgan dalil (surat/video) ─────────── */}
-          {data.attachments.length > 0 ? (() => {
-            const fmtSize = (bytes: number) =>
-              bytes >= 1024 * 1024
-                ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-                : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-            const photos = data.attachments.filter((f) => f.kind === "photo" && Boolean(fileUrl(f.path)));
-            const videos = data.attachments.filter((f) => f.kind === "video" && Boolean(fileUrl(f.path)));
-            const others = data.attachments.filter(
-              (f) => f.kind !== "photo" && f.kind !== "video" && Boolean(fileUrl(f.path)),
-            );
-            const activePhoto =
-              lightboxIndex !== null && lightboxIndex >= 0 && lightboxIndex < photos.length
-                ? photos[lightboxIndex]
-                : null;
-            const activePhotoUrl = activePhoto ? fileUrl(activePhoto.path) : null;
+          {data.attachments.length > 0
+            ? (() => {
+                const fmtSize = (bytes: number) =>
+                  bytes >= 1024 * 1024
+                    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+                    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+                const photos = data.attachments.filter((f) => f.kind === "photo" && Boolean(fileUrl(f.path)));
+                const videos = data.attachments.filter((f) => f.kind === "video" && Boolean(fileUrl(f.path)));
+                const others = data.attachments.filter(
+                  (f) => f.kind !== "photo" && f.kind !== "video" && Boolean(fileUrl(f.path)),
+                );
+                const activePhoto =
+                  lightboxIndex !== null && lightboxIndex >= 0 && lightboxIndex < photos.length
+                    ? photos[lightboxIndex]
+                    : null;
+                const activePhotoUrl = activePhoto ? fileUrl(activePhoto.path) : null;
 
-            return (
-              <>
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-sm">
-                      Ilovalar ({data.attachments.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {photos.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                        {photos.map((file, idx) => {
-                          const url = fileUrl(file.path);
-                          if (!url) return null;
-                          const isBroken = Boolean(brokenPhotos[file.id]);
-                          if (isBroken) {
-                            return (
-                              <div
-                                key={file.id}
-                                className="flex flex-col justify-between rounded-lg border bg-muted/30 p-3 text-xs"
-                              >
-                                <div className="space-y-1">
-                                  <FileText className="size-5 text-muted-foreground" />
-                                  <p className="truncate font-medium" title={file.originalName ?? "Surat"}>
-                                    {file.originalName ?? "Surat"}
-                                  </p>
-                                  <p className="text-muted-foreground">{fmtSize(file.size)}</p>
+                return (
+                  <>
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-sm">Ilovalar ({data.attachments.length})</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {photos.length > 0 ? (
+                          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                            {photos.map((file, idx) => {
+                              const url = fileUrl(file.path);
+                              if (!url) return null;
+                              const isBroken = Boolean(brokenPhotos[file.id]);
+                              if (isBroken) {
+                                return (
+                                  <div
+                                    key={file.id}
+                                    className="flex flex-col justify-between rounded-lg border bg-muted/30 p-3 text-xs"
+                                  >
+                                    <div className="space-y-1">
+                                      <FileText className="size-5 text-muted-foreground" />
+                                      <p
+                                        className="truncate font-medium"
+                                        title={file.originalName ?? "Surat"}
+                                      >
+                                        {file.originalName ?? "Surat"}
+                                      </p>
+                                      <p className="text-muted-foreground">{fmtSize(file.size)}</p>
+                                    </div>
+                                    <a
+                                      href={url}
+                                      download={file.originalName ?? undefined}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="mt-2 inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                    >
+                                      <Download className="size-3.5" />
+                                      Yuklab olish
+                                    </a>
+                                  </div>
+                                );
+                              }
+                              return (
+                                <button
+                                  key={file.id}
+                                  type="button"
+                                  onClick={() => setLightboxIndex(idx)}
+                                  className="group relative overflow-hidden rounded-lg border bg-muted/20 text-left focus:outline-none focus:ring-2 focus:ring-primary"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={url}
+                                    alt={file.originalName ?? `Surat ${idx + 1}`}
+                                    onError={() => setBrokenPhotos((prev) => ({ ...prev, [file.id]: true }))}
+                                    className="aspect-square w-full object-cover transition group-hover:scale-[1.02]"
+                                  />
+                                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-2 py-1 text-[11px] text-white opacity-0 transition group-hover:opacity-100">
+                                    {fmtSize(file.size)}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+
+                        {videos.length > 0 ? (
+                          <div className="space-y-3">
+                            {videos.map((file, idx) => {
+                              const url = fileUrl(file.path);
+                              if (!url) return null;
+                              return (
+                                <div key={file.id} className="overflow-hidden rounded-lg border bg-muted/20">
+                                  <video
+                                    src={url}
+                                    controls
+                                    playsInline
+                                    preload="metadata"
+                                    className="w-full max-h-80 rounded-t-md bg-black"
+                                  />
+                                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                                      <Film className="size-3.5" />
+                                      <span className="truncate font-medium text-foreground">
+                                        {file.originalName ?? `Video ${idx + 1}`}
+                                      </span>
+                                      <span>· {fmtSize(file.size)}</span>
+                                    </span>
+                                    <a
+                                      href={url}
+                                      download={file.originalName ?? undefined}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                    >
+                                      <Download className="size-3.5" />
+                                      Yuklab olish
+                                    </a>
+                                  </div>
                                 </div>
-                                <a
-                                  href={url}
-                                  download={file.originalName ?? undefined}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="mt-2 inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                                >
-                                  <Download className="size-3.5" />
-                                  Yuklab olish
-                                </a>
-                              </div>
-                            );
-                          }
-                          return (
-                            <button
-                              key={file.id}
-                              type="button"
-                              onClick={() => setLightboxIndex(idx)}
-                              className="group relative overflow-hidden rounded-lg border bg-muted/20 text-left focus:outline-none focus:ring-2 focus:ring-primary"
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={url}
-                                alt={file.originalName ?? `Surat ${idx + 1}`}
-                                onError={() =>
-                                  setBrokenPhotos((prev) => ({ ...prev, [file.id]: true }))
-                                }
-                                className="aspect-square w-full object-cover transition group-hover:scale-[1.02]"
-                              />
-                              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-2 py-1 text-[11px] text-white opacity-0 transition group-hover:opacity-100">
-                                {fmtSize(file.size)}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
+                              );
+                            })}
+                          </div>
+                        ) : null}
 
-                    {videos.length > 0 ? (
-                      <div className="space-y-3">
-                        {videos.map((file, idx) => {
-                          const url = fileUrl(file.path);
-                          if (!url) return null;
-                          return (
-                            <div key={file.id} className="overflow-hidden rounded-lg border bg-muted/20">
-                              <video
-                                src={url}
-                                controls
-                                playsInline
-                                preload="metadata"
-                                className="w-full max-h-80 rounded-t-md bg-black"
-                              />
-                              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
-                                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                                  <Film className="size-3.5" />
-                                  <span className="truncate font-medium text-foreground">
-                                    {file.originalName ?? `Video ${idx + 1}`}
+                        {others.length > 0 ? (
+                          <div className="space-y-2">
+                            {others.map((file) => {
+                              const url = fileUrl(file.path);
+                              if (!url) return null;
+                              return (
+                                <div
+                                  key={file.id}
+                                  className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs"
+                                >
+                                  <span className="inline-flex min-w-0 items-center gap-2">
+                                    <FileText className="size-4 shrink-0 text-muted-foreground" />
+                                    <span className="truncate font-medium">
+                                      {file.originalName ?? "Biriktirilgan fayl"}
+                                    </span>
+                                    <span className="shrink-0 text-muted-foreground">
+                                      {fmtSize(file.size)}
+                                    </span>
                                   </span>
-                                  <span>· {fmtSize(file.size)}</span>
-                                </span>
-                                <a
-                                  href={url}
-                                  download={file.originalName ?? undefined}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                                >
-                                  <Download className="size-3.5" />
-                                  Yuklab olish
-                                </a>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : null}
+                                  <a
+                                    href={url}
+                                    download={file.originalName ?? undefined}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                                  >
+                                    <Download className="size-3.5" />
+                                    Yuklab olish
+                                  </a>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </CardContent>
+                    </Card>
 
-                    {others.length > 0 ? (
-                      <div className="space-y-2">
-                        {others.map((file) => {
-                          const url = fileUrl(file.path);
-                          if (!url) return null;
-                          return (
-                            <div
-                              key={file.id}
-                              className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs"
-                            >
-                              <span className="inline-flex min-w-0 items-center gap-2">
-                                <FileText className="size-4 shrink-0 text-muted-foreground" />
-                                <span className="truncate font-medium">
-                                  {file.originalName ?? "Biriktirilgan fayl"}
-                                </span>
-                                <span className="shrink-0 text-muted-foreground">
-                                  {fmtSize(file.size)}
-                                </span>
+                    <Dialog
+                      open={Boolean(activePhoto && activePhotoUrl)}
+                      onOpenChange={(open) => {
+                        if (!open) setLightboxIndex(null);
+                      }}
+                    >
+                      <DialogContent className="sm:max-w-4xl">
+                        <DialogHeader>
+                          <DialogTitle className="flex items-center justify-between gap-2 pr-6 text-sm">
+                            <span className="truncate">{activePhoto?.originalName ?? "Surat"}</span>
+                            {lightboxIndex !== null ? (
+                              <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                                {lightboxIndex + 1} / {photos.length}
                               </span>
-                              <a
-                                href={url}
-                                download={file.originalName ?? undefined}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
-                              >
-                                <Download className="size-3.5" />
-                                Yuklab olish
-                              </a>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </CardContent>
-                </Card>
-
-                <Dialog
-                  open={Boolean(activePhoto && activePhotoUrl)}
-                  onOpenChange={(open) => {
-                    if (!open) setLightboxIndex(null);
-                  }}
-                >
-                  <DialogContent className="sm:max-w-4xl">
-                    <DialogHeader>
-                      <DialogTitle className="flex items-center justify-between gap-2 pr-6 text-sm">
-                        <span className="truncate">
-                          {activePhoto?.originalName ?? "Surat"}
-                        </span>
-                        {lightboxIndex !== null ? (
-                          <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                            {lightboxIndex + 1} / {photos.length}
-                          </span>
+                            ) : null}
+                          </DialogTitle>
+                        </DialogHeader>
+                        {activePhoto && activePhotoUrl ? (
+                          <div className="flex items-center justify-center rounded-lg bg-muted/30 p-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={activePhotoUrl}
+                              alt={activePhoto.originalName ?? "Surat"}
+                              className="max-h-[75vh] w-auto max-w-full rounded object-contain"
+                            />
+                          </div>
                         ) : null}
-                      </DialogTitle>
-                    </DialogHeader>
-                    {activePhoto && activePhotoUrl ? (
-                      <div className="flex items-center justify-center rounded-lg bg-muted/30 p-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={activePhotoUrl}
-                          alt={activePhoto.originalName ?? "Surat"}
-                          className="max-h-[75vh] w-auto max-w-full rounded object-contain"
-                        />
-                      </div>
-                    ) : null}
-                    <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
-                      <div className="flex items-center gap-2">
-                        {photos.length > 1 && lightboxIndex !== null ? (
-                          <>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)
-                              }
+                        <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
+                          <div className="flex items-center gap-2">
+                            {photos.length > 1 && lightboxIndex !== null ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)
+                                  }
+                                >
+                                  <ChevronLeft className="size-4" />
+                                  Oldingi
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setLightboxIndex((lightboxIndex + 1) % photos.length)}
+                                >
+                                  Keyingi
+                                  <ChevronRight className="size-4" />
+                                </Button>
+                              </>
+                            ) : null}
+                          </div>
+                          {activePhotoUrl ? (
+                            <a
+                              href={activePhotoUrl}
+                              download={activePhoto?.originalName ?? undefined}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                             >
-                              <ChevronLeft className="size-4" />
-                              Oldingi
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setLightboxIndex((lightboxIndex + 1) % photos.length)
-                              }
-                            >
-                              Keyingi
-                              <ChevronRight className="size-4" />
-                            </Button>
-                          </>
-                        ) : null}
-                      </div>
-                      {activePhotoUrl ? (
-                        <a
-                          href={activePhotoUrl}
-                          download={activePhoto?.originalName ?? undefined}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-                        >
-                          <Download className="size-3.5" />
-                          Yuklab olish
-                        </a>
-                      ) : null}
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </>
-            );
-          })() : null}
+                              <Download className="size-3.5" />
+                              Yuklab olish
+                            </a>
+                          ) : null}
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                );
+              })()
+            : null}
 
           {/*
             ── Joylashuv (xarita) ──────────────────────────────
@@ -848,541 +1104,300 @@ export default function IssueDetailPage() {
             </Card>
           ) : null}
 
-          {/* ── Manba (signaldan kelgan bo'lsa) ─────────────── */}
-          {data.signal || groupTitle ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">Manba</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                {/*
-                  ⚠️ BU QISM NIMA UCHUN BOR: signaldan kelgan
-                  murojaatda MUALLIF — biriktirgan xodim, haqiqiy
-                  gap egasi esa guruhdagi aholi. Bu ajratish
-                  ko'rsatilmasa, javob noto'g'ri odamga yo'llanardi.
-                */}
-            {data.source === "signal" && sentAt ? (
-              <Row label="Guruhda yozilgan" value={formatDateTimeUz(sentAt)} />
-            ) : null}
-            {data.source === "signal" ? (
-              <Row
-                label="Murojaatga aylantirilgan"
-                value={formatDateTimeUz(data.createdAt)}
-              />
-            ) : null}
-            {groupTitle ? (
-              <Row
-                label="Guruh"
-                value={
-                  <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <span>{groupTitle}</span>
-                    {isPrivateGroup ? (
-                      <Badge
-              className="gap-1 border border-border bg-muted/40 text-[11px] font-normal text-muted-foreground"
-                        title="t.me/c havolalari faqat shu yopiq guruh a'zolari uchun ochiladi; asl xabar matni saqlangan"
-                      >
-                        <Lock className="size-3" />
-                        Yopiq guruh
-                      </Badge>
-                    ) : null}
-                    {deletedInGroup ? (
-                      <Badge
-                        className="gap-1 border border-amber-500/30 bg-amber-500/10 text-[11px] font-normal text-amber-700 dark:text-amber-400"
-                        title="Asl xabar Telegram guruhidan o'chirilgan; saqlangan matn shu yerda ko'rinadi"
-                      >
-                        Xabar guruhdan o&apos;chirilgan
-                      </Badge>
-                    ) : null}
-                  </span>
-                }
-              />
-            ) : null}
-            {senderName ? <Row label="Guruhda yozgan" value={senderName} /> : null}
-            {senderUsername ? (
-              <Row
-                label="Telegram"
-                value={
-                  <a
-                    href={`https://t.me/${senderUsername}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-primary hover:underline"
-                  >
-                    @{senderUsername}
-                  </a>
-                }
-              />
-            ) : null}
-            {senderPhone ? (
-              <Row
-                label="Muallif telefoni"
-                value={
-                  <a
-                    href={`tel:${senderPhone}`}
-                    className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-300"
-                  >
-                    <Phone className="size-3.5" />
-                    {senderPhone}
-                  </a>
-                }
-              />
-            ) : null}
-
-            {data.signal ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <Badge className={SIGNAL_KIND[data.signal.kind].className}>
-                      {SIGNAL_KIND[data.signal.kind].label}
-                    </Badge>
-                    <Badge className={SIGNAL_SEVERITY[data.signal.severity].className}>
-                      AI bahosi: {SIGNAL_SEVERITY[data.signal.severity].label}
-                    </Badge>
-                  </div>
-                ) : null}
-
-                {messageLink ? (
-                  <Button variant="outline" size="sm" asChild className="mt-1">
-                    <a href={messageLink} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="size-3.5" />
-                      Telegramdagi xabarni ochish
-                    </a>
-                  </Button>
-                ) : null}
-              </CardContent>
-            </Card>
-          ) : null}
-
           {/* ── Birgalikdagi mas'ul tashkilotlar ──────────── */}
           {data.source === "signal" &&
-          ((data.siblingIssues?.length ?? 0) > 1 ||
-            (data.openSiblingSignals?.length ?? 0) > 0) ? (
-            (() => {
-              const sibIssues = data.siblingIssues ?? [];
-              const openSigs = data.openSiblingSignals ?? [];
-              const replySentAt =
-                data.groupReplySentAt ??
-                sibIssues.find((s) => s.groupReplySentAt)?.groupReplySentAt ??
-                null;
-              const hasResolved =
-                data.status === "resolved" ||
-                sibIssues.some((s) => s.status === "resolved");
-              const canForceSend =
-                !replySentAt &&
-                hasResolved &&
-                user?.role !== "viewer" &&
-                can("issues.resolve");
+          ((data.siblingIssues?.length ?? 0) > 1 || (data.openSiblingSignals?.length ?? 0) > 0)
+            ? (() => {
+                const sibIssues = data.siblingIssues ?? [];
+                const openSigs = data.openSiblingSignals ?? [];
+                const replySentAt =
+                  data.groupReplySentAt ??
+                  sibIssues.find((s) => s.groupReplySentAt)?.groupReplySentAt ??
+                  null;
+                const hasResolved =
+                  data.status === "resolved" || sibIssues.some((s) => s.status === "resolved");
+                const canForceSend =
+                  !replySentAt && hasResolved && user?.role !== "viewer" && can("issues.resolve");
 
-              return (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <CardTitle className="flex items-center gap-2 text-sm">
-                        <Layers className="size-4 text-primary" />
-                        Birgalikdagi mas&apos;ul tashkilotlar
-                      </CardTitle>
-                      {replySentAt ? (
-                        <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-                          Guruhga umumiy javob yuborilgan · {formatDateTimeUz(replySentAt)}
-                        </Badge>
-                      ) : null}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="space-y-2">
-                      {sibIssues.map((sib) => {
-                        const isCurrent = sib.id === data.id;
-                        const statusBadge =
-                          sib.status === "resolved"
-                            ? {
-                                label: "Hal qilindi",
-                                cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200",
-                              }
-                            : sib.status === "rejected"
-                              ? {
-                                  label: "Rad etildi",
-                                  cls: "bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300",
-                                }
-                              : {
-                                  label: "Aktiv",
-                                  cls: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200",
-                                };
-                        return (
-                          <div
-                            key={sib.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-secondary/30 px-3 py-2 text-sm"
-                          >
-                            <div className="min-w-0">
-                              <Link
-                                href={`/issues/${sib.id}`}
-                                className="font-medium text-foreground hover:text-primary hover:underline"
-                              >
-                                {sib.organizationName || sib.categoryName}
-                              </Link>
-                              <p className="text-xs text-muted-foreground">
-                                {sib.categoryName} · {sib.publicNo}
-                                {isCurrent ? " (joriy)" : ""}
-                              </p>
-                            </div>
-                            <Badge className={statusBadge.cls}>
-                              {statusBadge.label}
-                            </Badge>
-                          </div>
-                        );
-                      })}
-
-                      {openSigs.map((sig) => (
-                        <div
-                          key={sig.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-amber-400/60 bg-amber-50/40 px-3 py-2 text-sm dark:bg-amber-950/20"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-medium">
-                              {sig.categoryName ?? "Yo'nalish aniqlanmagan"}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              Hali murojaatga aylantirilmagan signal
-                            </p>
-                          </div>
-                          <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
-                            Signal ochiq
+                return (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <CardTitle className="flex items-center gap-2 text-sm">
+                          <Layers className="size-4 text-primary" />
+                          Birgalikdagi mas&apos;ul tashkilotlar
+                        </CardTitle>
+                        {replySentAt ? (
+                          <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                            Guruhga umumiy javob yuborilgan · {formatDateTimeUz(replySentAt)}
                           </Badge>
-                        </div>
-                      ))}
-                    </div>
-
-                    {!replySentAt && hasResolved ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
-                        <p className="leading-relaxed">
-                          Javob saqlandi — boshqa mas&apos;ul tashkilot(lar) javobi
-                          kutilmoqda. Barchasi yopilgach guruhga yagona umumiy javob
-                          yuboriladi.
-                        </p>
-                        {canForceSend ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="shrink-0"
-                            disabled={sendGroupReply.isPending}
-                            onClick={() => setConfirmGroupReply(true)}
-                          >
-                            Hozir yuborish
-                          </Button>
                         ) : null}
                       </div>
-                    ) : null}
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="space-y-2">
+                        {sibIssues.map((sib) => {
+                          const isCurrent = sib.id === data.id;
+                          const statusBadge =
+                            sib.status === "resolved"
+                              ? {
+                                  label: "Hal qilindi",
+                                  cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200",
+                                }
+                              : sib.status === "rejected"
+                                ? {
+                                    label: "Rad etildi",
+                                    cls: "bg-stone-100 text-stone-700 dark:bg-zinc-800 dark:text-zinc-300",
+                                  }
+                                : {
+                                    label: "Aktiv",
+                                    cls: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200",
+                                  };
+                          return (
+                            <div
+                              key={sib.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-secondary/30 px-3 py-2 text-sm"
+                            >
+                              <div className="min-w-0">
+                                <Link
+                                  href={`/issues/${sib.id}`}
+                                  className="font-medium text-foreground hover:text-primary hover:underline"
+                                >
+                                  {sib.organizationName || sib.categoryName}
+                                </Link>
+                                <p className="text-xs text-muted-foreground">
+                                  {sib.categoryName} · {sib.publicNo}
+                                  {isCurrent ? " (joriy)" : ""}
+                                </p>
+                              </div>
+                              <Badge className={statusBadge.cls}>{statusBadge.label}</Badge>
+                            </div>
+                          );
+                        })}
 
-                    <Dialog
-                      open={confirmGroupReply}
-                      onOpenChange={(open) => {
-                        if (!open && !sendGroupReply.isPending) {
-                          setConfirmGroupReply(false);
-                        }
-                      }}
-                    >
-                      <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                          <DialogTitle>Guruhga umumiy javobni hozir yuborish</DialogTitle>
-                          <DialogDescription>
-                            Boshqa mas&apos;ul tashkilotlar hali yakunlamagan bo&apos;lsa ham,
-                            tayyor javoblar asosida Telegram guruhiga umumiy javob
-                            yuborilsinmi?
-                          </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter>
+                        {openSigs.map((sig) => (
+                          <div
+                            key={sig.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-amber-400/60 bg-amber-50/40 px-3 py-2 text-sm dark:bg-amber-950/20"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium">{sig.categoryName ?? "Yo'nalish aniqlanmagan"}</p>
+                              <p className="text-xs text-muted-foreground">
+                                Hali murojaatga aylantirilmagan signal
+                              </p>
+                            </div>
+                            <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+                              Signal ochiq
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+
+                      {!replySentAt && hasResolved ? (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+                          <p className="leading-relaxed">
+                            Javob saqlandi — boshqa mas&apos;ul tashkilot(lar) javobi kutilmoqda. Barchasi
+                            yopilgach guruhga yagona umumiy javob yuboriladi.
+                          </p>
+                          {canForceSend ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="shrink-0"
+                              disabled={sendGroupReply.isPending}
+                              onClick={() => setConfirmGroupReply(true)}
+                            >
+                              Hozir yuborish
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      <Dialog
+                        open={confirmGroupReply}
+                        onOpenChange={(open) => {
+                          if (!open && !sendGroupReply.isPending) {
+                            setConfirmGroupReply(false);
+                          }
+                        }}
+                      >
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle>Guruhga umumiy javobni hozir yuborish</DialogTitle>
+                            <DialogDescription>
+                              Boshqa mas&apos;ul tashkilotlar hali yakunlamagan bo&apos;lsa ham, tayyor
+                              javoblar asosida Telegram guruhiga umumiy javob yuborilsinmi?
+                            </DialogDescription>
+                          </DialogHeader>
+                          <DialogFooter>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={sendGroupReply.isPending}
+                              onClick={() => setConfirmGroupReply(false)}
+                            >
+                              Bekor qilish
+                            </Button>
+                            <Button
+                              type="button"
+                              disabled={sendGroupReply.isPending}
+                              onClick={() => {
+                                sendGroupReply.mutate(data.id, {
+                                  onSuccess: () => setConfirmGroupReply(false),
+                                });
+                              }}
+                            >
+                              {sendGroupReply.isPending ? "Yuborilmoqda..." : "Hozir yuborish"}
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                    </CardContent>
+                  </Card>
+                );
+              })()
+            : null}
+        </div>
+
+        <aside className="min-w-0 space-y-4">
+          {(!groupComment || (!data.mahalla && canAssign && !data.operatorTask)) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Ma&apos;lumot</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <Row
+                  label="Hudud"
+                  value={
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <span>
+                        {data.mahalla
+                          ? `${data.mahalla.name}, ${data.mahalla.district.name}`
+                          : "Belgilanmagan"}
+                      </span>
+                      {canAssign && !data.operatorTask && data.mahalla && !editingTerritory ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-xs"
+                          onClick={() => {
+                            setTerritoryDistrictId(data.mahalla?.district.id ?? "");
+                            setTerritoryMahallaId(data.mahalla?.id ?? "");
+                            setAutoAssignTerritory(!data.assignee);
+                            setEditingTerritory(true);
+                          }}
+                        >
+                          <Pencil className="size-3" />
+                          Tahrirlash
+                        </Button>
+                      ) : null}
+                    </div>
+                  }
+                />
+
+                {isTerritoryPickerOpen ? (
+                  <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                    <p className="text-xs font-medium text-muted-foreground">Hududni biriktirish</p>
+                    <div className="space-y-2">
+                      <Select
+                        value={effectiveDistrictId}
+                        onValueChange={(value) => {
+                          setTerritoryDistrictId(value);
+                          setTerritoryMahallaId("");
+                        }}
+                      >
+                        <SelectTrigger className="h-8 w-full text-xs">
+                          <SelectValue placeholder="Tuman tanlang" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {visibleDistricts.map((district) => (
+                            <SelectItem key={district.id} value={district.id}>
+                              {district.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <Select
+                        value={territoryMahallaId}
+                        onValueChange={setTerritoryMahallaId}
+                        disabled={!effectiveDistrictId}
+                      >
+                        <SelectTrigger className="h-8 w-full text-xs">
+                          <SelectValue
+                            placeholder={effectiveDistrictId ? "MFY tanlang" : "Avval tumanni tanlang"}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(mahallas.data ?? []).map((mahalla) => (
+                            <SelectItem key={mahalla.id} value={mahalla.id}>
+                              {mahalla.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={autoAssignTerritory}
+                          onChange={(event) => setAutoAssignTerritory(event.target.checked)}
+                          className="size-3.5 rounded border-input accent-primary"
+                        />
+                        <span>Ijrochini avtomatik biriktirish</span>
+                      </label>
+
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-8 flex-1 text-xs"
+                          disabled={!territoryMahallaId || updateTerritory.isPending}
+                          onClick={() =>
+                            updateTerritory.mutate(
+                              {
+                                id: data.id,
+                                mahallaId: territoryMahallaId,
+                                autoAssign: autoAssignTerritory,
+                              },
+                              { onSuccess: () => setEditingTerritory(false) },
+                            )
+                          }
+                        >
+                          {updateTerritory.isPending ? <Spinner /> : "Saqlash"}
+                        </Button>
+                        {editingTerritory ? (
                           <Button
                             type="button"
                             variant="outline"
-                            disabled={sendGroupReply.isPending}
-                            onClick={() => setConfirmGroupReply(false)}
+                            size="sm"
+                            className="h-8 text-xs"
+                            onClick={() => setEditingTerritory(false)}
                           >
                             Bekor qilish
                           </Button>
-                          <Button
-                            type="button"
-                            disabled={sendGroupReply.isPending}
-                            onClick={() => {
-                              sendGroupReply.mutate(data.id, {
-                                onSuccess: () => setConfirmGroupReply(false),
-                              });
-                            }}
-                          >
-                            {sendGroupReply.isPending ? "Yuborilmoqda..." : "Hozir yuborish"}
-                          </Button>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
-                  </CardContent>
-                </Card>
-              );
-            })()
-          ) : null}
-
-          {/* ── Yopilgan javob ─────────────────────────────── */}
-          {data.resolution ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">
-                  {data.status === "rejected" ? "Rad etish sababi" : "Javob"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                  {data.resolution}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {data.reviewer
-                    ? `${data.reviewer.firstName} ${data.reviewer.lastName} · `
-                    : ""}
-                  {formatDateTimeUz(data.reviewedAt)}
-                </p>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {/* ── Izohlar ─────────────────────────────────────── */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">
-                Izohlar {data.comments.length > 0 ? `(${data.comments.length})` : ""}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {data.comments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Hali izoh yo&apos;q.</p>
-              ) : (
-                <div className="space-y-3">
-                  {data.comments.map((comment) => (
-                    <div id={"comment-"+comment.id} key={comment.id} className="scroll-mt-20 space-y-1 border-l-2 pl-3 target:border-primary target:bg-primary/10">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          {/* ⚠️ FUQARO QO'SHIMCHASI bo'lsa `user` null. */}
-                          {comment.replyToId ? "Murojaatchi" : comment.citizen
-                            ? `${comment.citizen.firstName} ${comment.citizen.lastName ?? ""} (fuqaro)`.trim()
-                            : comment.user
-                              ? `${comment.user.firstName} ${comment.user.lastName}`
-                              : "—"}
-                        </span>
-                        <span>{formatDateTimeUz(comment.createdAt)}</span>
-
-                        {/*
-                          ⚠️ OMMAVIY IZOH AJRATIB KO'RSATILADI: u
-                          botdagi muallifga KETGAN va bu
-                          qaytarilmaydi (izoh append-only).
-                        */}
-                        {comment.replyToId ? <Badge>{comment.delivery==="privateReply"?"Bot orqali javob":"Guruhdagi javob"}</Badge> :
-                        comment.isPublic ? (
-                          <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
-                            {comment.delivery==="failed"?"Telegramga yetkazilmadi":comment.delivery==="group"?"Guruhga yuborildi":comment.delivery==="bot"?"Botga yuborildi":"Ochiq izoh"}
-                          </Badge>
-                        ) : (
-                          <Badge className="gap-1 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                            <Lock className="size-2.5" />
-                            Ichki
-                          </Badge>
-                        )}
+                        ) : null}
                       </div>
-
-                      {comment.replyToId && <blockquote className="line-clamp-3 whitespace-pre-wrap rounded-md bg-muted p-2 text-xs">{data.comments.find(c=>c.id===comment.replyToId)?.body}</blockquote>}
-                      <p className="whitespace-pre-wrap break-words text-sm">{comment.body}</p>
                     </div>
-                  ))}
-                </div>
-              )}
-
-              {can("issues.comment") ? (
-                <div className="space-y-2 border-t pt-4">
-                  <Textarea
-                    aria-label="Izoh"
-                    placeholder="Izoh yoki aniqlashtiruvchi savol yozing…"
-                    value={commentBody}
-                    onChange={(event) => setCommentBody(event.target.value)}
-                    disabled={addComment.isPending}
-                    maxLength={4000}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {commentOnHold
-                      ? "Operator qarorigacha faqat ichki izoh saqlash mumkin."
-                      : commentText.length > 3500
-                        ? "Yuborish uchun izohni 3500 belgigacha qisqartiring."
-                        : groupComment
-                          ? "Guruhga yuborilgan izoh barcha a’zolarga ko‘rinadi."
-                          : "Yuborilgan izoh murojaatchiga ko‘rinadi."}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={commentDisabled}
-                      onClick={() => saveComment(false)}
-                    >
-                      {addComment.isPending && !addComment.variables?.isPublic ? (
-                        <Spinner />
-                      ) : (
-                        <Lock className="size-3.5" />
-                      )}
-                      Ichki izoh saqlash
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={commentDisabled || commentOnHold || commentText.length > 3500}
-                      onClick={() => saveComment(true)}
-                    >
-                      {addComment.isPending && addComment.variables?.isPublic ? (
-                        <Spinner />
-                      ) : (
-                        <Send className="size-3.5" />
-                      )}
-                      {groupComment ? "Guruhga yuborish" : "Murojaatchiga yuborish"}
-                    </Button>
                   </div>
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
-        </div>
+                ) : null}
 
-        {/* ── Yon ustun ──────────────────────────────────────── */}
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Ma&apos;lumot</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-            <Row
-              label="Hudud"
-              value={
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  <span>
-                    {data.mahalla
-                      ? `${data.mahalla.name}, ${data.mahalla.district.name}`
-                      : "Belgilanmagan"}
-                  </span>
-                  {canAssign && !data.operatorTask && data.mahalla && !editingTerritory ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 px-2 text-xs"
-                      onClick={() => {
-                        setTerritoryDistrictId(data.mahalla?.district.id ?? "");
-                        setTerritoryMahallaId(data.mahalla?.id ?? "");
-                        setAutoAssignTerritory(!data.assignee);
-                        setEditingTerritory(true);
-                      }}
-                    >
-                      <Pencil className="size-3" />
-                      Tahrirlash
-                    </Button>
-                  ) : null}
-                </div>
-              }
-            />
-
-            {isTerritoryPickerOpen ? (
-              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Hududni biriktirish
-                </p>
-                <div className="space-y-2">
-                  <Select
-                    value={effectiveDistrictId}
-                    onValueChange={(value) => {
-                      setTerritoryDistrictId(value);
-                      setTerritoryMahallaId("");
-                    }}
-                  >
-                    <SelectTrigger className="h-8 w-full text-xs">
-                      <SelectValue placeholder="Tuman tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {visibleDistricts.map((district) => (
-                        <SelectItem key={district.id} value={district.id}>
-                          {district.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Select
-                    value={territoryMahallaId}
-                    onValueChange={setTerritoryMahallaId}
-                    disabled={!effectiveDistrictId}
-                  >
-                    <SelectTrigger className="h-8 w-full text-xs">
-                      <SelectValue
-                        placeholder={
-                          effectiveDistrictId ? "MFY tanlang" : "Avval tumanni tanlang"
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(mahallas.data ?? []).map((mahalla) => (
-                        <SelectItem key={mahalla.id} value={mahalla.id}>
-                          {mahalla.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      checked={autoAssignTerritory}
-                      onChange={(event) => setAutoAssignTerritory(event.target.checked)}
-                      className="size-3.5 rounded border-input accent-primary"
-                    />
-                    <span>Ijrochini avtomatik biriktirish</span>
-                  </label>
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-8 flex-1 text-xs"
-                      disabled={!territoryMahallaId || updateTerritory.isPending}
-                      onClick={() =>
-                        updateTerritory.mutate(
-                          {
-                            id: data.id,
-                            mahallaId: territoryMahallaId,
-                            autoAssign: autoAssignTerritory,
-                          },
-                          { onSuccess: () => setEditingTerritory(false) },
-                        )
-                      }
-                    >
-                      {updateTerritory.isPending ? <Spinner /> : "Saqlash"}
-                    </Button>
-                    {editingTerritory ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-xs"
-                        onClick={() => setEditingTerritory(false)}
-                      >
-                        Bekor qilish
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-              {/* ⚠️ RAIS MA'LUMOTI: muammo bo'yicha kim bilan
+                {!groupComment && (
+                  <>
+                    {/* ⚠️ RAIS MA'LUMOTI: muammo bo'yicha kim bilan
                   gaplashish kerakligi darhol ko'rinishi uchun. */}
-              {data.mahalla?.chairmanName ? (
-                <Row
-                  label="MFY raisi"
-                  value={`${data.mahalla.chairmanName}${
-                    data.mahalla.chairmanPhone ? ` · ${data.mahalla.chairmanPhone}` : ""
-                  }`}
-                />
-              ) : null}
+                    {data.mahalla?.chairmanName ? (
+                      <Row
+                        label="MFY raisi"
+                        value={`${data.mahalla.chairmanName}${
+                          data.mahalla.chairmanPhone ? ` · ${data.mahalla.chairmanPhone}` : ""
+                        }`}
+                      />
+                    ) : null}
 
-              {/*
+                    {/*
                 ── YUBORGAN ──────────────────────────────────
 
                 ⚠️ FUQARO ISMI — HAVOLA, oddiy matn emas: operator
@@ -1397,26 +1412,26 @@ export default function IssueDetailPage() {
                 sahifasi yo'q va bo'lishi ham shart emas — u
                 "Adminlar" ro'yxatida.
               */}
-              <Row
-                label={data.source === "signal" ? "Biriktirgan" : "Yuborgan"}
-                value={
-                  // ⚠️ MOBIL MUROJAATDA MUALLIF — FUQARO (`author` null).
-                  data.citizen ? (
-                    <Link
-                      href={`/citizens/${data.citizen.id}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {`${data.citizen.firstName} ${data.citizen.lastName ?? ""}`.trim()}
-                    </Link>
-                  ) : data.author ? (
-                    `${data.author.firstName} ${data.author.lastName}`
-                  ) : (
-                    "—"
-                  )
-                }
-              />
+                    <Row
+                      label="Yuborgan"
+                      value={
+                        // ⚠️ MOBIL MUROJAATDA MUALLIF — FUQARO (`author` null).
+                        data.citizen ? (
+                          <Link
+                            href={`/citizens/${data.citizen.id}`}
+                            className="font-medium text-primary hover:underline"
+                          >
+                            {`${data.citizen.firstName} ${data.citizen.lastName ?? ""}`.trim()}
+                          </Link>
+                        ) : data.author ? (
+                          `${data.author.firstName} ${data.author.lastName}`
+                        ) : (
+                          "—"
+                        )
+                      }
+                    />
 
-              {/*
+                    {/*
                 ⚠️ TELEFON SHU YERDA, "Ilova ma'lumotlari" KARTASIDA
                 EMAS: u karta FAQAT `source === "mobile"` da
                 ko'rinadi, ya'ni botdan kelgan murojaatda raqam
@@ -1428,23 +1443,23 @@ export default function IssueDetailPage() {
                 kompyuterda ochiladi va bir bosishda qo'ng'iroq
                 qilish operatorning ishini tezlashtiradi.
               */}
-              {data.citizen?.phone ? (
-                <Row
-                  label="Telefon"
-                  value={
-                    <a
-                      href={`tel:${data.citizen.phone}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {data.citizen.phone}
-                    </a>
-                  }
-                />
-              ) : data.citizen ? (
-                <Row label="Telefon" value="Ko'rsatilmagan" />
-              ) : null}
+                    {data.citizen?.phone ? (
+                      <Row
+                        label="Telefon"
+                        value={
+                          <a
+                            href={`tel:${data.citizen.phone}`}
+                            className="font-medium text-primary hover:underline"
+                          >
+                            {data.citizen.phone}
+                          </a>
+                        }
+                      />
+                    ) : data.citizen ? (
+                      <Row label="Telefon" value="Ko'rsatilmagan" />
+                    ) : null}
 
-              {/*
+                    {/*
                 ── MUDDAT VA UNING MANBASI ──────────────────────
 
                 ⚠️ SANA YOLG'IZ TURGANDA U "TIZIM O'YLAB TOPGAN" dek
@@ -1453,47 +1468,45 @@ export default function IssueDetailPage() {
                 yozilmasdi — va kech qolganda ham sababini hech kim
                 izlamasdi.
               */}
-              {data.dueAt ? (
-                <Row
-                  label="Muddat"
-                  value={
-                    <span>
-                      {formatDateUz(data.dueAt)}
-                      {data.dueSource ? (
-                        <span className="block text-xs font-normal text-muted-foreground">
-                          {DUE_SOURCE_LABELS[data.dueSource] ?? data.dueSource}
-                        </span>
-                      ) : null}
-                    </span>
-                  }
-                />
-              ) : null}
-            </CardContent>
-          </Card>
-
+                    {data.dueAt ? (
+                      <Row
+                        label="Muddat"
+                        value={
+                          <span>
+                            {formatDateUz(data.dueAt)}
+                            {data.dueSource ? (
+                              <span className="block text-xs font-normal text-muted-foreground">
+                                {DUE_SOURCE_LABELS[data.dueSource] ?? data.dueSource}
+                              </span>
+                            ) : null}
+                          </span>
+                        }
+                      />
+                    ) : null}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
           {/* ── Ijrochi ──────────────────────────────────────── */}
           {can("issues.assign") && !data.operatorTask && !isClosed ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">Ijrochi</CardTitle>
-              </CardHeader>
+            <details className="group rounded-2xl border bg-card shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-semibold">
+                <Settings2 className="size-4 text-primary" />
+                Ijrochi va yo‘nalish
+                <ChevronDown className="ml-auto size-4 group-open:rotate-180" />
+              </summary>
               <CardContent className="space-y-3">
                 {(() => {
                   const opts: SearchableOption[] = [];
-                  if (
-                    data.assignee &&
-                    !activeUsers.some((u) => u.id === data.assignee?.id)
-                  ) {
+                  if (data.assignee && !activeUsers.some((u) => u.id === data.assignee?.id)) {
                     opts.push({
                       value: data.assignee.id,
                       label: `${data.assignee.firstName} ${data.assignee.lastName}`,
                     });
                   }
                   for (const u of activeUsers) {
-                    const hint = [
-                      u.district?.name,
-                      u.username ? `@${u.username}` : null,
-                    ]
+                    const hint = [u.district?.name, u.username ? `@${u.username}` : null]
                       .filter(Boolean)
                       .join(" · ");
                     opts.push({
@@ -1533,11 +1546,8 @@ export default function IssueDetailPage() {
                         <SelectValue placeholder="Yo'nalish tanlang" />
                       </SelectTrigger>
                       <SelectContent>
-                        {data.category &&
-                        !(categories.data ?? []).some((c) => c.id === data.category.id) ? (
-                          <SelectItem value={data.category.id}>
-                            {data.category.name}
-                          </SelectItem>
+                        {data.category && !(categories.data ?? []).some((c) => c.id === data.category.id) ? (
+                          <SelectItem value={data.category.id}>{data.category.name}</SelectItem>
                         ) : null}
                         {(categories.data ?? []).map((c) => (
                           <SelectItem key={c.id} value={c.id}>
@@ -1583,40 +1593,35 @@ export default function IssueDetailPage() {
                   </div>
                 ) : null}
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="due">Muddat</Label>
-                  <Input
-                    id="due"
-                    type="date"
-                    defaultValue={toInputDate(data.dueAt)}
-                    onChange={(event) =>
-                      assign.mutate({
-                        id: data.id,
-                        assigneeId: data.assignee?.id ?? null,
-                        // ⚠️ BO'SH QIYMAT `null` SIFATIDA ketadi:
-                        // `""` serverda `@IsISO8601` da yiqilardi.
-                        dueAt: event.target.value
-                          ? new Date(event.target.value).toISOString()
-                          : null,
-                      })
-                    }
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Muddat — mo&apos;ljal. Tizim u o&apos;tganda avtomatik hech narsa
-                    qilmaydi.
-                    {data.dueSource ? (
-                      <>
-                        {" "}
-                        Hozirgi qiymat:{" "}
-                        <strong>
-                          {DUE_SOURCE_LABELS[data.dueSource] ?? data.dueSource}
-                        </strong>
-                        .
-                      </>
-                    ) : null}
-                  </p>
+                {!groupComment && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="due">Muddat</Label>
+                    <Input
+                      id="due"
+                      type="date"
+                      defaultValue={toInputDate(data.dueAt)}
+                      onChange={(event) =>
+                        assign.mutate({
+                          id: data.id,
+                          assigneeId: data.assignee?.id ?? null,
+                          // ⚠️ BO'SH QIYMAT `null` SIFATIDA ketadi:
+                          // `""` serverda `@IsISO8601` da yiqilardi.
+                          dueAt: event.target.value ? new Date(event.target.value).toISOString() : null,
+                        })
+                      }
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Muddat — mo&apos;ljal. Tizim u o&apos;tganda avtomatik hech narsa qilmaydi.
+                      {data.dueSource ? (
+                        <>
+                          {" "}
+                          Hozirgi qiymat:{" "}
+                          <strong>{DUE_SOURCE_LABELS[data.dueSource] ?? data.dueSource}</strong>.
+                        </>
+                      ) : null}
+                    </p>
 
-                  {/*
+                    {/*
                     ── AI TAVSIYASI ────────────────────────────
 
                     ⚠️ TUGMA, AVTOMATIK QO'LLASH EMAS. Matnni FUQARO
@@ -1629,128 +1634,144 @@ export default function IssueDetailPage() {
                     KO'RSATILADI: uzaytirish tavsiyasi xodimga
                     "kechiksa ham bo'ladi" degan signal berardi.
                   */}
-                  {ai?.urgency && aiDueAt && aiDueDiffers ? (
-                    <div className="rounded-lg border border-dashed p-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                        <span className="text-muted-foreground">AI tahlili:</span>
-                        <Badge
-                          className={
-                            URGENCY_LABELS[ai.urgency]?.className ??
-                            "bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
+                    {ai?.urgency && aiDueAt && aiDueDiffers ? (
+                      <div className="rounded-lg border border-dashed p-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="text-muted-foreground">AI tahlili:</span>
+                          <Badge
+                            className={
+                              URGENCY_LABELS[ai.urgency]?.className ??
+                              "bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
+                            }
+                          >
+                            {URGENCY_LABELS[ai.urgency]?.label ?? ai.urgency}
+                          </Badge>
+                          <span className="text-muted-foreground">— {ai.dueHours} soat</span>
+                        </div>
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="mt-2 w-full"
+                          disabled={assign.isPending}
+                          onClick={() =>
+                            assign.mutate({
+                              id: data.id,
+                              assigneeId: data.assignee?.id ?? null,
+                              dueAt: aiDueAt.toISOString(),
+                            })
                           }
                         >
-                          {URGENCY_LABELS[ai.urgency]?.label ?? ai.urgency}
-                        </Badge>
-                        <span className="text-muted-foreground">
-                          — {ai.dueHours} soat
-                        </span>
+                          {formatDateUz(aiDueAt.toISOString())} ga qo&apos;yish
+                        </Button>
                       </div>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="mt-2 w-full"
-                        disabled={assign.isPending}
-                        onClick={() =>
-                          assign.mutate({
-                            id: data.id,
-                            assigneeId: data.assignee?.id ?? null,
-                            dueAt: aiDueAt.toISOString(),
-                          })
-                        }
-                      >
-                        {formatDateUz(aiDueAt.toISOString())} ga qo&apos;yish
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {/* ── Yopish ───────────────────────────────────────── */}
-          {can("issues.resolve") && !data.operatorTask && !data.replyDraft && (!isViewer || user?.assignedCategoryIds?.includes(data.category.id) || data.assignee?.id === user?.id) ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">
-                  {isClosed ? "Qayta ochish" : "Yopish"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {isClosed ? (
-                  <>
-                    <p className="text-xs text-muted-foreground">
-                      Qayta ochilganda javob matni tozalanadi — tarix izohlarda
-                      qoladi.
-                    </p>
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => reopen.mutate(data.id)}
-                      disabled={reopen.isPending}
-                    >
-                      {reopen.isPending ? <Spinner /> : <RotateCcw className="size-4" />}
-                      Qayta ochish
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Textarea
-                      placeholder="Javob matni..."
-                      value={resolution}
-                      onChange={(event) => setResolution(event.target.value)}
-                      maxLength={4000}
-                    />
-
-                    {/*
-                      ⚠️ OQIBAT AYTILADI: bu matn botdagi muallifga
-                      KETADI. Aks holda operator ichki eslatma
-                      yozib qo'yardi va u aholiga ketardi.
-                    */}
-                <p className="text-xs text-muted-foreground">
-                  {data.source === "bot"
-                    ? "Bu matn murojaat yuborgan xodimga Telegramda yetib boradi."
-                    : data.source === "signal"
-                      ? "«Hal qilindi» bosilganda javob guruhdagi muallif xabariga reply qilib yuboriladi («Rad etish» va oddiy izohlar guruhga yuborilmaydi)."
-                      : "Bu matn tizimda saqlanadi."}{" "}
-                  {data.source === "signal" ? "Mazmuni aniq javob tahrirlanib yuboriladi. Tushunarsiz, mavzuga aloqasiz yoki maxfiy ma’lumotli javobni operator tekshiradi." : "Kamida 10 belgi."}
-                </p>
-
-                    <div className="grid gap-2">
-                      <Button
-                        className="w-full"
-                        disabled={resolution.trim().length < (data.source === "signal" ? 1 : 10) || resolve.isPending}
-                        onClick={() =>
-                          resolve.mutate(
-                            { id: data.id, resolution: resolution.trim() },
-                            { onSuccess: () => setResolution("") },
-                          )
-                        }
-                      >
-                        {resolve.isPending ? (
-                          <Spinner />
-                        ) : (
-                          <CheckCircle2 className="size-4" />
-                        )}
-                        Hal qilindi
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        disabled={Boolean(data.rejectPending) || resolve.isPending}
-                        onClick={() => setRejectModalOpen(true)}
-                      >
-                        <XCircle className="size-4" />
-                        {data.rejectPending ? "Tasdiqlash kutilmoqda" : "Rad etish"}
-                      </Button>
-                    </div>
-                  </>
+                    ) : null}
+                  </div>
                 )}
               </CardContent>
-            </Card>
+            </details>
           ) : null}
-        </div>
+          {/* ── Manba (signaldan kelgan bo'lsa) ─────────────── */}
+          {data.signal || groupTitle ? (
+            <details className="group rounded-2xl border bg-card shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-semibold">
+                <Send className="size-4 text-primary" />
+                Telegram ma’lumotlari <ChevronDown className="ml-auto size-4 group-open:rotate-180" />
+              </summary>
+              <CardContent className="space-y-2 text-sm">
+                {/*
+                  ⚠️ BU QISM NIMA UCHUN BOR: signaldan kelgan
+                  murojaatda MUALLIF — biriktirgan xodim, haqiqiy
+                  gap egasi esa guruhdagi aholi. Bu ajratish
+                  ko'rsatilmasa, javob noto'g'ri odamga yo'llanardi.
+                */}
+                {data.source === "signal" && sentAt ? (
+                  <Row label="Guruhda yozilgan" value={formatDateTimeUz(sentAt)} />
+                ) : null}
+                {data.source === "signal" ? (
+                  <Row label="Murojaatga aylantirilgan" value={formatDateTimeUz(data.createdAt)} />
+                ) : null}
+                {groupTitle ? (
+                  <Row
+                    label="Guruh"
+                    value={
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        <span>{groupTitle}</span>
+                        {isPrivateGroup ? (
+                          <Badge
+                            className="gap-1 border border-border bg-muted/40 text-[11px] font-normal text-muted-foreground"
+                            title="t.me/c havolalari faqat shu yopiq guruh a'zolari uchun ochiladi; asl xabar matni saqlangan"
+                          >
+                            <Lock className="size-3" />
+                            Yopiq guruh
+                          </Badge>
+                        ) : null}
+                        {deletedInGroup ? (
+                          <Badge
+                            className="gap-1 border border-amber-500/30 bg-amber-500/10 text-[11px] font-normal text-amber-700 dark:text-amber-400"
+                            title="Asl xabar Telegram guruhidan o'chirilgan; saqlangan matn shu yerda ko'rinadi"
+                          >
+                            Xabar guruhdan o&apos;chirilgan
+                          </Badge>
+                        ) : null}
+                      </span>
+                    }
+                  />
+                ) : null}
+                {senderName ? <Row label="Guruhda yozgan" value={senderName} /> : null}
+                {senderUsername ? (
+                  <Row
+                    label="Telegram"
+                    value={
+                      <a
+                        href={`https://t.me/${senderUsername}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-primary hover:underline"
+                      >
+                        @{senderUsername}
+                      </a>
+                    }
+                  />
+                ) : null}
+                {senderPhone ? (
+                  <Row
+                    label="Muallif telefoni"
+                    value={
+                      <a
+                        href={`tel:${senderPhone}`}
+                        className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+                      >
+                        <Phone className="size-3.5" />
+                        {senderPhone}
+                      </a>
+                    }
+                  />
+                ) : null}
+
+                {data.signal ? (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Badge className={SIGNAL_KIND[data.signal.kind].className}>
+                      {SIGNAL_KIND[data.signal.kind].label}
+                    </Badge>
+                    <Badge className={SIGNAL_SEVERITY[data.signal.severity].className}>
+                      AI bahosi: {SIGNAL_SEVERITY[data.signal.severity].label}
+                    </Badge>
+                  </div>
+                ) : null}
+
+                {messageLink ? (
+                  <Button variant="outline" size="sm" asChild className="mt-1">
+                    <a href={messageLink} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="size-3.5" />
+                      Telegramdagi xabarni ochish
+                    </a>
+                  </Button>
+                ) : null}
+              </CardContent>
+            </details>
+          ) : null}
+        </aside>
       </div>
 
       <ReasonDialog
@@ -1787,11 +1808,28 @@ export default function IssueDetailPage() {
         }
       />
 
-      <ReasonDialog open={returnDraft} onClose={()=>setReturnDraft(false)}
-        title="Javobni tuzatishga qaytarish" description="Izoh ijrochiga yuboriladi."
-        label="Izoh" placeholder="Nimani tuzatish kerak?" minLength={5} submitLabel="Qaytarish"
+      <ReasonDialog
+        open={returnDraft}
+        onClose={() => setReturnDraft(false)}
+        title="Javobni tuzatishga qaytarish"
+        description="Izoh ijrochiga yuboriladi."
+        label="Izoh"
+        placeholder="Nimani tuzatish kerak?"
+        minLength={5}
+        submitLabel="Qaytarish"
         isSubmitting={returnReply.isPending}
-        onSubmit={note=>returnReply.mutate({id:data.id,note},{onSuccess:()=>{setReturnDraft(false);setEditedDraft(null);}})} />
+        onSubmit={(note) =>
+          returnReply.mutate(
+            { id: data.id, note },
+            {
+              onSuccess: () => {
+                setReturnDraft(false);
+                setEditedDraft(null);
+              },
+            },
+          )
+        }
+      />
       <ReasonDialog
         open={returnModalOpen}
         onClose={() => setReturnModalOpen(false)}
@@ -1804,10 +1842,7 @@ export default function IssueDetailPage() {
         submitLabel="Ishga qaytarish"
         isSubmitting={returnReject.isPending}
         onSubmit={(note) =>
-          returnReject.mutate(
-            { id: data.id, note },
-            { onSuccess: () => setReturnModalOpen(false) },
-          )
+          returnReject.mutate({ id: data.id, note }, { onSuccess: () => setReturnModalOpen(false) })
         }
       />
     </div>
