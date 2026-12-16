@@ -520,6 +520,36 @@ export default function LeafletMap({
       };
 
       /**
+       * "FAQAT CHEGARA" REJIMI — NUQTA VA ISSIQLIK USTIDA.
+       *
+       * ⚠️ BU SHART AVVAL UMUMAN YO'Q EDI va `outline` bayrog'i
+       * faqat TANLANGAN tuman tarmog'ida o'qilardi (pastda). Ya'ni
+       * nuqtalar va issiqlik rejimida ham 16 ta tuman TO'LIQ
+       * bo'yalardi (`fillOpacity: 1`, `#dfe4ea`) — `MapArea.outline`
+       * izohi aynan buni man qiladi: "ichki rang issiqlik dog'ini va
+       * markerlarni bosib, o'sha rejimlarning butun ma'nosini ko'mib
+       * yuborardi".
+       *
+       * Oqibati tirik nosozlik bo'lgan: "Issiqlik" va "Hudud"
+       * tugmalari bosilardi, lekin xarita DEYARLI O'ZGARMAS
+       * ko'rinardi — uchala rejimda ham ekranni ayni och kulrang
+       * mozaika egallab turardi va farq faqat markerlarning
+       * yo'qolishida bilinardi.
+       *
+       * ⚠️ `fillOpacity: 0` EMAS, YENGIL TUS: tuman shakli
+       * ko'rinib turishi kerak (nuqtalar "tayanchsiz, bo'sh fonda
+       * suzib turardi" degan talab shundan), lekin ustidagi
+       * marker va issiqlik undan KUCHLIROQ bo'lishi kerak.
+       *
+       * ⚠️ TO'LDIRISH O'CHIRILMAYDI (`fill: true` qoladi): shakl
+       * ichi bosilishi kerak — tuman bosilganda nuqtalar o'shanga
+       * filtrlanadi (`MapArea.outline` izohi: "LEKIN BOSILADI").
+       */
+      if (area.outline && !area.selected) {
+        style.fillOpacity = 0.15;
+      }
+
+      /**
        * ⚠️ XIRA HUDUD — AYNI FON RANGI, FAQAT CHEGARASI
        * INGICHKA: alohida kulrang berilsa, uchinchi rang paydo
        * bo'lib, "ikki rang" qoidasi buzilardi. Tanlanganini esa
