@@ -111,6 +111,37 @@ export default function TerritoryPage() {
   const deleteMahalla = useDeleteMahalla();
 
   const canManage = can("territory.manage");
+
+  /**
+   * MFY YOZUVLARI — `territory.manage` DAN KENGROQ.
+   *
+   * ⚠️ TUMANGA BIRIKTIRILGAN admin/operator o'z tumanining MFY larini
+   * HAR DOIM tahrirlaydi — ruxsat katagi belgilanmagan bo'lsa ham.
+   * Server ham aynan shunday qaraydi
+   * (`scope.util.ts#canManageMahalla`), ya'ni bu yerda tugmani
+   * yashirish panelda "tugma yo'q, lekin huquq bor" degan holatni
+   * yaratardi: xodim o'z MFY sining rais telefonini o'zgartira
+   * olmay, sababini ham bilmasdi.
+   *
+   * ⚠️ TUMAN JADVALI UCHUN BARIBIR `canManage`: tumanning o'zini
+   * tahrirlash bu istisnoga KIRMAYDI.
+   *
+   * ⚠️ BOSHQA TUMANNING MFY SI UCHUN TEKSHIRUV SHART EMAS: tuman
+   * xodimi ro'yxatda faqat O'Z tumanini oladi (server filtri), ya'ni
+   * ko'rinib turgan har bir MFY allaqachon uning qamrovida.
+   */
+  const canManageMahallas =
+    canManage ||
+    (!isProvinceWide &&
+      Boolean(user?.districtId) &&
+      (user?.role === "admin" || user?.role === "operator"));
+
+  /**
+   * ⚠️ BUTUNLAY O'CHIRISH ISTISNOGA KIRMAYDI: u `canManage` ga
+   * bog'liq qoladi (server ham shunday — `DELETE /mahallas/:id`
+   * `territory.manage` talab qiladi). Qaytarib bo'lmaydigan amal
+   * tumanga biriktirilganlik bilan ochilmaydi.
+   */
   const canPermanentDelete =
     canManage && (user?.role === "owner" || user?.role === "admin");
 
@@ -241,7 +272,7 @@ export default function TerritoryPage() {
 
         {/* ══ MFY ══════════════════════════════════════════════ */}
         <TabsContent value="mahallas">
-          {canManage ? (
+          {canManageMahallas ? (
             <div className="mb-3 flex justify-end">
               <Button onClick={() => setMahallaForm({})}>
                 <Plus className="size-4" />
@@ -281,7 +312,7 @@ export default function TerritoryPage() {
                     <TableHead>Rais</TableHead>
                     <TableHead className="text-right">Guruh</TableHead>
                     <TableHead className="text-right">Murojaat</TableHead>
-                    {canManage ? <TableHead /> : null}
+                    {canManageMahallas ? <TableHead /> : null}
                   </TableRow>
                 </TableHeader>
 
@@ -338,7 +369,7 @@ export default function TerritoryPage() {
                         {mahalla.issueCount || "—"}
                       </TableCell>
 
-                      {canManage ? (
+                      {canManageMahallas ? (
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
                             <Button
