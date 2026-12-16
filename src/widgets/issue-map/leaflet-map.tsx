@@ -541,8 +541,21 @@ export default function LeafletMap({
          * RANG QOLADI: u yerda MFY chizilmaydi va ichi bo'sh
          * qolsa, aynan diqqat qaratilgan joy xaritadan O'YIB
          * OLINGANDEK ko'rinardi.
+         *
+         * ⚠️ `fill: false` EMAS, `fillOpacity: 0`. Ko'rinishi
+         * AYNI O'SHA — ichi baribir bo'sh. Farqi BOSISHDA:
+         * `fill: false` bo'lsa SVG shaklining ichi bosishni
+         * umuman qabul qilmaydi (`fill="none"` — bosish ostidagi
+         * qatlamga o'tib ketadi) va o'shanda "ochilgan tumanni
+         * qayta bosib viloyatga qaytish"
+         * (`territory-areas.ts#onClick`) faqat 3px chegara
+         * chizig'ida ishlardi. MFY lar tumanni TO'LIQ
+         * to'ldirmaydi — chegarasi yo'qlari doira bo'lib
+         * chiziladi — ya'ni ichida bosiladigan bo'sh joy ko'p va
+         * u ishlashi kerak.
          */
-        style.fill = Boolean(area.outline);
+        style.fill = true;
+        if (!area.outline) style.fillOpacity = 0;
       }
 
       if (area.geoJson) {

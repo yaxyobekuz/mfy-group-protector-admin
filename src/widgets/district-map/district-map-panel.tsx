@@ -171,6 +171,20 @@ export const DistrictMapPanel = () => {
       mahallaCount: (item) => item.total,
       onOpen: (id) => {
         setOpenDistrict(id);
+
+        /**
+         * ⚠️ `null` — OCHILGAN TUMAN QAYTA BOSILDI, ya'ni viloyatga
+         * qaytilyapti. O'shanda o'ng ustun ochilmaydi: ochiladigan
+         * tuman yo'q va `byId.get(null)` baribir hech narsa
+         * qaytarmasdi.
+         *
+         * ⚠️ TAFSILOT YOPILMAYDI — burchakdagi "Viloyat" yo'lakchasi
+         * bilan AYNI xatti-harakat: u ham faqat `setOpenDistrict(null)`
+         * qiladi. Ikkisi bir xil tugmaning ikki ko'rinishi, ya'ni
+         * natijasi ham bir xil bo'lishi kerak.
+         */
+        if (id === null) return;
+
         // ⚠️ O'NG USTUN HAM OCHILADI: avvalgi xatti-harakat
         // saqlanadi — tuman bosilganda uning tafsiloti ko'rinardi.
         const row = byId.get(id);

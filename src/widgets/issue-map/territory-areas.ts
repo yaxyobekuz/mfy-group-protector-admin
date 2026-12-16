@@ -51,8 +51,14 @@ interface Options<M extends MahallaInput> {
   districtCount: (district: DistrictInput) => number;
   /** MFY ning soni — drill-down ichida. */
   mahallaCount: (mahalla: M) => number;
-  /** Tuman bosilganda. */
-  onOpen: (districtId: string) => void;
+  /**
+   * TUMAN BOSILGANDA.
+   *
+   * ⚠️ `null` HAM KELADI — "viloyatga qayt": ochilgan tumanning
+   * O'ZI qayta bosilganda shu qiymat yuboriladi (quyidagi `onClick`
+   * izohi). Chaqiruvchi uni yopilish sifatida qabul qilishi kerak.
+   */
+  onOpen: (districtId: string | null) => void;
   /**
    * FAQAT CHEGARA REJIMI — nuqtalar va issiqlik uchun.
    *
@@ -95,9 +101,19 @@ export const buildTerritoryAreas = <M extends MahallaInput>({
      */
     selected: district.id === openDistrict,
     dimmed: openDistrict !== null && district.id !== openDistrict,
-    // ⚠️ XIRA TUMAN HAM BOSILADI: qo'shnisiga o'tish uchun avval
-    // viloyatga qaytish kerak bo'lmasin.
-    onClick: () => onOpen(district.id),
+    /**
+     * ⚠️ XIRA TUMAN HAM BOSILADI: qo'shnisiga o'tish uchun avval
+     * viloyatga qaytish kerak bo'lmasin.
+     *
+     * ⚠️ OCHILGAN TUMAN QAYTA BOSILSA — VILOYATGA QAYTADI
+     * (`null`). Avval u o'zini qayta ochib, hech narsa
+     * o'zgarmasdi: xarita bosishga javob bermayotgandek
+     * ko'rinardi va qaytishning YAGONA yo'li burchakdagi
+     * "Viloyat" yo'lakchasi edi — uni esa topish kerak edi.
+     * Bosilgan narsani qayta bosib bekor qilish — xaritadagi
+     * odatiy kutilma.
+     */
+    onClick: () => onOpen(district.id === openDistrict ? null : district.id),
   }));
 
   /**
