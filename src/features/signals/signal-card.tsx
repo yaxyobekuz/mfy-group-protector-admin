@@ -11,6 +11,7 @@ import {
   Phone,
   ArrowRightLeft,
   RotateCcw,
+  Trash2,
   XCircle,
 } from "lucide-react";
 
@@ -23,6 +24,7 @@ import { cn } from "@/shared/lib/cn";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
+import { Spinner } from "@/shared/ui/states";
 
 interface Props {
   signal: Signal;
@@ -33,6 +35,9 @@ interface Props {
   canReviewDismiss?: boolean;
   onAttach: (signal: Signal) => void;
   onDismiss: (signal: Signal) => void;
+  instantDelete?: boolean;
+  onDelete?: (signal: Signal) => void;
+  isDeleting?: boolean;
   onApproveDismiss?: (signal: Signal) => void;
   onReturnDismiss?: (signal: Signal) => void;
   canReroute?: boolean;
@@ -49,6 +54,9 @@ export const SignalCard = ({
   canReviewDismiss = false,
   onAttach,
   onDismiss,
+  instantDelete = false,
+  onDelete,
+  isDeleting = false,
   onApproveDismiss,
   onReturnDismiss,
   canReroute = false,
@@ -281,18 +289,34 @@ export const SignalCard = ({
             ) : null}
 
             {isNew && canDismiss ? (
-              <span className="inline-flex" title={!canActOnCategory ? disabledActionReason : undefined}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDismiss(signal)}
-                  disabled={isBusy || !canActOnCategory}
-                  title={!canActOnCategory ? disabledActionReason : undefined}
-                >
-                  <XCircle className="size-3.5" />
-                  Muammo emas
-                </Button>
-              </span>
+              instantDelete && onDelete ? (
+                <span className="inline-flex" title="Signalni darhol o‘chirish">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => onDelete(signal)}
+                    disabled={isBusy || isDeleting || !canActOnCategory}
+                    title="Signalni darhol o‘chirish"
+                  >
+                    {isDeleting ? <Spinner /> : <Trash2 className="size-3.5" />}
+                    O‘chirish
+                  </Button>
+                </span>
+              ) : (
+                <span className="inline-flex" title={!canActOnCategory ? disabledActionReason : undefined}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDismiss(signal)}
+                    disabled={isBusy || !canActOnCategory}
+                    title={!canActOnCategory ? disabledActionReason : undefined}
+                  >
+                    <XCircle className="size-3.5" />
+                    Muammo emas
+                  </Button>
+                </span>
+              )
             ) : null}
 
             {isNew && canDismiss && canReroute && onReroute ? (

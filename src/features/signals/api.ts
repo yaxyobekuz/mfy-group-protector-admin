@@ -243,3 +243,23 @@ export const useReturnDismissSignal = () => {
     },
   });
 };
+
+export const useDeleteSignal = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => api.delete<{ id: string; deleted: boolean }>(`/signals/${id}`),
+    onSuccess: () => {
+      toast.success("Signal o‘chirildi");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.signals.counts() });
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.signals.all() });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.signals.counts() });
+      }
+      toast.error(error instanceof ApiError ? error.message : "O‘chirib bo‘lmadi");
+    },
+  });
+};

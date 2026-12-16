@@ -8,6 +8,7 @@ import { useSession } from "@/entities/session/auth-provider";
 import {
   useApproveDismissSignal,
   useAttachSignal,
+  useDeleteSignal,
   useDismissSignal,
   useReturnDismissSignal,
   useRunAnalysis,
@@ -58,7 +59,8 @@ function SignalsPageInner() {
   const pathname = usePathname();
 
   const isViewer = user?.role === "viewer";
-  const isOperatorOrHigher = user?.role === "operator" || user?.role === "admin" || user?.role === "owner";
+  const isAdminOrOwner = user?.role === "admin" || user?.role === "owner";
+  const isOperatorOrHigher = user?.role === "operator" || isAdminOrOwner;
   const assignedCategoryIds = user?.assignedCategoryIds ?? [];
   const primaryAssignedCategoryId = assignedCategoryIds[0];
 
@@ -111,6 +113,7 @@ function SignalsPageInner() {
   const runAnalysis = useRunAnalysis();
   const attach = useAttachSignal();
   const dismiss = useDismissSignal();
+  const deleteSignal = useDeleteSignal();
   const approveDismiss = useApproveDismissSignal();
   const returnDismiss = useReturnDismissSignal();
 
@@ -493,6 +496,9 @@ function SignalsPageInner() {
                   canReviewDismiss={isOperatorOrHigher && can("signals.dismiss")}
                   onAttach={setAttachTarget}
                   onDismiss={setDismissTarget}
+                  instantDelete={isAdminOrOwner}
+                  onDelete={(s) => deleteSignal.mutate(s.id)}
+                  isDeleting={deleteSignal.isPending && deleteSignal.variables === signal.id}
                   onApproveDismiss={(s) => approveDismiss.mutate(s.id)}
                   onReturnDismiss={setReturnTarget}
                   canReroute={isViewer && can("signals.dismiss")}
