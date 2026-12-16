@@ -80,6 +80,22 @@ export default function MapPage() {
   const [view, setView] = useState<"points" | "heat" | "areas">("points");
 
   /**
+   * KOORDINATASIZ MUROJAATLARNI HAM KO'RSATISH.
+   *
+   * ⚠️ STANDART HOLDA O'CHIQ: bunday murojaatning xaritadagi o'rni
+   * TAXMINIY — u o'z MFY si markazi atrofiga qo'yiladi
+   * (`reports.service.ts#mapPoints`). Standart holda yoqilsa,
+   * xarita aniq va taxminiy o'rinni aralashtirib ko'rsatib,
+   * o'ziga ortiqcha ishonch berardi.
+   *
+   * ⚠️ LEKIN KERAK: 2219 murojaatning atigi 168 tasida koordinata
+   * bor — qolgani botdan MFY bilan keladi. Bayroqsiz xarita
+   * murojaatlarning 92% ini UMUMAN ko'rsatmasdi va "xaritada hech
+   * nima yo'q" degan taassurot berardi.
+   */
+  const [includeNoLocation, setIncludeNoLocation] = useState(false);
+
+  /**
    * DRILL-DOWN: QAYSI TUMAN OCHILGAN.
    *
    * ⚠️ AVVAL "Tuman" VA "MFY" IKKI ALOHIDA REJIM EDI va ikkalasi
@@ -119,7 +135,11 @@ export default function MapPage() {
    * javobida nuqtaning tumani YO'Q (faqat yo'nalish va holat), ya'ni
    * uni mijozda ajratib bo'lmasdi.
    */
-  const points = useMapReport({ status, districtId: openDistrict ?? undefined });
+  const points = useMapReport({
+    status,
+    districtId: openDistrict ?? undefined,
+    includeNoLocation,
+  });
 
   /**
    * ⚠️ MFY KESIMI FAQAT KERAK BO'LGANDA SO'RALADI: javobda
@@ -175,6 +195,9 @@ export default function MapPage() {
           lng: issue.lng,
           color: categoryColor(issue.category.color),
           active: openId === issue.id,
+          // ⚠️ TAXMINIY O'RIN AJRATIB CHIZILADI (ichi bo'sh halqa) —
+          // `leaflet-map.tsx#dot` izohi.
+          approximate: issue.isApproximate,
           // ⚠️ POPUP O'RNIGA — O'NG PANEL ochiladi.
           onClick: () => setOpenId(issue.id),
         })),
@@ -182,35 +205,38 @@ export default function MapPage() {
   );
 
   /**
-   * ISSIQLIK NUQTALARI.
+   * ISSIQLIK NUQTALARI — NUQTALAR BILAN AYNI MANBADAN.
    *
-   * ⚠️ IKKI MANBADAN: koordinatali murojaatlar (aniq joy) va MFY
-   * markazlari (koordinatasiz murojaatlar uchun). Faqat birinchisi
-   * olinsa, botdan kelgan murojaatlar xaritada UMUMAN ko'rinmasdi —
-   * holbuki ular ham MFY ga biriktirilgan.
+   * ⚠️ AVVAL IKKI MANBA QO'SHILARDI: `/reports/map` nuqtalari USTIGA
+   * `/reports/mahalla-map` yig'indisi. Bu HAR MUROJAATNI IKKI MARTA
+   * sanardi — MFY yig'indisi o'sha MFY dagi KOORDINATALI
+   * murojaatlarni ham o'z ichiga olardi, ya'ni ular nuqta sifatida
+   * ham, MFY og'irligi sifatida ham tushardi. Xaritada bu
+   * ko'rinmasdi (dog' baribir chiqardi), lekin zichlik YOLG'ON
+   * bo'lardi: koordinatasi bor joylar sun'iy ravishda "issiqroq"
+   * ko'rinardi.
    *
-   * ⚠️ YO'NALISH FILTRI IKKALASIGA HAM: legenda tanlovi issiqlik
+   * ⚠️ ENDI MANBA BITTA: "Koordinatasiz murojaatlar" belgisi
+   * yoqilsa, ular server tomonda O'Z MFY SI ICHIGA tarqatilib,
+   * AYNI ro'yxatda keladi (`reports.service.ts#mapPoints`). Ya'ni
+   * nuqta rejimida nima ko'rinsa, issiqlik ham AYNAN o'shani
+   * o'lchaydi — ikki rejim bir-biriga zid javob bermaydi.
+   *
+   * ⚠️ OG'IRLIK 1: har murojaat bitta. MFY yig'indisi olinganda
+   * og'irlik "nechta" degan songa teng edi va bitta MFY butun
+   * tumanni bosib ketardi.
+   *
+   * ⚠️ YO'NALISH FILTRI SHU YERDA HAM: legenda tanlovi issiqlik
    * dog'ini ham o'zgartirishi kerak, aks holda chip bosilganda
    * nuqtalar kamayib, issiqlik o'sha-o'sha qolardi.
    */
   const heat = useMemo(() => {
     if (view !== "heat") return [];
 
-    const fromPoints = (points.data ?? [])
+    return (points.data ?? [])
       .filter((issue) => selected === null || selected.has(issue.category.id))
       .map((issue) => ({ lat: issue.lat, lng: issue.lng, weight: 1 }));
-
-    const fromMahallas = (mahallas.data ?? [])
-      .filter((item) => item.lat !== null && item.lng !== null)
-      .map((item) => ({
-        lat: item.lat as number,
-        lng: item.lng as number,
-        weight: countFor(item, selected),
-      }))
-      .filter((item) => item.weight > 0);
-
-    return [...fromPoints, ...fromMahallas];
-  }, [view, points.data, mahallas.data, selected]);
+  }, [view, points.data, selected]);
 
   /**
    * POLIGONLAR — MFY YOKI TUMAN KESIMIDA.
@@ -399,6 +425,37 @@ export default function MapPage() {
               </button>
             ))}
           </div>
+
+          {/*
+            ── KOORDINATASIZ MUROJAATLAR ────────────────────
+
+            ⚠️ CHECKBOX, REJIM TUGMASI EMAS: bu TO'RTINCHI
+            ko'rinish emas — u nuqta rejimida ham, issiqlik
+            rejimida ham AYNI ishni qiladi (qancha murojaat
+            hisobga olinishini o'zgartiradi). Tugmalar qatoriga
+            qo'shilsa, "Nuqtalar yoki Koordinatasiz" degan
+            YOLG'ON tanlov chiqardi.
+
+            ⚠️ "HUDUD" REJIMIDA YASHIRILADI: u poligon kesimi va
+            MFY sonini ALLAQACHON hamma murojaatdan oladi
+            (`/reports/mahalla-map`) — belgi u yerda hech
+            narsani o'zgartirmasdi, lekin o'zgartiradigandek
+            ko'rinib turardi.
+          */}
+          {view !== "areas" ? (
+            <label
+              className="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              title="Koordinatasi yo'q murojaatlar o'z MFY si ichiga, taxminiy o'ringa qo'yiladi — ular xaritada ichi bo'sh halqa bo'lib ko'rinadi."
+            >
+              <input
+                type="checkbox"
+                checked={includeNoLocation}
+                onChange={(event) => setIncludeNoLocation(event.target.checked)}
+                className="size-3.5 cursor-pointer accent-primary"
+              />
+              Koordinatasiz murojaatlar
+            </label>
+          ) : null}
 
           {/*
             ⚠️ SANOQ DRILL-DOWN DARAJASIGA QARAB: viloyat

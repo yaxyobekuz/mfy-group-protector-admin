@@ -47,6 +47,13 @@ export interface MapMarker {
   popupHtml?: string;
   /** Tanlangan marker — kattaroq/belgili ko'rinadi. */
   active?: boolean;
+  /**
+   * O'RNI TAXMINIY — MFY markazi atrofiga qo'yilgan.
+   *
+   * ⚠️ KO'RINISHI BOSHQA BO'LISHI SHART (`dot`): aks holda xarita
+   * "bu murojaat ANIQ shu yerda bo'lgan" deb yolg'on gapirardi.
+   */
+  approximate?: boolean;
 }
 
 /**
@@ -204,17 +211,40 @@ const TILES = {
   },
 } as const;
 
-/** Rangli doira belgi — `divIcon` bilan (rasm fayli kerak emas). */
-const dot = (color: string, active = false) => {
+/**
+ * Rangli doira belgi — `divIcon` bilan (rasm fayli kerak emas).
+ *
+ * ⚠️ TAXMINIY O'RIN — ICHI BO'SH HALQA, to'ldirilgan nuqta EMAS.
+ * Murojaatning o'z koordinatasi bo'lmasa, u MFY markazi atrofiga
+ * qo'yiladi (`reports.service.ts#mapPoints`) va bu "shu MFY da"
+ * degani, "aynan shu nuqtada" degani EMAS. Ikkisi bir xil
+ * chizilsa, xarita o'zi bilmagan narsani bilgandek ko'rsatardi —
+ * va operator aynan o'sha ko'chaga chiqib ketishi mumkin edi.
+ *
+ * ⚠️ RANG O'SHA QOLADI: halqa yo'nalish rangini tashiydi, aks
+ * holda legenda bilan bog'lanish uzilardi. Farq — FAQAT
+ * to'ldirishda.
+ */
+const dot = (color: string, active = false, approximate = false) => {
   // Tanlangan marker kattaroq va qo'sh halqali — xaritada darhol
   // ko'rinadi.
   const size = active ? 22 : 16;
   const ring = active
     ? `0 0 0 4px ${color}55, 0 1px 6px rgba(0,0,0,.5)`
     : "0 1px 4px rgba(0,0,0,.4)";
+
+  /**
+   * ⚠️ TAXMINIYDA CHEGARA — RANGLI, oq emas: oq halqa och fonda
+   * umuman ko'rinmasdi. To'ldirish esa shaffof qoladi, ya'ni
+   * ostidagi hudud ko'rinib turadi — "aniq joy emas" degani shu.
+   */
+  const body = approximate
+    ? `background:transparent;border:3px solid ${color};box-shadow:${ring}`
+    : `background:${color};border:2px solid white;box-shadow:${ring}`;
+
   return L.divIcon({
     className: "",
-    html: `<span style="display:block;width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:2px solid white;box-shadow:${ring};cursor:pointer"></span>`,
+    html: `<span style="display:block;width:${size}px;height:${size}px;border-radius:9999px;${body};cursor:pointer"></span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
@@ -359,7 +389,7 @@ export default function LeafletMap({
     layer.clearLayers();
     for (const marker of markers) {
       const m = L.marker([marker.lat, marker.lng], {
-        icon: dot(marker.color, marker.active),
+        icon: dot(marker.color, marker.active, marker.approximate),
       });
       // ⚠️ `onClick` — POPUP O'RNIGA: bosilganda o'ng panel ochiladi.
       if (marker.onClick) m.on("click", marker.onClick);

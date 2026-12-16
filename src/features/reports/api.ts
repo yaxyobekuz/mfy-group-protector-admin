@@ -86,7 +86,17 @@ export const useMobileReport = (filters: ReportFilters) =>
   });
 
 /** Xarita nuqtalari (koordinatali murojaatlar). */
-export const useMapReport = (filters: ReportFilters & { status?: string }) =>
+/**
+ * XARITA NUQTALARI.
+ *
+ * ⚠️ `includeNoLocation` — KOORDINATASIZ MUROJAATLAR HAM: ular o'z
+ * MFY si markazi atrofiga qo'yilib, `isApproximate: true` bilan
+ * qaytadi. Filtr so'rov kalitiga kiradi, ya'ni belgilanganda
+ * ma'lumot qayta so'raladi.
+ */
+export const useMapReport = (
+  filters: ReportFilters & { status?: string; includeNoLocation?: boolean },
+) =>
   useQuery({
     queryKey: queryKeys.reports.map(filters),
     queryFn: () => api.get<MapIssue[]>("/reports/map", { ...filters }),

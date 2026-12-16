@@ -1232,6 +1232,17 @@ export interface MapIssue {
   source: IssueSource;
   createdAt: string;
   category: { id: string; name: string; color: string | null; icon: string | null };
+  /**
+   * ⚠️ O'RNI TAXMINIY: murojaatning o'z koordinatasi YO'Q va u
+   * `includeNoLocation` bilan so'ralganda o'z MFY si markazi
+   * atrofiga qo'yilgan (`reports.service.ts#mapPoints`).
+   *
+   * ⚠️ PANEL BUNI KO'RSATISHI SHART (`leaflet-map.tsx#dot` — ichi
+   * bo'sh halqa): aniq koordinata bilan taxminiy o'rinni bir xil
+   * nuqta qilib chizish xaritaga yolg'on aniqlik berardi — operator
+   * uni ko'chagacha aniq deb o'qirdi.
+   */
+  isApproximate: boolean;
 }
 
 /**
